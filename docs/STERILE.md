@@ -61,6 +61,10 @@ per block:
 
 One strip alone: 0.05 ms locally, 1.4 ms through the container (0.6 ms of
 it Docker's stdin relay, the rest the two ends' encoding and wake-ups).
+A live run through the daemon (`tools/stability_test.py --minutes 1
+--channels 16 --sfreq 500`, Sterile on: high-pass → notch, two strips, one
+hop saved): the daemon's delay 5.8 → 4.8 ms on average (p95 7.5 → 6.4 ms),
+no samples lost.
 
 ## The image
 
