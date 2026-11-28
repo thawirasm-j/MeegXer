@@ -9,7 +9,10 @@
 - **macOS:** ``~/Applications/MeegXer.app``, a small launcher bundle.
 
 Each runs the Python that ran this command, so the shortcut starts the
-MeegXer it was made from. ``--remove-shortcut`` removes them again.
+MeegXer it was made from, with MeegXer's icon (``icons/meegxer.svg``: the
+``.desktop`` file names it; Qt draws it as ``meegxer.ico`` in the config
+folder for Windows, and as the bundle's ``meegxer.icns`` on macOS where Qt
+can write that format). ``--remove-shortcut`` removes them again.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import platform
 import shutil
 import subprocess
 import sys
+from importlib import resources
 from pathlib import Path
 
 NAME = "MeegXer"
@@ -26,6 +30,35 @@ COMMENT = (
     "A user-friendly mixer for EEG processing (research software, not a medical device)"
 )
 MODULE = "meegxer.gui.app"
+
+
+def icon_path() -> Path:
+    """MeegXer's icon (SVG), as installed with the GUI."""
+    return Path(str(resources.files("meegxer.gui").joinpath("icons/meegxer.svg")))
+
+
+def draw_icon(target: Path, size: int = 256) -> Path | None:
+    """The icon drawn by Qt at ``size`` pixels into ``target`` (its suffix
+    names the format: ``.ico``, ``.icns``, ``.png``); None when this Qt
+    cannot write that format."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage, QImageWriter, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    from PySide6.QtWidgets import QApplication
+
+    fmt = target.suffix.lstrip(".").lower()
+    if fmt.encode() not in {
+        bytes(f.data()) for f in QImageWriter.supportedImageFormats()
+    }:
+        return None
+    _app = QApplication.instance() or QApplication([])  # kept: Qt draws in it
+    image = QImage(size, size, QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    QSvgRenderer(str(icon_path())).render(painter)
+    painter.end()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target if image.save(str(target)) else None  # format: the suffix
 
 
 def _python(system: str) -> Path:
@@ -79,13 +112,14 @@ def desktop_entry(python: Path) -> str:
         "GenericName=EEG mixer\n"
         f"Comment={COMMENT}\n"
         f'Exec="{python}" -m {MODULE}\n'
+        f"Icon={icon_path()}\n"
         "Terminal=false\n"
         "Categories=Science;Education;\n"
         f"StartupWMClass={NAME}\n"
     )
 
 
-def _powershell_link(link: Path, python: Path) -> str:
+def _powershell_link(link: Path, python: Path, icon: Path | None = None) -> str:
     def quoted(text: object) -> str:
         return "'" + str(text).replace("'", "''") + "'"
 
@@ -97,11 +131,13 @@ def _powershell_link(link: Path, python: Path) -> str:
         f"$s.Arguments = {quoted('-m ' + MODULE)}; "
         f"$s.WorkingDirectory = {quoted(Path.home())}; "
         f"$s.Description = {quoted(COMMENT)}; "
-        "$s.Save()"
+        + (f"$s.IconLocation = {quoted(f'{icon},0')}; " if icon else "")
+        + "$s.Save()"
     )
 
 
 def _mac_app(bundle: Path, python: Path) -> None:
+    icon = draw_icon(bundle / "Contents" / "Resources" / "meegxer.icns", 512)
     macos = bundle / "Contents" / "MacOS"
     macos.mkdir(parents=True, exist_ok=True)
     launcher = macos / NAME
@@ -117,7 +153,8 @@ def _mac_app(bundle: Path, python: Path) -> None:
         f"<key>CFBundleExecutable</key><string>{NAME}</string>\n"
         "<key>CFBundleIdentifier</key><string>io.github.meegxer</string>\n"
         "<key>CFBundlePackageType</key><string>APPL</string>\n"
-        "</dict></plist>\n"
+        + ("<key>CFBundleIconFile</key><string>meegxer.icns</string>\n" if icon else "")
+        + "</dict></plist>\n"
     )
 
 
@@ -127,8 +164,11 @@ def create_shortcuts(system: str | None = None, home: Path | None = None) -> lis
     python = _python(system)
     paths = shortcut_paths(system, home)
     if system == "Windows":
+        from meegxer.core.settings import config_dir
+
+        icon = draw_icon(config_dir() / "meegxer.ico")
         for link in paths:
-            script = _powershell_link(link, python)
+            script = _powershell_link(link, python, icon)
             subprocess.run(["powershell", "-NoProfile", "-Command", script],
                            check=True, capture_output=True, timeout=60)  # fmt: skip
     elif system == "Darwin":

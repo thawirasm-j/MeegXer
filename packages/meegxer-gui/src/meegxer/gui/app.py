@@ -8,11 +8,13 @@ import json
 import sys
 from pathlib import Path
 
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from meegxer.core import settings as core_settings
 from meegxer.core.control import DEFAULT_DISPLAY
 from meegxer.gui.connection import DaemonLink, daemon_running, spawn_daemon
+from meegxer.gui.shortcut import icon_path
 
 
 def plain_numbers() -> None:
@@ -73,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     connect = args.connect or settings["general"]["daemon"]
     app = QApplication(sys.argv[:1])
     app.setApplicationName("MeegXer")
+    app.setWindowIcon(QIcon(str(icon_path())))
     plain_numbers()
     owns = False
     if not daemon_running(connect):
