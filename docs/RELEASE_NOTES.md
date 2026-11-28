@@ -14,6 +14,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   strip's verdicts and bad channels: the same events and epochs as
   MeegXer's run. Review the recording with MeegXer first; the script uses
   the marks as saved (MeegXer also checks they were made on the same input).
+  The Epoch review strip's saved verdicts too (rejected epochs dropped, the
+  others relabelled), and Reject segments: the marked spans cut and the
+  pieces joined with a `boundary` at each cut, as MeegXer's output (an epoch
+  across a cut left out); strips that carry samples over after a cut (a
+  filter, a feature strip) are named and left to `meegxer export`.
 
 - **Sterile mode, live: half the delay.** A live run in Sterile mode now
   sends a run of strips to its container in one hop per block, rather than

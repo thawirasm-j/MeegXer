@@ -30,13 +30,16 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block, Event, FeatureBlock
 from meegxer.core.manifest import Manifest
 from meegxer.core.node import Params, Processor, RailInput, TransformResult
 from meegxer.core.references import credits
 from meegxer.core.serialization import State
+
+if TYPE_CHECKING:
+    from meegxer.core.mne_export import ExportCode
 
 EPOCH_REVIEW_NODE = "meegxer.core.epoch_review"
 EPOCHS_RAIL = "epochs"
@@ -138,6 +141,22 @@ class EpochReview(Processor):
         kept = reviewed(windows, self.verdicts)
         return TransformResult(block, {}, self.rejected_events(block),
                                {"epochs": kept})  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        """Its verdicts as saved for the recording, read by the script (the
+        epochs are reviewed with MeegXer first)."""
+        from meegxer.core.mne_export import STRIP_ID, ExportCode
+
+        return ExportCode(
+            comment="the epoch review's verdicts saved for this recording: "
+            "rejected epochs dropped, the others relabelled (docs/REVIEW.md; "
+            "used as saved)",
+            lines=(
+                f"epochs = epoch_verdicts(raw, epochs, path, {STRIP_ID}, "
+                f"{str(params['file'])!r})",
+            ),
+            helpers=("epoch_verdicts", "marks_file"),
+        )
 
     def rejected_events(self, block: Block) -> tuple[Event, ...]:
         """A ``rejected_epoch`` span for each rejected epoch starting in

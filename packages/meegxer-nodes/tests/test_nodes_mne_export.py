@@ -498,3 +498,97 @@ def test_a_review_s_saved_marks_are_meegxer_s(
 def test_a_recording_not_reviewed_yet_says_so(recording: Path) -> None:
     with pytest.raises(SystemExit, match="review the recording with MeegXer"):
         exported(pipeline(strip("rev", "meegxer.core.review")), recording)
+
+
+def epoch_labels(epochs: Any) -> list[str]:
+    names = {code: name for name, code in epochs.event_id.items()}
+    return [names[code] for code in epochs.events[:, 2]]
+
+
+def test_an_epoch_review_s_saved_verdicts_are_meegxer_s(
+    recording: Path, tmp_path: Path
+) -> None:
+    """An Epoch review strip: the script reads the verdicts MeegXer saved for
+    the recording and gives MeegXer's reviewed epochs (one rejected, one
+    relabelled) and the rejected_epoch span on the recording."""
+    from meegxer.core.batch import BatchScheduler
+    from meegxer.core.epoch_review import EpochVerdict
+    from meegxer.core.graph import Graph
+    from meegxer.core.registry import Registry
+
+    pipe = pipeline(
+        strip("ep1", "meegxer.nodes.epochs", events="go,stop", tmin=-0.2,
+              tmax=0.5),
+        strip("rev", "meegxer.core.epoch_review"),
+    )  # fmt: skip
+    entries = [{**pipe["nodes"][0], "params": {"path": str(recording)}},
+               *pipe["nodes"][1:]]  # fmt: skip
+    graph = Graph.from_dict({**pipe, "nodes": entries}, Registry.from_entry_points())
+
+    def answer(request: Any) -> list[EpochVerdict]:
+        first, second, *_ = request.epochs
+        return [
+            EpochVerdict(first.onset, first.duration, "go_fast"),
+            EpochVerdict(second.onset, second.duration, "stop", keep=False),
+        ]
+
+    BatchScheduler(review=answer).run(graph)
+    assert (tmp_path / "rec_raw_desc-rev_events.tsv").is_file()
+    want = run(pipe, recording, output="rev:epochs")
+    got, got_epochs = exported(pipe, recording)
+    assert epoch_labels(got_epochs) == epoch_labels(want) == ["go_fast", "go", "stop"]
+    np.testing.assert_array_equal(got_epochs.get_data(), want.get_data())
+    assert events(got) == events(run(pipe, recording))
+    assert [label for _, _, label in events(got)].count("rejected_epoch") == 1
+
+
+@pytest.fixture
+def marked(tmp_path: Path) -> Path:
+    """20 s with go/stop events and BAD spans: one at the start, two that
+    overlap, one through the stop at 6 s's epoch, one at the end."""
+    rng = np.random.default_rng(8)
+    info = mne.create_info(["Fz", "Cz", "Pz", "C3"], 250.0, "eeg")
+    raw = mne.io.RawArray(rng.standard_normal((4, 5000)) * 1e-5, info,
+                          verbose="error")  # fmt: skip
+    onsets = [0.0, 2, 3.0, 3.4, 6, 6.3, 10, 14, 19.6]
+    durations = [0.5, 0, 0.6, 0.5, 0, 0.3, 0, 0, 0.4]
+    labels = ["BAD_a", "go", "BAD_b", "BAD_c", "stop", "BAD_d", "go", "stop",
+              "BAD_e"]  # fmt: skip
+    raw.set_annotations(mne.Annotations(onsets, durations, labels))
+    path = tmp_path / "marked_raw.fif"
+    raw.save(path, verbose="error")
+    return path
+
+
+@pytest.mark.parametrize("reject", ["BAD", ""])
+def test_reject_segments_cut_as_meegxer_cuts(marked: Path, reject: str) -> None:
+    """The marked spans cut, the pieces joined with a boundary at each cut:
+    MeegXer's signal, events and epochs (an epoch across a cut left out,
+    whether or not the Epochs strip rejects BAD marks)."""
+    pipe = pipeline(
+        strip("cut", "meegxer.core.reject_segments"),
+        strip("r", "meegxer.nodes.rereference"),
+        strip("ep1", "meegxer.nodes.epochs", events="go,stop", tmin=-0.2,
+              tmax=0.5, reject=reject),
+    )  # fmt: skip
+    want = run(pipe, marked)
+    got, got_epochs = exported(pipe, marked)
+    cut = round(0.5 * 250) + round(0.9 * 250) + round(0.3 * 250) + round(0.4 * 250)
+    assert got.n_times == want.n_times == 5000 - cut  # 3.0-3.6 and 3.4-3.9 merged
+    np.testing.assert_allclose(got.get_data(), want.get_data(), rtol=0, atol=1e-20)
+    assert events(got) == events(want)
+    assert [label for _, _, label in events(got)].count("boundary") == 2
+    want_epochs = run(pipe, marked, output="ep1")
+    assert epoch_labels(got_epochs) == epoch_labels(want_epochs) == ["go", "go", "stop"]
+    np.testing.assert_allclose(got_epochs.get_data(), want_epochs.get_data(),
+                               rtol=0, atol=1e-20)  # fmt: skip
+
+
+def test_a_strip_carrying_samples_after_a_cut_is_named(marked: Path) -> None:
+    pipe = pipeline(
+        strip("cut", "meegxer.core.reject_segments"),
+        strip("f", "meegxer.nodes.iir_filter", kind="highpass", low=1.0),
+    )
+    with pytest.raises(NotExportable, match=r"f \(meegxer.nodes.iir_filter, after "
+                       r"the Reject segments strip cut\)"):  # fmt: skip
+        export_mne(pipe)

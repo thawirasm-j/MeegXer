@@ -356,7 +356,7 @@ class ReviewStrip(Processor):
                 f"raw = review_marks(raw, path, {STRIP_ID}, "
                 f"{str(params['file'])!r}, {taken!r})",
             ),
-            helpers=("review_marks",),
+            helpers=("review_marks", "marks_file"),
         )
 
     @staticmethod
