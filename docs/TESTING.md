@@ -682,12 +682,16 @@ system calls faked, so they need a real machine:
    the Start menu and on the desktop. Each starts MeegXer with no console
    window behind it.
 2. `meegxer-gui --remove-shortcut`: both are gone.
+3. (0.5.0b4) Make them again: the Start menu entry, the desktop shortcut and
+   the window (its title bar and the taskbar) show MeegXer's icon (amber
+   faders and a teal trace on a dark square), not Python's.
 
 | Item | Value / result | Notes |
 |---|---|---|
 | O1 Linux menu entry starts MeegXer | passed | run by Claude |
 | O2 Windows Start menu and desktop, no console | passed | |
 | O3 remove | passed (Linux) | passed on Windows |
+| O4 MeegXer's icon on the shortcuts and the window | Linux: the `.desktop` file names the SVG; the ICO drawn by Qt (tests) | needs Windows: how it looks |
 
 ## P. BIDS input picks from the dataset
 

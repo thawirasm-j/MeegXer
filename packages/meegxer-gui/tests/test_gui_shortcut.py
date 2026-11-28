@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtWidgets import QApplication
 
 from meegxer.gui import shortcut
 from meegxer.gui.app import main
@@ -24,24 +25,29 @@ def test_linux_desktop_entry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert "Name=MeegXer" in text and "not a medical device" in text
     assert f'Exec="{sys.executable}" -m meegxer.gui.app' in text
     assert "Terminal=false" in text
+    assert f"Icon={shortcut.icon_path()}" in text and shortcut.icon_path().is_file()
     assert shortcut.remove_shortcuts("Linux", tmp_path) == [entry]
     assert not entry.exists() and shortcut.remove_shortcuts("Linux", tmp_path) == []
 
 
-def test_macos_app_bundle(tmp_path: Path) -> None:
+def test_macos_app_bundle(tmp_path: Path, qapp: QApplication) -> None:
     [bundle] = shortcut.create_shortcuts("Darwin", tmp_path)
     assert bundle == tmp_path / "Applications/MeegXer.app"
     launcher = bundle / "Contents/MacOS/MeegXer"
     assert f'exec "{sys.executable}" -m meegxer.gui.app' in launcher.read_text()
     if os.name == "posix":  # Windows has no execute bit (chmod: read-only only)
         assert launcher.stat().st_mode & 0o111  # executable
-    assert "<string>MeegXer</string>" in (bundle / "Contents/Info.plist").read_text()
+    plist = (bundle / "Contents/Info.plist").read_text()
+    assert "<string>MeegXer</string>" in plist
+    icns = bundle / "Contents/Resources/meegxer.icns"
+    if icns.is_file():  # where this Qt writes .icns (it is drawn, not shipped)
+        assert icns.stat().st_size > 1000 and "CFBundleIconFile" in plist
     assert shortcut.remove_shortcuts("Darwin", tmp_path) == [bundle]
     assert not bundle.exists()
 
 
 def test_windows_start_menu_and_desktop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
 ) -> None:
     monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
     monkeypatch.setenv("MEEGXER_DESKTOP_DIR", str(tmp_path / "Desktop"))
@@ -59,6 +65,18 @@ def test_windows_start_menu_and_desktop(
     assert len(scripts) == 2 and f"CreateShortcut('{start}')" in scripts[0]
     assert "$s.Arguments = '-m meegxer.gui.app'" in scripts[0]
     assert "WScript.Shell" in scripts[1] and "$s.Save()" in scripts[1]
+    from meegxer.core.settings import config_dir
+
+    ico = config_dir() / "meegxer.ico"  # drawn by Qt from the SVG
+    assert ico.read_bytes()[:4] == b"\x00\x00\x01\x00"  # an ICO file
+    assert f"$s.IconLocation = '{ico},0'" in scripts[0]
+
+
+def test_the_window_has_meegxer_s_icon(qapp: QApplication) -> None:
+    from PySide6.QtGui import QIcon
+
+    icon = QIcon(str(shortcut.icon_path()))
+    assert not icon.isNull() and not icon.pixmap(32, 32).isNull()
 
 
 def test_the_flag_makes_it_and_exits(

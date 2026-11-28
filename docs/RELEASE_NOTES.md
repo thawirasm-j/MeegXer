@@ -28,6 +28,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   local run's, bit for bit (`docs/STERILE.md`). Rebuild the Sterile image
   after upgrading (`meegxer sterile build`).
 
+- **MeegXer has an icon.** Amber faders and a teal EEG trace on a dark
+  square (`icons/meegxer.svg`). The window shows it, and `meegxer-gui
+  --create-shortcut` gives it to the shortcuts: the Linux menu entry names
+  the SVG, the Windows Start menu and desktop shortcuts get an ICO Qt draws
+  from it (in the config folder), the macOS app an ICNS. Make the shortcuts
+  again to get it (`--create-shortcut`).
+
 - **Fixed: number fields in the system's digits.** On a Windows set to a
   format with other digits (Thai with native digits, Arabic, Persian), the
   GUI's number fields (a strip's whole-number settings, the Settings
