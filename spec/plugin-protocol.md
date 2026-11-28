@@ -244,6 +244,15 @@ with any release.
   model, loaded once with `load_model`. Reply `{"type": "return", "value":
   TREE}`, or `{"type": "raised", "exception": NAME, "message": TEXT}` when the
   node raised (the host raises the same kind of error).
+- `chain` → `return` (live runs): `calls`, a list of `transform` calls
+  (`impl`, `args` with the model left out, `model_id`, `channel_types`).
+  The first is a `call`'s `transform` (its error is `raised`); each next
+  one takes the block the one before returned as its first argument, and
+  runs only when that is a block with samples whose channels are all of
+  its `channel_types` (the chain stops there, and at a call that raises).
+  Reply `{"type": "return", "value": TREE, "ahead": [TREE, ...]}`: the
+  first call's value and those of the calls after it that ran, in order.
+  The host uses an `ahead` value only for the very call it answers.
 - Trees keep Python's types: `{"__a": NAME}` an array of the frame (any dtype:
   others than the wire's travel as bytes with `dtype` and `shape`), `{"__f":
   "nan"}` a non-finite float, `{"__t": [...]}` a tuple, `{"__d": {...}}` a

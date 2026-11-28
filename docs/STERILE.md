@@ -12,7 +12,8 @@ sterile build`) and the switch (the setting, `--sterile`, the GUI's *Sterile*
 button), offline and live, checked on Linux and on Windows with Docker
 Desktop; in the container, every built-in strip gives the local run's output
 exactly (CI checks it on every change). Since then: custom scripts run in
-Sterile mode too (below). Next: the delay brought down.
+Sterile mode too (below), and a live run sends a run of strips to the
+worker in one hop per block (the delay, below).
 
 ## Switching it on
 
@@ -46,8 +47,24 @@ input (the same samples in 25 s), with 62 of 2209 blocks late (3 %; 0
 locally). Offline the cost is the container's start (a few seconds) and one
 hop per strip per block. On Windows with Docker Desktop (the maintainer's headset over LSL,
 `docs/TESTING.md` §X4), Sterile on: a delay of 4 ms (95 % of blocks) and 1
-late block. Bringing it down (one hop per block for a chain of built-in
-strips, a socket instead of Docker's stdin relay) is open.
+late block.
+
+Since 2026-11-28 a live run sends a run of strips in one hop per block
+(below, *How it works*). Measured on Linux (Docker 29), 16 channels at
+500 Hz in blocks of 10 ms (5 samples), band-pass → notch → re-reference,
+per block:
+
+| | One hop per strip | One hop per block |
+|---|---|---|
+| Worker as a local process | 2.5 ms (p95 3.4) | 1.4 ms (p95 1.9) |
+| Sterile container | 4.0 ms (p95 5.2) | 2.0 ms (p95 2.6) |
+
+One strip alone: 0.05 ms locally, 1.4 ms through the container (0.6 ms of
+it Docker's stdin relay, the rest the two ends' encoding and wake-ups).
+A live run through the daemon (`tools/stability_test.py --minutes 1
+--channels 16 --sfreq 500`, Sterile on: high-pass → notch, two strips, one
+hop saved): the daemon's delay 5.8 → 4.8 ms on average (p95 7.5 → 6.4 ms),
+no samples lost.
 
 ## The image
 
@@ -91,12 +108,25 @@ The container runs as `docker run --rm -i --network none --read-only
   implementation). The host keeps model and state, so a worker that dies is
   started again and goes on where it stopped; models are sent to it once
   each, by content hash.
-- **One hop per strip per block.** Each strip's call crosses the container
-  boundary once per block (a few milliseconds per strip on a typical chain;
-  measured with `tools/stability_test.py` before the switch ships). The
-  alternative, the whole chain per hop with its own scheduler in the
-  container, would have needed calibration, live settings, pass-through,
-  refits and session models forwarded across the boundary.
+- **One hop per strip per block, offline.** Each strip's call crosses the
+  container boundary once per block (offline a block is long: the hop
+  costs little). The alternative, the whole chain per hop with its own
+  scheduler in the container, would have needed calibration, live
+  settings, pass-through, refits and session models forwarded across the
+  boundary.
+- **Live, a run of strips per hop (decided 2026-11-28).** When a live
+  run calls a strip, its call carries the strips after it too: each with
+  the host's own model, state and settings for it, run by the worker on
+  the block the one before gave. The answers come back in the same hop;
+  when the scheduler then calls the next strip, its proxy gives the answer
+  the worker ran only if the call is the very one it ran (the same block
+  bit for bit, the same model, state and settings), else it calls the
+  worker itself. So the host still owns every model, state and setting,
+  and the output is a local run's whatever happens between (a setting
+  changed, a calibration, a strip passed over): at worst a strip's work
+  was done for nothing. A run ends at a strip with rails, one reading or
+  writing features, one not calibrated yet, or one whose channels the
+  block does not hold whole (`chain`, `meegxer.plugins.sterile`).
 - **Exact output.** Both ends are the same MeegXer: the image is built from
   the installed packages, and the worker refuses to start against another
   version. Arrays keep their dtype (float64 stays float64), so the output is

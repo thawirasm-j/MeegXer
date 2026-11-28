@@ -65,7 +65,8 @@ def sterilize(graph: Any, **options: Any) -> Isolation:
     """Run ``graph``'s built-in processors in a Sterile worker; close the
     returned handle when the run ends. ``options``: ``image`` (default
     ``meegxer-sterile:VERSION``), ``local`` (a local process, for tests:
-    needs ``MEEGXER_ALLOW_UNSANDBOXED=1``), ``timeout`` (seconds per call)."""
+    needs ``MEEGXER_ALLOW_UNSANDBOXED=1``), ``timeout`` (seconds per call),
+    ``chain`` (live: a run of strips in one hop per block)."""
     return _entry("sterile")(graph, **options)  # type: ignore[no-any-return]
 
 

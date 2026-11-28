@@ -50,6 +50,7 @@ from meegxer.core.block import (
 )
 from meegxer.core.epoch_review import EpochReview
 from meegxer.core.node import Mode, Params, Processor, TransformResult
+from meegxer.core.ports import PortType
 from meegxer.core.reject_segments import RejectSegments
 from meegxer.core.review import ReviewStrip
 from meegxer.core.serialization import State, hash_state
@@ -65,6 +66,11 @@ from meegxer.plugins.worker import (
 )
 
 WORKER_NAME = "meegxer.sterile_worker"
+# at most this many strips after a strip ride in its hop (live)
+MAX_CHAIN = 16
+# one transform of a chain: the processor, its args (the model left out),
+# its model (id and value) and the channel types its stage processes
+Call = tuple[Processor, tuple[Any, ...], tuple[str, "State"], tuple[str, ...]]
 SCRIPT_ENTRY = "meegxer.plugins.sterile_script"  # a custom script's container
 # the largest frame either side accepts: a whole recording travels in one
 # transform offline (both ends are MeegXer, so not a plugin's 256 MiB)
@@ -292,6 +298,68 @@ class SterileWorker(PluginWorker):
             raise SterileError(f"the Sterile worker sent {reply.type!r}")
         return from_wire(reply.header.get("value"), reply.arrays)
 
+    def chain(self, calls: list[Call]) -> tuple[Any, list[Any]]:
+        """A ``transform`` and, in the same hop, the ``transform`` of each strip
+        after it (``calls[1:]``, each taking the block the one before gave:
+        its args' block is left out, ``channel_types`` say which it would
+        process). Returns the first call's value and the values of those the
+        worker could run in turn (it stops at one it cannot)."""
+        arrays: dict[str, npt.NDArray[Any]] = {}
+        models: dict[str, tuple[Any, dict[str, npt.NDArray[Any]]]] = {}
+        wire = []
+        for i, (processor, args, (model_id, value), types) in enumerate(calls):
+            if model_id not in models:
+                model_arrays: dict[str, npt.NDArray[Any]] = {}
+                models[model_id] = (to_wire(value, model_arrays), model_arrays)
+            wire.append({
+                "impl": impl_key(processor), "model_id": model_id,
+                "args": to_wire(list(args if i == 0 else args[1:]), arrays),
+                "channel_types": list(types),
+            })  # fmt: skip
+        try:
+            reply = self.request({"type": "chain", "calls": wire}, arrays,
+                                 models=models)  # fmt: skip
+        except PluginError as exc:
+            raise SterileError(f"the Sterile worker failed: {exc}") from None
+        raise_remote(reply)
+        if reply.type != "return":
+            raise SterileError(f"the Sterile worker sent {reply.type!r}")
+        ahead = list(reply.header.get("ahead") or [])[: len(calls) - 1]
+        value = from_wire(reply.header.get("value"), reply.arrays)
+        return value, [from_wire(v, reply.arrays) for v in ahead]
+
+
+def _same_block(a: Block, b: Block) -> bool:
+    """``a`` and ``b`` the same block, bit for bit (its filters too, which
+    take no part in SignalInfo's equality but travel on with the data)."""
+    return a is b or (
+        a.sample_index == b.sample_index and a.timestamp == b.timestamp
+        and a.bypassed == b.bypassed and a.info == b.info
+        and a.info.filters == b.info.filters and a.data.dtype == b.data.dtype
+        and a.data.shape == b.data.shape and a.data.tobytes() == b.data.tobytes()
+    )  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Ahead:
+    """A strip's ``transform`` the worker ran in the hop of the strip before
+    it (live, docs/STERILE.md): its answer, and what it was given."""
+
+    block: Block
+    model: State
+    state: State | None
+    params: Params
+    result: TransformResult
+
+    def answers(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> bool:
+        """The call is the one the worker ran: the same block, bit for bit,
+        the same model and state (the stage's own objects) and settings."""
+        same_model = model is self.model or (not model and not self.model)
+        return (state is self.state and same_model and params == self.params
+                and _same_block(block, self.block))  # fmt: skip
+
 
 # -- the host proxy --------------------------------------------------------------
 
@@ -304,6 +372,10 @@ class SterileProcessor(Processor):
         self.worker = worker
         self.manifest = target.manifest  # type: ignore[misc]
         self._model: tuple[State, str] | None = None
+        # live: the stage after this one in the chain, whose transform rides
+        # in this one's hop (isolate(chain=True)); what the worker ran ahead
+        self.follower: Stage | None = None
+        self.ahead: Ahead | None = None
 
     def _model_ref(self, model: State) -> tuple[str, State]:
         if self._model is None or self._model[0] is not model:
@@ -333,7 +405,51 @@ class SterileProcessor(Processor):
     def transform(
         self, block: Block, model: State, state: State | None, params: Params
     ) -> TransformResult:
-        return self._call("transform", block, model, state, params)  # type: ignore[no-any-return]
+        ahead, self.ahead = self.ahead, None
+        if ahead is not None and ahead.answers(block, model, state, params):
+            return ahead.result  # run in the hop of the strip before
+        followers = self._followers()
+        if not followers:
+            return self._call("transform", block, model, state, params)  # type: ignore[no-any-return]
+        calls: list[Call] = [(self.target, (block, None, state, params),
+                              self._model_ref(model),
+                  ())]  # fmt: skip
+        for stage in followers:
+            proxy = stage.processor
+            assert isinstance(proxy, SterileProcessor)
+            given = stage.model.data if stage.model is not None else {}
+            calls.append((proxy.target, (None, None, stage.state, stage.params),
+                          proxy._model_ref(given), stage.channel_types))  # fmt: skip
+        result, ran = self.worker.chain(calls)
+        before = result
+        for stage, value in zip(followers, ran, strict=False):
+            proxy = stage.processor
+            assert isinstance(proxy, SterileProcessor)
+            given = stage.model.data if stage.model is not None else {}
+            proxy.ahead = Ahead(before.block, given, stage.state, stage.params, value)
+            before = value
+        return result  # type: ignore[no-any-return]
+
+    def _followers(self) -> list[Stage]:
+        """The stages after this one whose transform can ride in its hop: a
+        run of built-in signal strips (no rails), each ready to run."""
+        found: list[Stage] = []
+        stage = self.follower
+        while stage is not None and len(found) < MAX_CHAIN:
+            proxy = stage.processor
+            manifest = stage.manifest
+            if (
+                not isinstance(proxy, SterileProcessor)
+                or manifest.rail_inputs or manifest.rail_outputs
+                or manifest.inputs[0].type is not PortType.SIGNAL
+                or manifest.outputs[0].type is not PortType.SIGNAL
+                or (manifest.requires_fit
+                    and (stage.model is None or stage._calibrating))
+            ):  # fmt: skip
+                break
+            found.append(stage)
+            stage = proxy.follower
+        return found
 
     def transform_rails(
         self,
@@ -497,12 +613,14 @@ def isolate(
     image: str | None = None,
     local: bool = False,
     timeout: float = 3600.0,
+    chain: bool = False,
 ) -> Isolation:
     """Run ``graph``'s built-in processors in one Sterile worker (the
     ``meegxer.isolation`` entry point; ``meegxer.core.sterile.sterilize``),
     and each custom script in a container of the same image, its code sent
     in when the run starts. Refuses another local plugin (a program of its
-    own, which the image cannot run)."""
+    own, which the image cannot run). ``chain`` (live runs): a strip's
+    hop carries the transform of the strips after it too (docs/STERILE.md)."""
     stages = [(node.id, node.impl) for node in graph.nodes
               if isinstance(node.impl, Stage)]  # fmt: skip
     scripts: list[tuple[str, PluginProcessor, Path]] = []
@@ -543,6 +661,17 @@ def isolate(
         stage.processor = SterileProcessor(processor, worker)
         undo.append(functools.partial(setattr, stage, "processor", processor))
         proxied.append(node_id)
+    if chain:  # each proxy's follower: the next stage reading its output
+        for node in graph.nodes:
+            proxy = node.impl.processor if isinstance(node.impl, Stage) else None
+            if not isinstance(proxy, SterileProcessor):
+                continue
+            proxy.follower = next(
+                (n.impl for n in graph.nodes if n.input == node.id
+                 and isinstance(n.impl, Stage)
+                 and isinstance(n.impl.processor, SterileProcessor)),
+                None,
+            )  # fmt: skip
     for node_id, processor, path in scripts:
         try:
             files = script_files(path)  # the code as it is when the run starts
@@ -607,6 +736,8 @@ class Server:
             return {"type": "ok"}, {}
         if kind == "shutdown":
             return {"type": "ok"}, {}
+        if kind == "chain":
+            return self.chain(message)
         if kind != "call" or header.get("method") not in METHODS:
             return {"type": "error", "error": "bad_request",
                     "message": f"unknown request {kind!r}"}, {}  # fmt: skip
@@ -629,6 +760,49 @@ class Server:
                     "message": str(exc) or name}, {}  # fmt: skip
         arrays: dict[str, npt.NDArray[Any]] = {}
         return {"type": "return", "value": to_wire(value, arrays)}, arrays
+
+    def chain(self, message: Message) -> tuple[dict[str, Any], dict[str, Any]]:
+        """A ``transform``, then each strip after it on the block the one
+        before gave, while it can: the first call's error is the host's (as
+        a ``call``'s); at a later strip's (or a block it would not take
+        whole) the chain stops, and the host calls that strip itself."""
+        calls = message.header.get("calls")
+        if not isinstance(calls, list) or not calls:
+            return {"type": "error", "error": "bad_request",
+                    "message": "a chain needs calls"}, {}  # fmt: skip
+        values: list[Any] = []
+        before: Any = None
+        for i, call in enumerate(calls):
+            model = self.models.get(str(call.get("model_id")))
+            if model is None:
+                return {"type": "error", "error": "unknown_model",
+                        "message": "load the model first"}, {}  # fmt: skip
+            args = list(from_wire(call["args"], message.arrays))
+            if i:  # the block the strip before gave, if it takes it whole
+                block = before.block if isinstance(before, TransformResult) else None
+                types = tuple(call.get("channel_types") or ())
+                if (
+                    not isinstance(block, Block)
+                    or not block.n_samples
+                    or block.info.labels_of_types(types) != block.info.ch_labels
+                ):
+                    break  # fmt: skip
+                args.insert(0, block)
+            args[1] = model
+            try:
+                value = self.processor(str(call["impl"])).transform(*args)
+            except Exception as exc:
+                if i:
+                    break  # the host calls it, and raises its error itself
+                name = type(exc).__name__
+                return {"type": "raised",
+                        "exception": name if name in ERRORS else "RuntimeError",
+                        "message": str(exc) or name}, {}  # fmt: skip
+            values.append(value)
+            before = value
+        arrays: dict[str, npt.NDArray[Any]] = {}
+        return {"type": "return", "value": to_wire(values[0], arrays),
+                "ahead": [to_wire(v, arrays) for v in values[1:]]}, arrays  # fmt: skip
 
 
 def serve() -> int:
