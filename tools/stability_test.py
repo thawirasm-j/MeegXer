@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pylsl
 
+from meegxer.core.auth import read_token
 from meegxer.core.control import ControlClient
 from meegxer.core.graph import Graph
 from meegxer.core.lsl import LslSink
@@ -121,6 +122,13 @@ def main() -> int:
          "--display", display],
         stdout=daemon_log, stderr=subprocess.STDOUT, text=True, env=env,
     )  # fmt: skip
+    # the daemon writes its token as it starts: a client made before it read
+    # none, and its calls were never answered (it reads the token once)
+    deadline = time.monotonic() + 60
+    while read_token(control) is None:
+        if daemon.poll() is not None or time.monotonic() > deadline:
+            raise SystemExit(f"the daemon did not start: {workdir / 'daemon.log'}")
+        time.sleep(0.1)
     client = ControlClient(control, timeout=30)
     report: dict[str, object] = {}
     try:
