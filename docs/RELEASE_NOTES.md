@@ -24,6 +24,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   it at once (its preview); *Run offline* pressed before that was done (a
   big file, a slow PC) was refused, "an offline run is already in
   progress". It now stops the preview and runs the chain.
+- A window closed before its start-up check ran (the offer to recover
+  unfinished recordings) still ran it afterwards on its closed connection,
+  printing "ZMQError: not a socket". The check now does nothing once the
+  window has closed.
 
 ## 0.5.0b3 (2026-11-28): Scripts
 

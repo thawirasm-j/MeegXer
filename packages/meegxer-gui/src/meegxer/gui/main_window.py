@@ -270,6 +270,7 @@ class MainWindow(QMainWindow):
         self._run_sterile = False  # the run being started is Sterile
         self._recovery_timer = QTimer(self)
         self._recovery_timer.timeout.connect(self._check_recoveries)
+        self._closed = False  # the link is closed: nothing more to ask the daemon
         QTimer.singleShot(0, self.offer_recovery)  # once the window is up
         link.status.connect(self.on_status)
         link.frame.connect(self.on_frame)
@@ -1516,7 +1517,10 @@ class MainWindow(QMainWindow):
 
     def offer_recovery(self) -> None:
         """Offer to save each recording a crashed run left unfinished (the file
-        writers spool to disk until the run ends; control API 0.2.6)."""
+        writers spool to disk until the run ends; control API 0.2.6). Not
+        once the window has closed before its turn came (its link is closed)."""
+        if self._closed:
+            return
         for rec in self.call("unfinished_recordings") or []:
             choice = self.recovery_choice(rec)
             if choice == "later":
@@ -1536,6 +1540,8 @@ class MainWindow(QMainWindow):
 
     def _check_recoveries(self) -> None:
         """Log each recovery the daemon has finished writing."""
+        if self._closed:
+            return
         for rec in self.call("recoveries") or []:
             if rec["path"] not in self._recovering or rec["state"] == "running":
                 continue
@@ -2501,6 +2507,7 @@ class MainWindow(QMainWindow):
                 self.stop()
         self.save_state()
         self._render.stop()
+        self._recovery_timer.stop()
         self.stacked.close()
         self.recording_window.close()
         if self.owns_daemon and not self.running:
@@ -2511,6 +2518,7 @@ class MainWindow(QMainWindow):
                 "(stop it with `meegxer stop`)."
             )
         self.link.close()
+        self._closed = True
         super().closeEvent(event)
 
 
