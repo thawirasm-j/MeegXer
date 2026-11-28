@@ -20,6 +20,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   backticks; the box now says it in plain words (the log keeps the line as
   the command line gave it).
 
+- **Fixed: Run offline during the file's preview.** Choosing a file reads
+  it at once (its preview); *Run offline* pressed before that was done (a
+  big file, a slow PC) was refused, "an offline run is already in
+  progress". It now stops the preview and runs the chain.
+
 ## 0.5.0b3 (2026-11-28): Scripts
 
 Your own code as strips. Python scripts (MNE, NumPy, SciPy) get templates,
