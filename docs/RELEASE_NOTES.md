@@ -7,55 +7,84 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-- **The standalone MNE export: the Review strip.** `meegxer export
-  --standalone` now writes a pipeline with a Review strip: the script reads
-  the marks MeegXer saved for the recording it is given (next to it, in its
-  BIDS derivatives, or the strip's own *file*), as annotations, with the
-  strip's verdicts and bad channels: the same events and epochs as
-  MeegXer's run. Review the recording with MeegXer first; the script uses
-  the marks as saved (MeegXer also checks they were made on the same input).
-  The Epoch review strip's saved verdicts too (rejected epochs dropped, the
-  others relabelled), and Reject segments: the marked spans cut and the
-  pieces joined with a `boundary` at each cut, as MeegXer's output (an epoch
-  across a cut left out); strips that carry samples over after a cut (a
-  filter, a feature strip) are named and left to `meegxer export`.
+## 0.5.0b4 (proposed): Leftovers
+
+M11's leftovers before M12. Sterile mode's live delay is halved: a run of
+strips goes to its container in one hop per block. The standalone MNE export
+learns the review strips (Review, Epoch review, Reject segments). MeegXer has
+an icon. And the fixes from the Windows checks of 0.5.0b3 in a real window.
+
+Checked in `docs/TESTING.md`: by Claude on Linux with Docker (each item's
+tests; the GUI offscreen; the daemon live through the Sterile container;
+`tools/stability_test.py`). §AH lists what is left for Windows, in a real
+window: the number fields under a Thai regional format, the refused-script
+box, *Run offline* during a preview, closing the window at once, the Sterile
+live delay, a reviewed recording exported standalone and run with only MNE,
+the icon, and Y–AA on screen.
+
+### Upgrading from 0.5.0b3
+
+- Pipelines, sessions and settings from 0.5.0b3 load unchanged; node
+  versions, the pipeline spec (0.2.23) and the control API are unchanged. No
+  new dependencies.
+- Rebuild the Sterile image after upgrading: `meegxer sterile build` (the
+  worker's protocol changed; a run refuses an image built from other code
+  and says so).
+- Make the shortcuts again to get the icon: `meegxer-gui --create-shortcut`.
+
+### What's new
 
 - **Sterile mode, live: half the delay.** A live run in Sterile mode now
   sends a run of strips to its container in one hop per block, rather than
   one hop per strip: band-pass → notch → re-reference at 16 channels and
-  500 Hz went from 4.0 ms to 2.0 ms per block (p95 5.2 to 2.6 ms) on Linux.
-  The host still owns every model, state and setting; the output is the
-  local run's, bit for bit (`docs/STERILE.md`). Rebuild the Sterile image
-  after upgrading (`meegxer sterile build`).
-
+  500 Hz went from 4.0 ms to 2.0 ms per block (p95 5.2 to 2.6 ms) on Linux;
+  a live run through the daemon (high-pass → notch) from 5.8 to 4.8 ms on
+  average. The host still owns every model, state and setting; the output
+  is the local run's, bit for bit (`docs/STERILE.md`). Offline runs keep one
+  hop per strip (their blocks are long).
+- **The standalone MNE export: the review strips.** `meegxer export
+  --standalone` now writes a pipeline with a Review strip: the script reads
+  the marks MeegXer saved for the recording it is given (next to it, in its
+  BIDS derivatives, or the strip's own *file*), as annotations, with the
+  strip's verdicts and bad channels: the same events and epochs as
+  MeegXer's run. The Epoch review strip's saved verdicts too (rejected
+  epochs dropped, the others relabelled), and Reject segments: the marked
+  spans cut and the pieces joined with a `boundary` at each cut, as
+  MeegXer's output (an epoch across a cut left out). Review the recording
+  with MeegXer first; the script uses the marks as saved (MeegXer also
+  checks they were made on the same input). Strips that carry samples over
+  after a cut (a filter, a feature strip) are named and left to `meegxer
+  export`.
 - **MeegXer has an icon.** Amber faders and a teal EEG trace on a dark
   square (`icons/meegxer.svg`). The window shows it, and `meegxer-gui
   --create-shortcut` gives it to the shortcuts: the Linux menu entry names
   the SVG, the Windows Start menu and desktop shortcuts get an ICO Qt draws
-  from it (in the config folder), the macOS app an ICNS. Make the shortcuts
-  again to get it (`--create-shortcut`).
+  from it (in the config folder), the macOS app an ICNS.
 
-- **Fixed: number fields in the system's digits.** On a Windows set to a
-  format with other digits (Thai with native digits, Arabic, Persian), the
-  GUI's number fields (a strip's whole-number settings, the Settings
-  window, the review windows) showed them in those digits, beside strip
-  fields in Latin ones; with a decimal comma (German, French) some showed
-  `8,0` and others `8.0`. Every number field now writes Latin digits with a
-  decimal point, as pipelines do.
+### Fixed
 
-- **Fixed: a refused script in plain words.** *Add a custom script…* that
-  cannot be added (a package it needs is not installed) said "Could not add it: error: …" with the command to run in
-  backticks; the box now says it in plain words (the log keeps the line as
-  the command line gave it).
-
-- **Fixed: Run offline during the file's preview.** Choosing a file reads
-  it at once (its preview); *Run offline* pressed before that was done (a
-  big file, a slow PC) was refused, "an offline run is already in
-  progress". It now stops the preview and runs the chain.
-- A window closed before its start-up check ran (the offer to recover
-  unfinished recordings) still ran it afterwards on its closed connection,
-  printing "ZMQError: not a socket". The check now does nothing once the
-  window has closed.
+- **Number fields in the system's digits.** On a Windows set to a format
+  with other digits (Thai with native digits, Arabic, Persian), the GUI's
+  number fields (a strip's whole-number settings, the Settings window, the
+  review windows) showed them in those digits, beside strip fields in Latin
+  ones; with a decimal comma (German, French) some showed `8,0` and others
+  `8.0`. Every number field now writes Latin digits with a decimal point,
+  as pipelines do.
+- **A refused script in plain words.** *Add a custom script…* that cannot
+  be added (a package it needs is not installed) said "Could not add it:
+  error: …" with the command to run in backticks; the box now says it in
+  plain words (the log keeps the line as the command line gave it).
+- **Run offline during the file's preview.** Choosing a file reads it at
+  once (its preview); *Run offline* pressed before that was done (a big
+  file, a slow PC) was refused, "an offline run is already in progress". It
+  now stops the preview and runs the chain.
+- **A window closed at once.** A window closed before its start-up check ran
+  (the offer to recover unfinished recordings) still ran it afterwards on
+  its closed connection, printing "ZMQError: not a socket". The check now
+  does nothing once the window has closed.
+- **`tools/stability_test.py` on a cold start.** It made its control client
+  before the daemon had written its token, and every call went unanswered
+  ("no reply within 30 s (no token …)"); it now waits for the token.
 
 ## 0.5.0b3 (2026-11-28): Scripts
 

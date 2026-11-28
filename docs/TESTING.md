@@ -1184,3 +1184,68 @@ GUI (offscreen) *Save → Export as Python script…* wrote the chain shown.
 | AG2 the script runs on Windows and writes the file | passed | Windows agent: `python erp.py mi.edf -o clean.set` |
 | AG3 the standalone script runs with only MNE installed | passed | Windows agent: `python -I` in a venv with only mne; the signal and 40 epochs equal MeegXer's to 1e-12 V |
 | AG4 (optional) with your custom script inlined | passed | Windows agent: a `process` script inlined; max difference 1.3e-12 V |
+
+## AH. 0.5.0b4: what changed since 0.5.0b3
+
+The beta's new items, for a rigorous run on Windows (an agent on the
+maintainer's machine). Pull, `uv sync --all-packages`, then
+`meegxer sterile build` (the worker's code changed: the image must be built
+again). Run the GUI steps in a real window (not offscreen), with the
+system's regional format as it is (the lab PC: Thai, native digits).
+
+Already run by Claude on Linux: every step below that needs no Windows (the
+CLI, the daemon live, the GUI offscreen, the Sterile image), as each PR's
+tests and the notes in each row say.
+
+1. **Number fields.** Settings (*Batch jobs*, *Scale*, *Band*,
+   *Sensitivity*, *Cache*), a strip's whole-number setting (*Filter
+   order*), the review windows: every number in Latin digits with a decimal
+   point, as the strips' float fields. Type `7` in one: it shows `7`.
+2. **A refused script, in words.** *+ Add strip → ✎ Add a custom script…*
+   with a script that declares a package not installed (`REQUIRES =
+   ["pyriemann"]`): the box says it needs the package and names the command,
+   with no `error:` and no backticks; the log keeps the full line.
+3. **Run offline during the preview.** Choose a long recording (the whole
+   `mi.edf`, or a 64-channel file), and press *Run offline* at once, while
+   the status says `reading the recording…`: the log says `Stopping the
+   preview to run the chain…`, then `Offline run started.` and the run ends
+   as usual (never "an offline run is already in progress").
+4. **Closed at once.** Start `meegxer-gui` from a terminal and close the
+   window as soon as it appears (before it has drawn its chain): the
+   terminal shows no traceback (no `ZMQError: not a socket`).
+5. **Sterile live delay.** `MEEGXER_STERILE=1 uv run python
+   tools/stability_test.py --minutes 5 --channels 16 --sfreq 500 --report
+   stab.json`: it starts at once, even on a first run after a reboot (it
+   waits for the daemon's token), passes, and the report's `daemon_latency_ms`
+   (mean, p95) is lower than 0.5.0b3's on the same machine (§X4: 4 ms p95
+   with the headset; the same command on 0.5.0b3 for a baseline, if you
+   have it). The output is unchanged: §X's checks still give the local run's
+   output.
+6. **Standalone export of reviewed recordings.** A pipeline *Review →
+   Reject segments → Epochs (reject BAD) → Epoch review → .set writer* on a
+   recording: run it offline in the GUI, mark a few BAD spans in the review
+   window and reject one epoch in the epoch review. Then *Save → Export as
+   standalone MNE script…*, and in a terminal with only MNE installed
+   (`python -I` in a venv with `pip install mne`): `python run_mne.py
+   RECORDING -o clean.fif --epochs ep-epo.fif`. It says it reads the marks
+   and the verdicts, and the signal, events (`boundary` at each cut) and
+   epochs equal MeegXer's run (`meegxer.api.run`, as in §AG3). A recording
+   not reviewed: the script stops with "review the recording with MeegXer
+   first".
+7. **The icon** (§O4): `meegxer-gui --create-shortcut`; the Start menu
+   entry, the desktop shortcut, the window's title bar and the taskbar show
+   MeegXer's icon.
+8. **Y–AA in a real window**: custom scripts in Sterile mode (§Y), an
+   epochs script (§Z), a script folder (§AA), as their steps say, in the
+   real window this time.
+
+| Item | Value / result | Notes |
+|---|---|---|
+| AH1 number fields in Latin digits | | Claude: the C locale set before any widget (test under an Arabic default) |
+| AH2 a refused script in plain words | | Claude: offscreen test |
+| AH3 Run offline during the preview | | Claude: offscreen test (stopped, then run) |
+| AH4 closed at once: no traceback | | Claude: test (nothing raised after close) |
+| AH5 Sterile live delay | | Claude, Linux 1 min: mean 5.8 → 4.8 ms, p95 7.5 → 6.4 ms, no gaps |
+| AH6 standalone export of reviewed recordings | | Claude: tests per strip (Review, Epoch review, Reject segments) against MeegXer's run |
+| AH7 the icon | | Claude: Linux `.desktop`, the ICO drawn (tests); how it looks needs Windows |
+| AH8 Y–AA in a real window | | passed offscreen and by CLI (0.5.0b3) |
