@@ -263,6 +263,36 @@ def test_a_chosen_recording_is_shown_at_once(
         win.close()
 
 
+def test_run_offline_during_the_preview_stops_it_then_runs(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]], recording: Path
+) -> None:
+    """Run offline pressed while the chosen file's preview still reads it (a
+    big file, a slow PC): the preview stops and the chain runs, rather than
+    the run being refused (an offline run is already in progress)."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    try:
+        win.change_source("meegxer.core.file")
+        win.change_param("input", "path", str(recording))
+        assert win._previewing and win.offline_state == "running"
+        win.start()  # at once, while the preview runs
+        log = win.logbox.toPlainText
+        assert "already in progress" not in log()
+        deadline = time.monotonic() + 30
+        while "Offline run done" not in log():
+            assert time.monotonic() < deadline, log()
+            pump(qapp, 0.1)
+        assert "Stopping the preview to run the chain" in log()
+        assert "Offline run started" in log()
+        assert "already in progress" not in log()
+        assert win.offline_state == "done" and len(win.offline_probes) > 1
+    finally:
+        win.close()
+
+
 def test_an_epochs_file_opens_on_its_erp(
     qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]], tmp_path: Path
 ) -> None:

@@ -230,6 +230,7 @@ class MainWindow(QMainWindow):
         self.offline_total = 0
         self.offline_state = ""
         self._previewing = False  # the offline run under way only shows the input
+        self._run_after_preview = False  # Run offline pressed during the preview
         # another pipeline was opened since the daemon's last offline run: its
         # results (another chain's) are not shown, until a run starts again
         self._offline_dropped = False
@@ -899,6 +900,7 @@ class MainWindow(QMainWindow):
         self._offline_dropped = True
         self.offline_state = ""
         self._previewing = False
+        self._run_after_preview = False
         self.offline_probes.clear()
         self.offline_features.clear()
         self._offline_cache.clear()
@@ -1318,6 +1320,12 @@ class MainWindow(QMainWindow):
         if not self._positions_ready(self._describe_input()):
             return
         if self.doc.mode == "offline":
+            if self._previewing and self.offline_state == "running":
+                # the file's preview still reads it: stop it, then run the chain
+                if self.call("stop_offline") is not None:
+                    self._run_after_preview = True
+                    self.log("Stopping the preview to run the chain…")
+                return
             reviewer = ""
             if any(s.node in (REVIEW_NODE, EPOCH_REVIEW_NODE) for s in self.doc.strips):
                 asked = self.ask_reviewer()
@@ -1905,6 +1913,9 @@ class MainWindow(QMainWindow):
                 self.view.events = list(reply["events"])
         previewed = self._previewing
         self._previewing = previewed and state == "running"
+        run_next = self._run_after_preview and state != "running"
+        if run_next:
+            self._run_after_preview = False
         if state == "done" and previewed:
             self.log("The recording, as read (Run offline runs the chain).")
         elif state == "done":
@@ -1922,6 +1933,8 @@ class MainWindow(QMainWindow):
                 self.log(f"Not saved: {note}")
         elif state == "error":
             self.log(f"Offline run failed: {plain_error(str(offline.get('error')))}")
+        elif state == "stopped" and previewed:
+            pass  # stopped to run the chain (start, below)
         elif state == "stopped":
             if recordings:
                 self.log(f"Offline run stopped: done {len(recordings['done'])}, "
@@ -1931,6 +1944,8 @@ class MainWindow(QMainWindow):
             else:
                 self.log("Offline run stopped (nothing was saved).")
         self._transport()
+        if run_next and state in ("done", "stopped"):
+            self.start()  # Run offline, pressed while the preview read the file
 
     def _review(self, request: dict[str, Any] | None) -> None:
         """Open the review window while the offline run waits at a review strip
