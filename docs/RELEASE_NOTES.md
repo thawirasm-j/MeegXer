@@ -7,6 +7,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Sterile mode, live: half the delay.** A live run in Sterile mode now
+  sends a run of strips to its container in one hop per block, rather than
+  one hop per strip: band-pass → notch → re-reference at 16 channels and
+  500 Hz went from 4.0 ms to 2.0 ms per block (p95 5.2 to 2.6 ms) on Linux.
+  The host still owns every model, state and setting; the output is the
+  local run's, bit for bit (`docs/STERILE.md`). Rebuild the Sterile image
+  after upgrading (`meegxer sterile build`).
+
 - **Fixed: number fields in the system's digits.** On a Windows set to a
   format with other digits (Thai with native digits, Arabic, Persian), the
   GUI's number fields (a strip's whole-number settings, the Settings

@@ -281,8 +281,9 @@ class RealtimeScheduler:
 
         if enabled(self.sterile):  # refused now (no image): not in the thread
             # a live call must answer within the block budget's order: a hung
-            # worker is stopped (and restarted) after 10 s
-            self._isolation = sterilize(self.graph, timeout=10.0)
+            # worker is stopped (and restarted) after 10 s; a run of strips
+            # goes to the worker in one hop per block (docs/STERILE.md)
+            self._isolation = sterilize(self.graph, timeout=10.0, chain=True)
         self._running.set()
         self._thread = threading.Thread(
             target=self._run, name="meegxer-rt", daemon=True

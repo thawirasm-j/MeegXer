@@ -175,3 +175,96 @@ def test_meegxer_run_sterile(
     refused = runner.invoke(app, ["run", str(pipeline), "--sterile"])
     assert refused.exit_code == 1
     assert "Sterile mode needs Docker or Podman" in refused.output
+
+
+CHAINED: dict[str, Any] = {"spec_version": SPEC_VERSION, "nodes": [
+    {"id": "input", "node": "meegxer.core.synthetic",
+     "params": {"n_channels": 4, "sfreq": 250.0, "duration": 3.0}},
+    {"id": "bp", "node": "meegxer.nodes.iir_filter",
+     "params": {"kind": "bandpass", "low": 1.0, "high": 40.0}},
+    {"id": "tap_bp", "node": "meegxer.core.probe", "input": "bp"},
+    {"id": "notch", "node": "meegxer.nodes.notch"},
+    {"id": "ref", "node": "meegxer.nodes.rereference", "input": "notch"},
+    {"id": "tap", "node": "meegxer.core.probe", "input": "ref"},
+]}  # fmt: skip
+
+
+def test_a_live_run_sends_its_strips_in_one_hop_per_block(
+    local_worker: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Live, the strips of a chain go to the worker together, one hop per
+    block (a tap between them sees each strip's output), and the output is
+    the local run's, bit for bit."""
+    from meegxer.plugins import sterile
+
+    hops: list[str] = []
+    real = sterile.SterileWorker.request
+
+    def counted(self: Any, header: dict[str, Any], *rest: Any, **kw: Any) -> Any:
+        if header.get("type") in ("call", "chain"):
+            hops.append(f"{header['type']}:{header.get('method', '')}")
+        return real(self, header, *rest, **kw)
+
+    monkeypatch.setattr(sterile.SterileWorker, "request", counted)
+
+    def live(isolated: bool) -> tuple[np.ndarray, np.ndarray]:
+        g = Graph.from_dict(CHAINED, Registry.from_entry_points())
+        scheduler = RealtimeScheduler(g, max_block=25, sterile=isolated)
+        scheduler.start()
+        deadline = time.monotonic() + 20
+        while not scheduler.wait(0.2):
+            assert time.monotonic() < deadline, "the live run did not end"
+        assert not scheduler.metrics.errors, scheduler.metrics.errors
+        bp = g["tap_bp"].impl
+        assert isinstance(bp, MemoryProbe)
+        return tapped(g), np.hstack([b.data for b in bp.blocks])
+
+    want, want_bp = live(False)
+    hops.clear()
+    got, got_bp = live(True)
+    np.testing.assert_array_equal(got, want, strict=True)
+    np.testing.assert_array_equal(got_bp, want_bp, strict=True)
+    transforms = [h for h in hops if h != "call:describe_model"]
+    assert transforms and set(transforms) == {"chain:"}, set(transforms)
+
+
+def test_a_strip_run_ahead_is_called_again_when_its_call_differs(
+    local_worker: None,
+) -> None:
+    """What the worker ran ahead for the next strip is its answer only for
+    the very call it ran: a setting changed since (or another block) makes
+    the strip call the worker itself, so the output is always a local
+    run's."""
+    from meegxer.core.block import SignalInfo
+    from meegxer.plugins.sterile import isolate
+
+    g = Graph.from_dict(CHAINED, Registry.from_entry_points())
+    bp, notch = g["bp"].impl, g["notch"].impl
+    assert isinstance(bp, Stage) and isinstance(notch, Stage)
+    rng = np.random.default_rng(3)
+    info = SignalInfo(("C3", "C4", "Cz", "Pz"), 250.0)
+    blocks = [Block(rng.standard_normal((4, 25)) * 1e-5, info, 25 * i, 0.1 * i)
+              for i in range(3)]  # fmt: skip
+    with isolate(g, local=True, chain=True):
+        head, follower = bp.processor, notch.processor
+        assert isinstance(head, SterileProcessor)
+        assert isinstance(follower, SterileProcessor)
+        out = bp.transform(blocks[0], "fp").block
+        assert follower.ahead is not None  # run in bp's hop
+        want = follower.ahead.result
+        assert notch.transform(out, "fp") is not None
+        assert follower.ahead is None  # used once
+        out = bp.transform(blocks[1], "fp").block
+        assert follower.ahead is not None
+        notch.set_params(freq=60.0)  # after the hop: not what the worker ran
+        got = notch.transform(out, "fp").block
+    local = Graph.from_dict(CHAINED, Registry.from_entry_points())
+    lbp, lnotch = local["bp"].impl, local["notch"].impl
+    assert isinstance(lbp, Stage) and isinstance(lnotch, Stage)
+    first = lnotch.transform(lbp.transform(blocks[0], "fp").block, "fp")
+    assert isinstance(want.block, Block) and isinstance(first.block, Block)
+    np.testing.assert_array_equal(want.block.data, first.block.data, strict=True)
+    lnotch.set_params(freq=60.0)
+    second = lnotch.transform(lbp.transform(blocks[1], "fp").block, "fp").block
+    assert isinstance(got, Block) and isinstance(second, Block)
+    np.testing.assert_array_equal(got.data, second.data, strict=True)
