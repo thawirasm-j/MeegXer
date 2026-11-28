@@ -41,7 +41,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block, Event, FeatureBlock
 from meegxer.core.epoch_review import EpochVerdict
@@ -50,6 +50,9 @@ from meegxer.core.montage import MONTAGES
 from meegxer.core.node import Params, Processor, Source, TransformResult
 from meegxer.core.references import credits
 from meegxer.core.serialization import State
+
+if TYPE_CHECKING:
+    from meegxer.core.mne_export import ExportCode
 
 REVIEW_NODE = "meegxer.core.review"
 REVIEWER = "reviewer"  # a display setting left to the reviewer's choice
@@ -338,6 +341,23 @@ class ReviewStrip(Processor):
         lo, hi = block.sample_index, block.stop_index
         inside = tuple(e for e in self.marks if lo <= e.sample_index < hi)
         return TransformResult(with_bads(block, self.bads), {}, inside)
+
+    def export_code(self, params: Params) -> ExportCode:
+        """Its marks as saved for the recording, read by the script (the
+        recording is reviewed with MeegXer first)."""
+        from meegxer.core.mne_export import STRIP_ID, ExportCode
+
+        taken = point_words(params)
+        return ExportCode(
+            comment="the review's marks saved for this recording as annotations, "
+            "its bad channels marked (docs/REVIEW.md; used as saved)"
+            + (f", its verdicts for {', '.join(taken)}" if taken else ""),
+            lines=(
+                f"raw = review_marks(raw, path, {STRIP_ID}, "
+                f"{str(params['file'])!r}, {taken!r})",
+            ),
+            helpers=("review_marks",),
+        )
 
     @staticmethod
     def takes_over(params: Params) -> tuple[str, ...]:

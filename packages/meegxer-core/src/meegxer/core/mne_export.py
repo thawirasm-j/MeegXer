@@ -41,6 +41,10 @@ class ExportCode:
     with_ica: ExportCode | None = None
 
 
+# in a strip's lines, its node id (a Review strip names its marks file by it)
+STRIP_ID = "__strip_id__"
+
+
 class NotExportable(ValueError):
     """The pipeline has strips without standalone code (yet)."""
 
@@ -548,6 +552,66 @@ def specparam_window(x, sfreq, names, fmin, fmax, aperiodic, bands, model,
                             for v in values.ravel())])
     print(f"wrote {path}")
 ''',
+    "review_marks": '''\
+def review_marks(raw, path, strip, file, taken_over):
+    """A Review strip's marks, as saved for this recording (MeegXer's BIDS
+    events file: docs/REVIEW.md): its spans as annotations, on the nearest
+    sample (the labels it takes over replaced by its verdicts; rejected
+    suggestions left out), and the channels it marked bad. Its file: the
+    strip's own, else where MeegXer keeps it for this recording."""
+    marks = file or marks_file(path, re.sub("[^A-Za-z0-9]", "", strip) or "review")
+    if not os.path.isfile(marks):
+        raise SystemExit(f"{strip}: no review saved at {marks}: review the "
+                         "recording with MeegXer first")
+    print(f"{strip}: the marks in {marks}, as saved (MeegXer also checks "
+          "they were made on this same input; this script does not)")
+    with open(marks, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\\t"))
+    if taken_over:  # its verdicts stand for these labels from before it
+        keep = [i for i, a in enumerate(raw.annotations)
+                if a["description"] not in taken_over]
+        raw.set_annotations(raw.annotations[keep])
+    sfreq, spans = raw.info["sfreq"], []
+    for row in rows:
+        label = row.get("trial_type") or row.get("value") or ""
+        if row.get("verdict") == "rejected" or label in ("", "bad_channel"):
+            continue  # a rejected suggestion; a bad channel is not an event
+        spans.append((float(row["onset"]), float(row.get("duration") or 0), label))
+    for onset, duration, label in sorted(spans, key=lambda s: (s[0], s[2])):
+        raw.annotations.append(round(onset * sfreq) / sfreq + raw.first_time,
+                               round(duration * sfreq) / sfreq, label)
+    bads, sidecar = [], os.path.splitext(marks)[0] + ".json"
+    if os.path.isfile(sidecar):
+        with open(sidecar, encoding="utf-8") as fh:
+            bads = json.load(fh).get("MeegXer", {}).get("bads", [])
+    raw.info["bads"] = list(dict.fromkeys(
+        [*raw.info["bads"], *(b for b in bads if b in raw.ch_names)]))
+    return raw
+
+
+def marks_file(path, desc):
+    """Where MeegXer keeps a review's marks for the recording at path: in its
+    BIDS derivatives (a file of a BIDS dataset, named with its subject and
+    task), else next to it."""
+    raw_file = os.path.abspath(path)
+    name = os.path.basename(raw_file)
+    found = dict(re.findall(r"(?:^|_)(sub|ses|task|acq|run)-([A-Za-z0-9]+)", name))
+    root, folder = None, os.path.dirname(raw_file)
+    while root is None and os.path.dirname(folder) != folder:
+        if os.path.isfile(os.path.join(folder, "dataset_description.json")):
+            root = folder
+        folder = os.path.dirname(folder)
+    if root is not None and "sub" in found and "task" in found:
+        out = os.path.join(root, "derivatives", "meegxer", "sub-" + found["sub"])
+        if "ses" in found:
+            out = os.path.join(out, "ses-" + found["ses"])
+        parts = [f"{k}-{found[k]}" for k in ("sub", "ses", "task", "acq", "run")
+                 if k in found]
+        return os.path.join(out, "eeg", "_".join([*parts, f"desc-{desc}"])
+                            + "_events.tsv")
+    stem = name.split(".")[0]
+    return os.path.join(os.path.dirname(raw_file), f"{stem}_desc-{desc}_events.tsv")
+''',
     "events_of": '''\
 def events_of(raw):
     """The events a strip sees, as MeegXer places them: (sample from the
@@ -851,6 +915,7 @@ HELPER_IMPORTS = {
     "specparam_window": ("import warnings",),
     "write_features_tsv": ("import csv", "import json", "import os"),
     "events_of": (),
+    "review_marks": ("import csv", "import json", "import os", "import re"),
     "input_ica": ("import numpy as np", "import warnings"),
     "ssvep_window": ("from scipy import signal",),
     "run_features": ("import inspect",),
@@ -972,6 +1037,9 @@ def standalone_script(
         if code is None:
             missing.append(f"{node.id} ({node.manifest.name})")
             continue
+        # a strip that needs its own id (a review's marks file is named by it)
+        code = replace(code, lines=tuple(line.replace(STRIP_ID, repr(node.id))
+                                         for line in code.lines))  # fmt: skip
         if any(line.startswith("epochs = ") for line in code.lines):
             epochs_from = node.id  # its epochs are what `epochs` holds now
         if gives_features:  # its windows, for the writers reading them
