@@ -217,7 +217,7 @@ def test_a_live_run_sends_its_strips_in_one_hop_per_block(
         assert not scheduler.metrics.errors, scheduler.metrics.errors
         bp = g["tap_bp"].impl
         assert isinstance(bp, MemoryProbe)
-        return tapped(g), np.hstack([b.data for b in bp.blocks])
+        return tapped(g), np.hstack([b.data for b in bp.blocks if isinstance(b, Block)])
 
     want, want_bp = live(False)
     hops.clear()
@@ -226,6 +226,12 @@ def test_a_live_run_sends_its_strips_in_one_hop_per_block(
     np.testing.assert_array_equal(got_bp, want_bp, strict=True)
     transforms = [h for h in hops if h != "call:describe_model"]
     assert transforms and set(transforms) == {"chain:"}, set(transforms)
+
+
+def signal(result: Any) -> Block:
+    """A strip's output block (a signal strip's)."""
+    assert isinstance(result.block, Block)
+    return result.block
 
 
 def test_a_strip_run_ahead_is_called_again_when_its_call_differs(
@@ -249,22 +255,20 @@ def test_a_strip_run_ahead_is_called_again_when_its_call_differs(
         head, follower = bp.processor, notch.processor
         assert isinstance(head, SterileProcessor)
         assert isinstance(follower, SterileProcessor)
-        out = bp.transform(blocks[0], "fp").block
+        out = signal(bp.transform(blocks[0], "fp"))
         assert follower.ahead is not None  # run in bp's hop
         want = follower.ahead.result
         assert notch.transform(out, "fp") is not None
         assert follower.ahead is None  # used once
-        out = bp.transform(blocks[1], "fp").block
+        out = signal(bp.transform(blocks[1], "fp"))
         assert follower.ahead is not None
         notch.set_params(freq=60.0)  # after the hop: not what the worker ran
-        got = notch.transform(out, "fp").block
+        got = signal(notch.transform(out, "fp"))
     local = Graph.from_dict(CHAINED, Registry.from_entry_points())
     lbp, lnotch = local["bp"].impl, local["notch"].impl
     assert isinstance(lbp, Stage) and isinstance(lnotch, Stage)
-    first = lnotch.transform(lbp.transform(blocks[0], "fp").block, "fp")
-    assert isinstance(want.block, Block) and isinstance(first.block, Block)
-    np.testing.assert_array_equal(want.block.data, first.block.data, strict=True)
+    first = signal(lnotch.transform(signal(lbp.transform(blocks[0], "fp")), "fp"))
+    np.testing.assert_array_equal(signal(want).data, first.data, strict=True)
     lnotch.set_params(freq=60.0)
-    second = lnotch.transform(lbp.transform(blocks[1], "fp").block, "fp").block
-    assert isinstance(got, Block) and isinstance(second, Block)
+    second = signal(lnotch.transform(signal(lbp.transform(blocks[1], "fp")), "fp"))
     np.testing.assert_array_equal(got.data, second.data, strict=True)
