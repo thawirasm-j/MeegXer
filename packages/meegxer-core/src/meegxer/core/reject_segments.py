@@ -12,13 +12,16 @@ so nothing leaks across. The cutting itself is done by the batch scheduler
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block
 from meegxer.core.manifest import Manifest
 from meegxer.core.node import Params, Processor, RailInput, TransformResult
 from meegxer.core.references import credits
 from meegxer.core.serialization import State
+
+if TYPE_CHECKING:
+    from meegxer.core.mne_export import ExportCode
 
 REJECT_NODE = "meegxer.core.reject_segments"
 
@@ -49,6 +52,22 @@ class RejectSegments(Processor):
             **credits(REJECT_NODE),
         }
     )  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        """The marked spans cut, the pieces joined with a boundary mark at
+        each cut, as MeegXer's output has them (only strips that take each
+        sample on its own may follow it: the export names any other)."""
+        from meegxer.core.mne_export import ExportCode
+        from meegxer.core.review import reject_words
+
+        words = reject_words(params)
+        return ExportCode(
+            comment="cut out the spans of marks starting with "
+            + (", ".join(words) or "(nothing)")
+            + ", a boundary at each cut (MeegXer's Reject segments)",
+            lines=(f"raw = cut_marked(raw, {words!r})",),
+            helpers=("cut_marked",),
+        )
 
     def transform(
         self, block: Block, model: State, state: State | None, params: Params

@@ -41,6 +41,14 @@ class ExportCode:
     with_ica: ExportCode | None = None
 
 
+# strips that may follow a Reject segments strip: each sample on its own
+# (the others would run across the cuts, where MeegXer starts them again)
+AFTER_A_CUT = frozenset({
+    "meegxer.nodes.epochs", "meegxer.core.epoch_review", "meegxer.core.review",
+    "meegxer.core.reject_segments", "meegxer.nodes.rereference",
+    "meegxer.nodes.pick_channels", "meegxer.nodes.interpolate_bads",
+    "meegxer.nodes.csd",
+})  # fmt: skip
 # in a strip's lines, its node id (a Review strip names its marks file by it)
 STRIP_ID = "__strip_id__"
 
@@ -588,7 +596,8 @@ def review_marks(raw, path, strip, file, taken_over):
         [*raw.info["bads"], *(b for b in bads if b in raw.ch_names)]))
     return raw
 
-
+''',
+    "marks_file": '''\
 def marks_file(path, desc):
     """Where MeegXer keeps a review's marks for the recording at path: in its
     BIDS derivatives (a file of a BIDS dataset, named with its subject and
@@ -611,6 +620,120 @@ def marks_file(path, desc):
                             + "_events.tsv")
     stem = name.split(".")[0]
     return os.path.join(os.path.dirname(raw_file), f"{stem}_desc-{desc}_events.tsv")
+''',
+    "epoch_verdicts": '''\
+def epoch_verdicts(raw, epochs, path, strip, file):
+    """An Epoch review strip's verdicts, as saved for this recording
+    (MeegXer's BIDS events file: docs/REVIEW.md), by each epoch's first
+    sample: the rejected epochs dropped (each a rejected_epoch span on the
+    recording), the others relabelled; an epoch without one stays."""
+    verdicts = file or marks_file(path, re.sub("[^A-Za-z0-9]", "", strip) or "review")
+    if not os.path.isfile(verdicts):
+        raise SystemExit(f"{strip}: no epoch review saved at {verdicts}: review "
+                         "the epochs with MeegXer first")
+    print(f"{strip}: the verdicts in {verdicts}, as saved (MeegXer also checks "
+          "they were made on these same epochs; this script does not)")
+    with open(verdicts, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\\t"))
+    sfreq = raw.info["sfreq"]
+    by_start = {round(float(r["onset"]) * sfreq): r for r in rows}
+    first = round(epochs.tmin * sfreq)
+    names = {code: name for name, code in epochs.event_id.items()}
+    event_id, events, dropped = dict(epochs.event_id), epochs.events.copy(), []
+    for i, sample in enumerate(epochs.events[:, 0]):
+        start = int(sample) - raw.first_samp + first
+        row = by_start.get(start)
+        if row is None:
+            continue
+        label = row.get("trial_type") or names[events[i, 2]]
+        if (row.get("epoch_status") or "good") == "bad":
+            dropped.append(i)
+            raw.annotations.append(
+                start / sfreq + raw.first_time,
+                round(float(row.get("duration") or 0) * sfreq) / sfreq,
+                "rejected_epoch")
+            continue
+        if label not in event_id:
+            event_id[label] = max(event_id.values(), default=0) + 1
+        events[i, 2] = event_id[label]
+    epochs.events, epochs.event_id = events, event_id
+    if dropped:
+        epochs.drop(dropped, reason="epoch review", verbose="error")
+    used = set(epochs.events[:, 2])
+    epochs.event_id = {k: v for k, v in event_id.items() if v in used}
+    return epochs
+''',
+    "cut_marked": '''\
+def cut_marked(raw, words):
+    """Reject segments (MeegXer's): the spans of marks whose label starts with
+    one of words cut out (overlapping ones merged), the pieces joined with a
+    boundary mark at each cut that has signal after it; the other marks
+    shifted over the cuts before them, those starting inside a cut left out,
+    each clipped to the piece it starts in."""
+    sfreq, n = raw.info["sfreq"], raw.n_times
+    marks = [(round((a["onset"] - raw.first_time) * sfreq),
+              round(a["duration"] * sfreq), str(a["description"]))
+             for a in raw.annotations]
+    spans = sorted((s, s + d) for s, d, label in marks
+                   if words and d and label.startswith(words))
+    merged = []
+    for lo, hi in spans:
+        if merged and lo <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    if not merged:
+        return raw
+    keep, start = [], 0
+    for lo, hi in merged:
+        if lo > start:
+            keep.append((start, min(lo, n)))
+        start = max(start, hi)
+    if start < n:
+        keep.append((start, n))
+    if not keep:
+        raise SystemExit("Reject segments cut the whole recording")
+    first = keep[0][0]
+    data = np.concatenate([raw.get_data()[:, a:b] for a, b in keep], axis=1)
+    gaps = [(b, c) for (_, b), (c, _) in zip(keep, keep[1:])]  # cut, signal after
+    out = []
+    for index, length, label in marks:
+        if label == "boundary" or index < first or any(a <= index < b
+                                                       for a, b in gaps):
+            continue
+        if any(lo <= index < hi for lo, hi in merged):
+            continue  # inside a cut
+        pos = index - first - sum(b - a for a, b in gaps if b <= index)
+        if pos >= data.shape[1]:
+            continue
+        nxt = min((a for a, _ in gaps if a > index), default=None)
+        if nxt is not None:
+            length = min(length, nxt - index)
+        out.append((pos, max(0, min(length, data.shape[1] - pos)), label))
+    pos, joints = 0, []
+    for a, b in keep[:-1]:
+        pos += b - a
+        joints.append((pos, 0, "boundary"))
+    joined = mne.io.RawArray(data, raw.info, verbose="error")
+    marks = sorted(joints + out)
+    joined.set_annotations(mne.Annotations([p / sfreq for p, _, _ in marks],
+                                           [d / sfreq for _, d, _ in marks],
+                                           [label for _, _, label in marks]))
+    return joined
+
+
+def without_cut_epochs(epochs, raw):
+    """The epochs whose samples are all in one piece: one across a cut is
+    left out, as MeegXer's Epochs strip leaves it out."""
+    sfreq = raw.info["sfreq"]
+    joints = [round((a["onset"] - raw.first_time) * sfreq)
+              for a in raw.annotations if a["description"] == "boundary"]
+    first, last = round(epochs.tmin * sfreq), round(epochs.tmax * sfreq) + 1
+    across = [i for i, s in enumerate(epochs.events[:, 0] - raw.first_samp)
+              if any(s + first < j < s + last for j in joints)]
+    if across:
+        epochs.drop(across, reason="across a cut", verbose="error")
+    return epochs
 ''',
     "events_of": '''\
 def events_of(raw):
@@ -916,6 +1039,9 @@ HELPER_IMPORTS = {
     "write_features_tsv": ("import csv", "import json", "import os"),
     "events_of": (),
     "review_marks": ("import csv", "import json", "import os", "import re"),
+    "marks_file": ("import os", "import re"),
+    "cut_marked": ("import numpy as np",),
+    "epoch_verdicts": ("import csv", "import os", "import re"),
     "input_ica": ("import numpy as np", "import warnings"),
     "ssvep_window": ("from scipy import signal",),
     "run_features": ("import inspect",),
@@ -1005,6 +1131,7 @@ def standalone_script(
     parts: list[tuple[str, str, ExportCode, tuple[str, ...] | None]] = []
     last_signal = None  # the node the chain's signal comes from
     epochs_from = None  # the Epochs strip whose epochs `epochs` holds
+    cut_from: str | None = None  # a Reject segments strip before
     feature_strips: set[str] = set()  # their windows: features[id]
     for node in graph.nodes:
         impl = node.impl
@@ -1037,6 +1164,22 @@ def standalone_script(
         if code is None:
             missing.append(f"{node.id} ({node.manifest.name})")
             continue
+        if (
+            cut_from is not None
+            and isinstance(impl, Stage)
+            and node.manifest.name not in AFTER_A_CUT
+        ):  # a strip carrying samples over: it would run across the cuts
+            missing.append(f"{node.id} ({node.manifest.name}, after the Reject "
+                           f"segments strip {cut_from})")  # fmt: skip
+            continue
+        if node.manifest.name == "meegxer.core.reject_segments":
+            cut_from = node.id
+        elif cut_from is not None and any(
+            line.startswith("epochs = mne.Epochs(") for line in code.lines
+        ):  # an epoch across a cut is left out, as MeegXer's
+            code = replace(code, lines=(*code.lines,
+                                        "epochs = without_cut_epochs(epochs, raw)"),
+                           helpers=(*code.helpers, "cut_marked"))  # fmt: skip
         # a strip that needs its own id (a review's marks file is named by it)
         code = replace(code, lines=tuple(line.replace(STRIP_ID, repr(node.id))
                                          for line in code.lines))  # fmt: skip

@@ -124,7 +124,14 @@ from its marks file, next to it or in its BIDS derivatives, or the strip's
 own *file*: its spans as annotations, its verdicts for the labels it takes
 over, its bad channels marked; used as saved, so review the recording with
 MeegXer first: MeegXer also checks they were made on the same input, the
-script does not), the `.set`, `.edf`, feature TSV
+script does not), the Epoch review strip (its saved verdicts, read the same
+way: rejected epochs dropped, each a `rejected_epoch` span, the others
+relabelled), Reject segments (the marked spans cut and the pieces joined
+with a `boundary` at each cut, the events shifted over the cuts, as
+MeegXer's output; an epoch across a cut left out; only strips that take
+each sample on its own may follow it: Epochs, the review strips,
+re-reference, pick channels, interpolate bad channels, CSD and the
+writers, any other is named), the `.set`, `.edf`, feature TSV
 and epochs writers, and custom Python scripts: a script's source is
 inlined (as a module of its own, with its SHA-256) and called as MeegXer
 calls it, `process(raw, ...)`, `process_epochs(epochs, ...)`,
@@ -134,8 +141,8 @@ a live `transform(data, state, ...)` once on the whole recording, its
 plugin single precision; the script keeps double, so the two agree to single
 precision). More come strip by strip (`docs/ROADMAP.md`, M11.7). Any other
 strip (a script folder, an Octave script, a
-plugin image, the Epoch review and Reject segments strips, a strip reading
-the ICs rail) is named and the script is not
+plugin image, a strip reading the ICs rail, a strip carrying samples
+over after a Reject segments strip) is named and the script is not
 written:
 `export_script` runs any pipeline. The ICA a `.set` recording already holds
 is read as MeegXer reads it (with the file's ICLabel classes, or ICLabel's)
