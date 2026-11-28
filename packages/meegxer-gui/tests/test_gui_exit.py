@@ -84,3 +84,23 @@ def test_killing_the_gui_does_not_interrupt_processing(
         if gui.poll() is None:
             gui.kill()
         client.close()
+
+
+def test_a_window_closed_at_once_asks_the_daemon_nothing_after(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A window closed before Qt runs its start-up check (the offer to
+    recover unfinished recordings): the check, run later, does not call the
+    daemon on the closed link ("ZMQError: not a socket" in CI's logs)."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+
+    raised: list[BaseException] = []
+    monkeypatch.setattr(sys, "excepthook", lambda _t, exc, _tb: raised.append(exc))
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    win.close()  # before any event is processed
+    pump(qapp, 0.3)  # the start-up check's turn
+    assert raised == []
