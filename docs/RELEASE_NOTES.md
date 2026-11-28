@@ -7,6 +7,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **The standalone MNE export: the Review strip.** `meegxer export
+  --standalone` now writes a pipeline with a Review strip: the script reads
+  the marks MeegXer saved for the recording it is given (next to it, in its
+  BIDS derivatives, or the strip's own *file*), as annotations, with the
+  strip's verdicts and bad channels: the same events and epochs as
+  MeegXer's run. Review the recording with MeegXer first; the script uses
+  the marks as saved (MeegXer also checks they were made on the same input).
+
 - **Sterile mode, live: half the delay.** A live run in Sterile mode now
   sends a run of strips to its container in one hop per block, rather than
   one hop per strip: band-pass → notch → re-reference at 16 channels and

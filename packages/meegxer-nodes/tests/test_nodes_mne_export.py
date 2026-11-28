@@ -432,3 +432,69 @@ def test_a_set_input_s_own_ica_is_stored_again(tmp_path: Path) -> None:
     assert "input_ica" not in export_mne(
         pipeline(strip("f", "meegxer.nodes.iir_filter"))
     )
+
+
+REVIEWS = {
+    "marks and a bad channel": ({}, "rec_raw_desc-rev_events.tsv"),
+    "verdicts on the recording's events": (
+        {"points": "go"}, "rec_raw_desc-rev_events.tsv"),
+    "its own marks file": ({"file": "marks/rev.tsv"}, "marks/rev.tsv"),
+    "in a BIDS dataset": ({}, "bids/derivatives/meegxer/sub-01/ses-1/eeg/"
+                          "sub-01_ses-1_task-rest_run-02_desc-rev_events.tsv"),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", sorted(REVIEWS))
+def test_a_review_s_saved_marks_are_meegxer_s(
+    recording: Path, tmp_path: Path, name: str
+) -> None:
+    """A Review strip: the script reads the marks MeegXer saved for the
+    recording (next to it, or the strip's own file) and gives MeegXer's
+    events (its verdicts for the labels it takes over), its bad channels
+    and the epochs a BAD-rejecting Epochs strip keeps after it."""
+    from meegxer.core.batch import BatchScheduler
+    from meegxer.core.graph import Graph
+    from meegxer.core.registry import Registry
+    from meegxer.core.review import Mark, ReviewAnswer
+
+    params, where = REVIEWS[name]
+    if "BIDS" in name:  # MeegXer keeps the marks in its derivatives
+        folder = tmp_path / "bids" / "sub-01" / "ses-1" / "eeg"
+        folder.mkdir(parents=True)
+        (tmp_path / "bids" / "dataset_description.json").write_text(
+            '{"Name": "t", "BIDSVersion": "1.9.0"}'
+        )
+        recording = recording.rename(folder / "sub-01_ses-1_task-rest_run-02_eeg.fif")
+    if "file" in params:
+        params = {"file": str(tmp_path / params["file"])}
+    pipe = pipeline(
+        strip("rev", "meegxer.core.review", **params),
+        strip("ep1", "meegxer.nodes.epochs", events="go", tmin=-0.2, tmax=0.5,
+              reject="BAD"),
+    )  # fmt: skip
+    entries = [{**pipe["nodes"][0], "params": {"path": str(recording)}},
+               *pipe["nodes"][1:]]  # fmt: skip
+    graph = Graph.from_dict({**pipe, "nodes": entries}, Registry.from_entry_points())
+
+    def answer(_request: Any) -> ReviewAnswer:
+        return ReviewAnswer((Mark(9.8, 0.5, "BAD_muscle"), Mark(12.0, 0.0, "go"),
+                             Mark(4.003, 0.0, "blink")), bads=("C3",))  # fmt: skip
+
+    BatchScheduler(review=answer).run(graph)
+    assert (tmp_path / where).is_file()
+    want = run(pipe, recording)  # the saved review, made on this input
+    got, got_epochs = exported(pipe, recording)
+    assert events(got) == events(want)
+    gos = [onset for onset, _, label in events(got) if label == "go"]
+    assert "BAD_muscle" in [label for _, _, label in events(got)]
+    assert gos == ([12.0] if "points" in params else [2.0, 10.0, 12.0])  # taken over
+    assert got.info["bads"] == want.info["bads"] and "C3" in got.info["bads"]
+    np.testing.assert_array_equal(got.get_data(), want.get_data())
+    want_epochs = run(pipe, recording, output="ep1")
+    assert len(got_epochs) == len(want_epochs)
+    np.testing.assert_array_equal(got_epochs.get_data(), want_epochs.get_data())
+
+
+def test_a_recording_not_reviewed_yet_says_so(recording: Path) -> None:
+    with pytest.raises(SystemExit, match="review the recording with MeegXer"):
+        exported(pipeline(strip("rev", "meegxer.core.review")), recording)
