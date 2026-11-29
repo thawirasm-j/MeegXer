@@ -7,6 +7,15 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a window frozen by many channels.** The signal view drew the
+  Main trace with a 2-px pen (1.6 px in the stacked and review windows).
+  Qt strokes wide pens slowly: 64 channels' min/max envelopes took ~25 s a
+  paint, the window froze, and an offline run's "done" was logged a minute
+  late (a Windows check of 0.5.0b4: "done in 3.7 s" logged 73 s after
+  *Run offline*). Every time trace is now drawn 1 px wide, Qt's fast path;
+  Main stands out by its opacity. A paint of 64 channels takes well under
+  0.2 s.
+
 - **Fixed: Run offline during the preview, in the window.** 0.5.0b4's fix
   for *Run offline* pressed during a file's preview was out of reach: the
   button stayed greyed out while the preview read the file, and *Space*

@@ -88,6 +88,22 @@ def test_time_axis_shows_exactly_the_window(qapp: QApplication) -> None:
     dispose(qapp, view)
 
 
+def test_time_traces_are_drawn_with_one_pixel_pens(qapp: QApplication) -> None:
+    """The time view's traces, Main's too, are 1 px cosmetic pens: Qt's fast
+    path. A wider pen stroked 64 channels' min/max envelopes for ~25 s a
+    paint, freezing the window (a Windows check of 0.5.0b4: "done" logged
+    73 s after a run of 3.7 s)."""
+    import pyqtgraph as pg
+
+    view = SignalView(load_theme("dark"))
+    view.refresh(lambda p, s: window(t0=-10.0), "tap", [])
+    curves = [i for i in view.plot.getPlotItem().items
+              if isinstance(i, pg.PlotDataItem)]  # fmt: skip
+    pens = [c.opts["pen"] for c in curves]
+    assert pens and all(p.widthF() <= 1.0 and p.isCosmetic() for p in pens)
+    dispose(qapp, view)
+
+
 def test_stacked_has_own_channels_all_by_default_and_normalizes(
     qapp: QApplication,
 ) -> None:
@@ -190,10 +206,11 @@ def test_comparison_stays_a_comparison_while_main_has_no_data(
     curves = [c for c in view.plot._curves if c.isVisible()]
     assert curves and all(c.opts["pen"].widthF() == 1.0 for c in curves)
     assert "Main: tap_ica (no data yet)" in view.legend.text()
-    windows["tap_ica"] = window()  # Main arrives: drawn thick
+    windows["tap_ica"] = window()  # Main arrives: drawn opaque (1 px, fast)
     view.refresh(lambda p, s: windows.get(p), "tap_ica", ["tap_hp"])
-    widths = {c.opts["pen"].widthF() for c in view.plot._curves if c.isVisible()}
-    assert widths == {1.0, 2.0}
+    shown = [c.opts["pen"] for c in view.plot._curves if c.isVisible()]
+    assert {p.color().alpha() for p in shown} == {80, 255}
+    assert {p.widthF() for p in shown} == {1.0}
 
     stacked = StackedWindow(load_theme("dark"))
     stacked.show()
