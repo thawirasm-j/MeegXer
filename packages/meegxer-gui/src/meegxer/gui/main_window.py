@@ -818,7 +818,11 @@ class MainWindow(QMainWindow):
         live = self.doc.mode == "live"
         self.start_btn.setText("▶  Start" if live else "▶  Run offline")
         busy = self.offline_state in ("running", "review")
-        self.start_btn.setEnabled(not self.running and not busy)
+        # a file's preview gives way to Run offline (it stops it, then runs)
+        startable = not busy or self._previewing
+        self.start_btn.setEnabled(
+            not self.running and startable and not self._run_after_preview
+        )
         self.stop_btn.setEnabled(self.running if live else busy)
         rec = self.offline_recordings
         many = not live and busy and int(rec.get("total") or 0) > 1
@@ -1326,6 +1330,7 @@ class MainWindow(QMainWindow):
                 if self.call("stop_offline") is not None:
                     self._run_after_preview = True
                     self.log("Stopping the preview to run the chain…")
+                    self._transport()  # pressed once: not again meanwhile
                 return
             reviewer = ""
             if any(s.node in (REVIEW_NODE, EPOCH_REVIEW_NODE) for s in self.doc.strips):
@@ -1379,7 +1384,9 @@ class MainWindow(QMainWindow):
         if isinstance(focus, QComboBox):
             focus.showPopup()
             return
-        busy = self.running or self.offline_state in ("running", "review")
+        busy = self.running or (
+            self.offline_state in ("running", "review") and not self._previewing
+        )  # a file's preview gives way to Run offline
         (self.stop if busy else self.start)()
 
     def restart(self) -> None:
