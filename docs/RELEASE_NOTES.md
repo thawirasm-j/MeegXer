@@ -30,6 +30,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   numbers them as MeegXer does and finds every verdict (a Windows check of
   0.5.0b4, AH6).
 
+- **The taskbar shows MeegXer.** On Windows the GUI now takes its own
+  AppUserModelID (`io.github.meegxer.MeegXer`) before its window exists, so
+  the taskbar groups its window as MeegXer, with its icon, rather than
+  under `pythonw.exe` with Python's (a Windows check of 0.5.0b4, AH7).
+
 ## 0.5.0b4 (proposed): Leftovers
 
 M11's leftovers before M12. Sterile mode's live delay is halved: a run of

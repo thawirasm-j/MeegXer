@@ -91,3 +91,27 @@ def test_the_flag_makes_it_and_exits(
     monkeypatch.setattr(shortcut, "create_shortcuts", create)
     assert main(["--create-shortcut"]) == 0  # no window, no daemon
     assert made == ["x"] and "shortcut" in capsys.readouterr().out
+
+
+def test_windows_taskbar_shows_meegxer_not_python(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On Windows the GUI process takes MeegXer's own AppUserModelID before
+    its window exists, so the taskbar groups it as MeegXer with its icon,
+    not under pythonw.exe (a Windows check of 0.5.0b4, AH7)."""
+    import ctypes
+    from types import SimpleNamespace
+
+    from meegxer.gui import app
+
+    given: list[str] = []
+
+    def set_id(app_id: str) -> int:
+        given.append(app_id)
+        return 0  # S_OK
+
+    shell32 = SimpleNamespace(SetCurrentProcessExplicitAppUserModelID=set_id)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(shell32=shell32),
+                        raising=False)  # fmt: skip
+    assert app.taskbar_identity("Windows") and given == [app.APP_ID]
+    assert not app.taskbar_identity("Linux") and given == [app.APP_ID]

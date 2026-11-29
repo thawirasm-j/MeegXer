@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import sys
 from pathlib import Path
 
@@ -28,6 +29,25 @@ def plain_numbers() -> None:
     from PySide6.QtCore import QLocale
 
     QLocale.setDefault(QLocale.c())  # C: Latin digits, ".", no group separators
+
+
+APP_ID = "io.github.meegxer.MeegXer"  # Windows' AppUserModelID for MeegXer
+
+
+def taskbar_identity(system: str | None = None) -> bool:
+    """On Windows, MeegXer's own AppUserModelID for this process, so the
+    taskbar shows its window as MeegXer, with its icon, rather than in
+    ``pythonw.exe``'s group (Python's icon). Before any window exists.
+    Returns whether it was set."""
+    if (system or platform.system()) != "Windows":
+        return False
+    import ctypes
+
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return False
+    result = windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    return bool(result == 0)  # S_OK
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = core_settings.load_settings()
     connect = args.connect or settings["general"]["daemon"]
+    taskbar_identity()
     app = QApplication(sys.argv[:1])
     app.setApplicationName("MeegXer")
     app.setWindowIcon(QIcon(str(icon_path())))
