@@ -1096,8 +1096,11 @@ class SignalView(QWidget):
             plot.setLabel("bottom", "frequency", units="Hz")
         else:
             self.legend.setText(names)
+            # 1 px, Qt's fast path: a wider pen strokes a min/max envelope
+            # slowly enough (64 channels: ~25 s a paint) to freeze the window;
+            # Main stands out by its opacity
             for win, width, alpha in [(w, 1.0, 80) for w in comp] + [
-                (main_win, *main_pen)
+                (main_win, 1.0, main_pen[1])
             ]:
                 for c in chans:
                     st = styles[c]
@@ -1263,11 +1266,8 @@ class StackedWindow(QWidget):
                     (
                         x,
                         y,
-                        _pen(
-                            st.color,
-                            1.6 if is_main else 1.0,
-                            255 if is_main else 80,
-                            st.dashed,
+                        _pen(  # 1 px: Qt's fast path (see the signal view)
+                            st.color, 1.0, 255 if is_main else 80, st.dashed
                         ),
                     )
                 )
