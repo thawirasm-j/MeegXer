@@ -7,6 +7,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: Run offline during the preview, in the window.** 0.5.0b4's fix
+  for *Run offline* pressed during a file's preview was out of reach: the
+  button stayed greyed out while the preview read the file, and *Space*
+  stopped the preview instead. Both now stop the preview and run the chain
+  (a Windows check of 0.5.0b4, AH3).
+
 ## 0.5.0b4 (proposed): Leftovers
 
 M11's leftovers before M12. Sterile mode's live delay is halved: a run of
