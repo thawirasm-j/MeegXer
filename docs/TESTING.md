@@ -1241,11 +1241,20 @@ tests and the notes in each row say.
 
 | Item | Value / result | Notes |
 |---|---|---|
-| AH1 number fields in Latin digits | | Claude: the C locale set before any widget (test under an Arabic default) |
-| AH2 a refused script in plain words | | Claude: offscreen test |
-| AH3 Run offline during the preview | | Claude: offscreen test (stopped, then run) |
-| AH4 closed at once: no traceback | | Claude: test (nothing raised after close) |
-| AH5 Sterile live delay | | Claude, Linux 1 min: mean 5.8 → 4.8 ms, p95 7.5 → 6.4 ms, no gaps |
-| AH6 standalone export of reviewed recordings | | Claude: tests per strip (Review, Epoch review, Reject segments) against MeegXer's run |
-| AH7 the icon | | Claude: Linux `.desktop`, the ICO drawn (tests); how it looks needs Windows |
-| AH8 Y–AA in a real window | | passed offscreen and by CLI (0.5.0b3) |
+| AH1 number fields in Latin digits | passed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): the default locale C under th_TH; strip, Settings and review fields all Latin (`7` shows `7`); | Claude: the C locale set before any widget (test under an Arabic default) |
+| AH2 a refused script in plain words | passed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): no `error:`, no backticks; the log keeps the full line; | Claude: offscreen test |
+| AH3 Run offline during the preview | failed, fixed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): *Run offline* was greyed out while the preview read the file (error 7), Space stopped it: fixed in PR #216 (both run the chain); calling `start()` itself worked. The run's "done" came 73 s after a 3.7 s run: the 2-px trace pen froze the window (~25 s a paint of 64 channels), fixed in PR #217 (1 px); | Claude: offscreen test (stopped, then run) |
+| AH4 closed at once: no traceback | passed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): 5 starts closed at once, exit 0, no traceback, no daemon left; | Claude: test (nothing raised after close) |
+| AH5 Sterile live delay | passed | Windows agent, real window (Windows 11, th-TH, 2026-11-29), 5 min, 16 ch / 500 Hz: mean 4.35–4.46 ms, p95 6.14–6.19 (0.5.0b3 on the same PC: 5.20, 7.00), 0 gaps; 240 chain hops against 720; the output equals 0.5.0b3's Sterile output (both within ~1e-18 V of local: `docs/STERILE.md`); after a reboot not tried; | Claude, Linux 1 min: mean 5.8 → 4.8 ms, p95 7.5 → 6.4 ms, no gaps |
+| AH6 standalone export of reviewed recordings | passed, one difference fixed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): `mi.edf`, 3 BAD spans, 1 epoch rejected; with only MNE: signal within 9.6e-13 V, 43 events equal (3 `boundary`), 38 epochs equal. The epochs' event samples were on the cut signal (MeegXer's: the recording's clock): fixed in PR #218, and with it verdicts for epochs after a cut (not found before); | Claude: tests per strip (Review, Epoch review, Reject segments) against MeegXer's run |
+| AH7 the icon | passed (shortcuts, window); taskbar: AppUserModelID added | Windows agent, real window (Windows 11, th-TH, 2026-11-29): both `.lnk` show MeegXer's ICO (the shell draws it); the title bar shows it; the taskbar grouped under `pythonw.exe` (no AppUserModelID): MeegXer now sets its own (PR #219), to look at again; | Claude: Linux `.desktop`, the ICO drawn (tests); how it looks needs Windows |
+| AH8 Y–AA in a real window | passed | Windows agent, real window (Windows 11, th-TH, 2026-11-29): Y Sterile vs local within 6e-21 V, an edited script reached without a rebuild; Z 40 → 26 / 12 epochs, Sterile the same; AA local and Sterile equal; | passed offscreen and by CLI (0.5.0b3) |
+
+After the fixes (0.5.0b4 before its tag), to check again on Windows: AH3
+(click *Run offline*, and press Space, while the status says `reading the
+recording…`: the log says `Stopping the preview to run the chain…`, and
+"done" comes as soon as the run is done; the window does not freeze with
+64 channels), AH6 (an epoch rejected and one relabelled *after* a cut: the
+script's `-epo.fif` event samples equal MeegXer's), AH7 (the taskbar
+button while MeegXer runs, and once pinned, shows MeegXer's icon, apart
+from Python's).
