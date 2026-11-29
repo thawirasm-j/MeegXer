@@ -592,3 +592,43 @@ def test_a_strip_carrying_samples_after_a_cut_is_named(marked: Path) -> None:
     with pytest.raises(NotExportable, match=r"f \(meegxer.nodes.iir_filter, after "
                        r"the Reject segments strip cut\)"):  # fmt: skip
         export_mne(pipe)
+
+
+def test_epochs_after_a_cut_keep_the_recording_s_clock(
+    marked: Path, tmp_path: Path
+) -> None:
+    """After Reject segments, the epochs' events are on the recording's clock
+    (as MeegXer numbers them), and an Epoch review's verdicts for epochs
+    after a cut are found and applied: the rejected one dropped and marked
+    where MeegXer marks it, the relabelled one relabelled."""
+    from meegxer.core.batch import BatchScheduler
+    from meegxer.core.epoch_review import EpochVerdict
+    from meegxer.core.graph import Graph
+    from meegxer.core.registry import Registry
+
+    pipe = pipeline(
+        strip("cut", "meegxer.core.reject_segments"),
+        strip("ep1", "meegxer.nodes.epochs", events="go,stop", tmin=-0.2,
+              tmax=0.5),
+        strip("rev", "meegxer.core.epoch_review"),
+    )  # fmt: skip
+    entries = [{**pipe["nodes"][0], "params": {"path": str(marked)}},
+               *pipe["nodes"][1:]]  # fmt: skip
+    graph = Graph.from_dict({**pipe, "nodes": entries}, Registry.from_entry_points())
+
+    def answer(request: Any) -> list[EpochVerdict]:
+        _, second, third = request.epochs  # both after the cuts at 0 and 3 s
+        return [
+            EpochVerdict(second.onset, second.duration, "go_late"),
+            EpochVerdict(third.onset, third.duration, "stop", keep=False),
+        ]
+
+    BatchScheduler(review=answer).run(graph)
+    want = run(pipe, marked, output="rev:epochs")
+    got, got_epochs = exported(pipe, marked)
+    assert list(got_epochs.events[:, 0]) == list(want.events[:, 0])
+    assert epoch_labels(got_epochs) == epoch_labels(want) == ["go", "go_late"]
+    np.testing.assert_allclose(got_epochs.get_data(), want.get_data(), rtol=0,
+                               atol=1e-20)  # fmt: skip
+    assert events(got) == events(run(pipe, marked))
+    assert [label for _, _, label in events(got)].count("rejected_epoch") == 1

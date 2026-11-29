@@ -66,7 +66,7 @@ class RejectSegments(Processor):
             + (", ".join(words) or "(nothing)")
             + ", a boundary at each cut (MeegXer's Reject segments)",
             lines=(f"raw = cut_marked(raw, {words!r})",),
-            helpers=("cut_marked",),
+            helpers=("cut_marked", "stream_sample"),
         )
 
     def transform(

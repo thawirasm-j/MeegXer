@@ -22,6 +22,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   stopped the preview instead. Both now stop the preview and run the chain
   (a Windows check of 0.5.0b4, AH3).
 
+- **Fixed: epochs after a cut in the standalone export.** After a Reject
+  segments strip, the exported script numbered the epochs' events on the cut
+  signal, where MeegXer numbers them on the recording's clock (an `-epo.fif`
+  reader saw other sample numbers), and an Epoch review's verdicts for
+  epochs after a cut were not found (a rejected epoch kept). The script now
+  numbers them as MeegXer does and finds every verdict (a Windows check of
+  0.5.0b4, AH6).
+
 ## 0.5.0b4 (proposed): Leftovers
 
 M11's leftovers before M12. Sterile mode's live delay is halved: a run of

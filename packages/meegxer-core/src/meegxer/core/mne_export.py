@@ -648,10 +648,12 @@ def epoch_verdicts(raw, epochs, path, strip, file):
         label = row.get("trial_type") or names[events[i, 2]]
         if (row.get("epoch_status") or "good") == "bad":
             dropped.append(i)
-            raw.annotations.append(
-                start / sfreq + raw.first_time,
-                round(float(row.get("duration") or 0) * sfreq) / sfreq,
-                "rejected_epoch")
+            pos = raw_position(raw, start)  # in the signal (after any cut)
+            if pos is not None:
+                raw.annotations.append(
+                    pos / sfreq + raw.first_time,
+                    round(float(row.get("duration") or 0) * sfreq) / sfreq,
+                    "rejected_epoch")
             continue
         if label not in event_id:
             event_id[label] = max(event_id.values(), default=0) + 1
@@ -715,6 +717,13 @@ def cut_marked(raw, words):
         pos += b - a
         joints.append((pos, 0, "boundary"))
     joined = mne.io.RawArray(data, raw.info, verbose="error")
+    # where each piece came from (sample on the recording's clock, position in
+    # the joined signal, length): the clock MeegXer numbers epochs on
+    pieces, pos = [], 0
+    for a, b in keep:
+        pieces.append((a, pos, b - a))
+        pos += b - a
+    joined._meegxer_pieces = pieces
     marks = sorted(joints + out)
     joined.set_annotations(mne.Annotations([p / sfreq for p, _, _ in marks],
                                            [d / sfreq for _, d, _ in marks],
@@ -733,7 +742,32 @@ def without_cut_epochs(epochs, raw):
               if any(s + first < j < s + last for j in joints)]
     if across:
         epochs.drop(across, reason="across a cut", verbose="error")
+    events = epochs.events.copy()  # on the recording's clock, as MeegXer's
+    events[:, 0] = [stream_sample(raw, int(s) - raw.first_samp) + raw.first_samp
+                    for s in events[:, 0]]
+    epochs.events = events
     return epochs
+''',
+    "stream_sample": '''\
+def stream_sample(raw, pos):
+    """The sample on the recording's clock of position pos in raw (a joined
+    recording after Reject segments: past each cut; else pos itself)."""
+    for start, at, n in getattr(raw, "_meegxer_pieces", ()):
+        if at <= pos < at + n:
+            return start + pos - at
+    return pos
+
+
+def raw_position(raw, sample):
+    """The position in raw of a sample on the recording's clock (None when a
+    cut took it out)."""
+    pieces = getattr(raw, "_meegxer_pieces", None)
+    if pieces is None:
+        return sample
+    for start, at, n in pieces:
+        if start <= sample < start + n:
+            return at + sample - start
+    return None
 ''',
     "events_of": '''\
 def events_of(raw):
@@ -1041,6 +1075,7 @@ HELPER_IMPORTS = {
     "review_marks": ("import csv", "import json", "import os", "import re"),
     "marks_file": ("import os", "import re"),
     "cut_marked": ("import numpy as np",),
+    "stream_sample": (),
     "epoch_verdicts": ("import csv", "import os", "import re"),
     "input_ica": ("import numpy as np", "import warnings"),
     "ssvep_window": ("from scipy import signal",),
@@ -1177,9 +1212,11 @@ def standalone_script(
         elif cut_from is not None and any(
             line.startswith("epochs = mne.Epochs(") for line in code.lines
         ):  # an epoch across a cut is left out, as MeegXer's
-            code = replace(code, lines=(*code.lines,
-                                        "epochs = without_cut_epochs(epochs, raw)"),
-                           helpers=(*code.helpers, "cut_marked"))  # fmt: skip
+            code = replace(
+                code,
+                lines=(*code.lines, "epochs = without_cut_epochs(epochs, raw)"),
+                helpers=(*code.helpers, "cut_marked", "stream_sample"),
+            )
         # a strip that needs its own id (a review's marks file is named by it)
         code = replace(code, lines=tuple(line.replace(STRIP_ID, repr(node.id))
                                          for line in code.lines))  # fmt: skip
