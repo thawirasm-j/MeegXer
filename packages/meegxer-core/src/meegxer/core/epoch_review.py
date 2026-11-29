@@ -155,7 +155,7 @@ class EpochReview(Processor):
                 f"epochs = epoch_verdicts(raw, epochs, path, {STRIP_ID}, "
                 f"{str(params['file'])!r})",
             ),
-            helpers=("epoch_verdicts", "marks_file"),
+            helpers=("epoch_verdicts", "marks_file", "stream_sample"),
         )
 
     def rejected_events(self, block: Block) -> tuple[Event, ...]:
