@@ -17,6 +17,7 @@ can write that format). ``--remove-shortcut`` removes them again.
 
 from __future__ import annotations
 
+import base64
 import os
 import platform
 import shutil
@@ -30,6 +31,68 @@ COMMENT = (
     "A user-friendly mixer for EEG processing (research software, not a medical device)"
 )
 MODULE = "meegxer.gui.app"
+# Windows' AppUserModelID for MeegXer: the GUI process takes it (meegxer.gui.app)
+# and the Start menu shortcut carries it, so the taskbar ties the running
+# window to the shortcut: its icon and its relaunch command (a pin)
+APP_ID = "io.github.meegxer.MeegXer"
+# a shortcut's System.AppUserModel.ID, which WScript.Shell cannot set: through
+# the shell's property store (SHGetPropertyStoreFromParsingName, IPropertyStore)
+APP_ID_CSHARP = r"""
+using System;
+using System.Runtime.InteropServices;
+public static class MeegXerAppId {
+  [StructLayout(LayoutKind.Sequential, Pack = 4)]
+  public struct PropKey { public Guid fmtid; public uint pid; }
+  [StructLayout(LayoutKind.Explicit)]
+  public struct PropVariant {
+    [FieldOffset(0)] public ushort vt;
+    [FieldOffset(8)] public IntPtr ptr;
+    [FieldOffset(16)] public IntPtr pad;  // PROPVARIANT is 24 bytes on x64
+  }
+  [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"),
+   InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  internal interface IPropertyStore {
+    void GetCount(out uint count);
+    void GetAt(uint index, out PropKey key);
+    void GetValue(ref PropKey key, out PropVariant value);
+    void SetValue(ref PropKey key, ref PropVariant value);
+    void Commit();
+  }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+  static extern void SHGetPropertyStoreFromParsingName(string path, IntPtr bc,
+    int flags, ref Guid iid,
+    [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+  static PropKey AppIdKey() {  // PKEY_AppUserModel_ID
+    PropKey k;
+    k.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+    k.pid = 5;
+    return k;
+  }
+  static IPropertyStore Open(string path, int flags) {
+    Guid iid = typeof(IPropertyStore).GUID; IPropertyStore store;
+    SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, flags, ref iid, out store);
+    return store;
+  }
+  public static void Set(string path, string id) {
+    IPropertyStore store = Open(path, 2);  // GPS_READWRITE
+    PropKey key = AppIdKey();
+    PropVariant value = new PropVariant();
+    value.vt = 31;  // VT_LPWSTR
+    value.ptr = Marshal.StringToCoTaskMemUni(id);
+    try { store.SetValue(ref key, ref value); store.Commit(); }
+    finally { Marshal.FreeCoTaskMem(value.ptr); Marshal.ReleaseComObject(store); }
+  }
+  public static string Get(string path) {
+    IPropertyStore store = Open(path, 0);  // GPS_DEFAULT
+    PropKey key = AppIdKey();
+    PropVariant value;
+    try {
+      store.GetValue(ref key, out value);
+      return value.vt == 31 ? Marshal.PtrToStringUni(value.ptr) : null;
+    } finally { Marshal.ReleaseComObject(store); }
+  }
+}
+"""
 
 
 def icon_path() -> Path:
@@ -119,6 +182,13 @@ def desktop_entry(python: Path) -> str:
     )
 
 
+def powershell(script: str) -> list[str]:
+    """The command that runs a PowerShell script, passed encoded (UTF-16LE, base64)
+    so that no quote or line break in it meets Windows' argument quoting."""
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    return ["powershell", "-NoProfile", "-EncodedCommand", encoded]
+
+
 def _powershell_link(link: Path, python: Path, icon: Path | None = None) -> str:
     def quoted(text: object) -> str:
         return "'" + str(text).replace("'", "''") + "'"
@@ -132,7 +202,11 @@ def _powershell_link(link: Path, python: Path, icon: Path | None = None) -> str:
         f"$s.WorkingDirectory = {quoted(Path.home())}; "
         f"$s.Description = {quoted(COMMENT)}; "
         + (f"$s.IconLocation = {quoted(f'{icon},0')}; " if icon else "")
-        + "$s.Save()"
+        + "$s.Save()\n"
+        # the AppUserModelID the GUI process takes, so the taskbar shows the
+        # running window with this shortcut's icon (not pythonw.exe's)
+        + f"Add-Type -TypeDefinition @'\n{APP_ID_CSHARP}\n'@\n"
+        + f"[MeegXerAppId]::Set({quoted(link)}, {quoted(APP_ID)})"
     )
 
 
@@ -169,8 +243,8 @@ def create_shortcuts(system: str | None = None, home: Path | None = None) -> lis
         icon = draw_icon(config_dir() / "meegxer.ico")
         for link in paths:
             script = _powershell_link(link, python, icon)
-            subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                           check=True, capture_output=True, timeout=60)  # fmt: skip
+            subprocess.run(powershell(script), check=True, capture_output=True,
+                           timeout=60)  # fmt: skip
     elif system == "Darwin":
         _mac_app(paths[0], python)
     else:

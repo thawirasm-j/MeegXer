@@ -21,8 +21,10 @@ format, Docker Desktop) by an agent in a real window (2026-11-29; the full
 suite: 1112 passed). That run found one error and three differences, fixed
 before this beta (*Fixed*, below: *Run offline* greyed out during a
 preview; a window frozen by many channels; epochs after a cut in the
-standalone export; the taskbar's group). To check again on Windows: AH3,
-AH6, AH7.
+standalone export; the taskbar's icon). The agent's second run (2026-11-30;
+1104 passed) found AH3 and AH6 fixed and the taskbar still showing a
+generic glyph, fixed after it (the shortcuts carry the AppUserModelID). To
+check again on Windows: AH7 (the taskbar, running and pinned).
 
 ### Upgrading from 0.5.0b3
 
@@ -63,9 +65,10 @@ AH6, AH7.
   --create-shortcut` gives it to the shortcuts: the Linux menu entry names
   the SVG, the Windows Start menu and desktop shortcuts get an ICO Qt draws
   from it (in the config folder), the macOS app an ICNS. On Windows the GUI
-  takes its own AppUserModelID (`io.github.meegxer.MeegXer`), so the
-  taskbar groups its window as MeegXer, with its icon, rather than under
-  `pythonw.exe` with Python's.
+  takes its own AppUserModelID (`io.github.meegxer.MeegXer`) and the
+  shortcuts carry the same ID, so the taskbar shows the running window with
+  the shortcut's icon, rather than the glyph of the venv's `pythonw.exe`
+  (which has no icon).
 
 ### Fixed
 
