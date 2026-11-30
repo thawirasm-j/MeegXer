@@ -129,10 +129,14 @@ The container runs as `docker run --rm -i --network none --read-only
   block does not hold whole (`chain`, `meegxer.plugins.sterile`).
 - **Exact output.** Both ends are the same MeegXer: the image is built from
   the installed packages, and the worker refuses to start against another
-  version. Arrays keep their dtype (float64 stays float64), so the output is
-  the local run's, bit for bit
+  version. Arrays keep their dtype (float64 stays float64), so on a Linux
+  host the output is the local run's, bit for bit
   (`packages/meegxer-plugins/tests/test_plugins_sterile.py` runs every
-  built-in processor both ways). A node's error is raised on the host as the
+  built-in processor both ways). On a Windows (or macOS) host the container
+  still runs Linux builds of NumPy and SciPy at the same versions, while the
+  local run uses that system's builds: the two differ by rounding, about
+  1e-18 V at most (relative 4e-14; measured on Windows 11 with 0.5.0b3 and
+  0.5.0b4 alike, 2026-11-29). A node's error is raised on the host as the
   same kind of error with its words.
 
 ## What stays on the host

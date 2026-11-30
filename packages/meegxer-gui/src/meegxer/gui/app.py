@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication
 from meegxer.core import settings as core_settings
 from meegxer.core.control import DEFAULT_DISPLAY
 from meegxer.gui.connection import DaemonLink, daemon_running, spawn_daemon
-from meegxer.gui.shortcut import icon_path
+from meegxer.gui.shortcut import APP_ID, icon_path
 
 
 def plain_numbers() -> None:
@@ -29,9 +29,6 @@ def plain_numbers() -> None:
     from PySide6.QtCore import QLocale
 
     QLocale.setDefault(QLocale.c())  # C: Latin digits, ".", no group separators
-
-
-APP_ID = "io.github.meegxer.MeegXer"  # Windows' AppUserModelID for MeegXer
 
 
 def taskbar_identity(system: str | None = None) -> bool:

@@ -7,34 +7,6 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-- **Fixed: a window frozen by many channels.** The signal view drew the
-  Main trace with a 2-px pen (1.6 px in the stacked and review windows).
-  Qt strokes wide pens slowly: 64 channels' min/max envelopes took ~25 s a
-  paint, the window froze, and an offline run's "done" was logged a minute
-  late (a Windows check of 0.5.0b4: "done in 3.7 s" logged 73 s after
-  *Run offline*). Every time trace is now drawn 1 px wide, Qt's fast path;
-  Main stands out by its opacity. A paint of 64 channels takes well under
-  0.2 s.
-
-- **Fixed: Run offline during the preview, in the window.** 0.5.0b4's fix
-  for *Run offline* pressed during a file's preview was out of reach: the
-  button stayed greyed out while the preview read the file, and *Space*
-  stopped the preview instead. Both now stop the preview and run the chain
-  (a Windows check of 0.5.0b4, AH3).
-
-- **Fixed: epochs after a cut in the standalone export.** After a Reject
-  segments strip, the exported script numbered the epochs' events on the cut
-  signal, where MeegXer numbers them on the recording's clock (an `-epo.fif`
-  reader saw other sample numbers), and an Epoch review's verdicts for
-  epochs after a cut were not found (a rejected epoch kept). The script now
-  numbers them as MeegXer does and finds every verdict (a Windows check of
-  0.5.0b4, AH6).
-
-- **The taskbar shows MeegXer.** On Windows the GUI now takes its own
-  AppUserModelID (`io.github.meegxer.MeegXer`) before its window exists, so
-  the taskbar groups its window as MeegXer, with its icon, rather than
-  under `pythonw.exe` with Python's (a Windows check of 0.5.0b4, AH7).
-
 ## 0.5.0b4 (proposed): Leftovers
 
 M11's leftovers before M12. Sterile mode's live delay is halved: a run of
@@ -42,13 +14,17 @@ strips goes to its container in one hop per block. The standalone MNE export
 learns the review strips (Review, Epoch review, Reject segments). MeegXer has
 an icon. And the fixes from the Windows checks of 0.5.0b3 in a real window.
 
-Checked in `docs/TESTING.md`: by Claude on Linux with Docker (each item's
-tests; the GUI offscreen; the daemon live through the Sterile container;
-`tools/stability_test.py`). §AH lists what is left for Windows, in a real
-window: the number fields under a Thai regional format, the refused-script
-box, *Run offline* during a preview, closing the window at once, the Sterile
-live delay, a reviewed recording exported standalone and run with only MNE,
-the icon, and Y–AA on screen.
+Checked in `docs/TESTING.md` §AH: by Claude on Linux with Docker (each
+item's tests, the GUI offscreen, the daemon live through the Sterile
+container, `tools/stability_test.py`), and on Windows 11 (Thai regional
+format, Docker Desktop) by an agent in a real window (2026-11-29; the full
+suite: 1112 passed). That run found one error and three differences, fixed
+before this beta (*Fixed*, below: *Run offline* greyed out during a
+preview; a window frozen by many channels; epochs after a cut in the
+standalone export; the taskbar's icon). The agent's second run (2026-11-30;
+1104 passed) found AH3 and AH6 fixed and the taskbar still showing a
+generic glyph, fixed after it (the shortcuts carry the AppUserModelID). To
+check again on Windows: AH7 (the taskbar, running and pinned).
 
 ### Upgrading from 0.5.0b3
 
@@ -68,7 +44,8 @@ the icon, and Y–AA on screen.
   500 Hz went from 4.0 ms to 2.0 ms per block (p95 5.2 to 2.6 ms) on Linux;
   a live run through the daemon (high-pass → notch) from 5.8 to 4.8 ms on
   average. The host still owns every model, state and setting; the output
-  is the local run's, bit for bit (`docs/STERILE.md`). Offline runs keep one
+  is the local run's (bit for bit on Linux; on Windows to within rounding,
+  ~1e-18 V, as before: `docs/STERILE.md`). Offline runs keep one
   hop per strip (their blocks are long).
 - **The standalone MNE export: the review strips.** `meegxer export
   --standalone` now writes a pipeline with a Review strip: the script reads
@@ -87,7 +64,11 @@ the icon, and Y–AA on screen.
   square (`icons/meegxer.svg`). The window shows it, and `meegxer-gui
   --create-shortcut` gives it to the shortcuts: the Linux menu entry names
   the SVG, the Windows Start menu and desktop shortcuts get an ICO Qt draws
-  from it (in the config folder), the macOS app an ICNS.
+  from it (in the config folder), the macOS app an ICNS. On Windows the GUI
+  takes its own AppUserModelID (`io.github.meegxer.MeegXer`) and the
+  shortcuts carry the same ID, so the taskbar shows the running window with
+  the shortcut's icon, rather than the glyph of the venv's `pythonw.exe`
+  (which has no icon).
 
 ### Fixed
 
@@ -105,7 +86,20 @@ the icon, and Y–AA on screen.
 - **Run offline during the file's preview.** Choosing a file reads it at
   once (its preview); *Run offline* pressed before that was done (a big
   file, a slow PC) was refused, "an offline run is already in progress". It
-  now stops the preview and runs the chain.
+  now stops the preview and runs the chain; the button stays enabled and
+  *Space* runs too (they were greyed out and stopped the preview).
+- **A window frozen by many channels.** The signal view drew the Main
+  trace with a 2-px pen (1.6 px in the stacked and review windows). Qt
+  strokes wide pens slowly: 64 channels' min/max envelopes took ~25 s a
+  paint, the window froze, and an offline run's "done" was logged a minute
+  late ("done in 3.7 s" logged 73 s after *Run offline*). Every time trace
+  is now 1 px wide, Qt's fast path; Main stands out by its opacity.
+- **Epochs after a cut in the standalone export.** After a Reject segments
+  strip, the exported script numbered the epochs' events on the cut signal,
+  where MeegXer numbers them on the recording's clock (an `-epo.fif` reader
+  saw other sample numbers), and an Epoch review's verdicts for epochs after
+  a cut were not found (a rejected epoch kept). The script now numbers them
+  as MeegXer does and finds every verdict.
 - **A window closed at once.** A window closed before its start-up check ran
   (the offer to recover unfinished recordings) still ran it afterwards on
   its closed connection, printing "ZMQError: not a socket". The check now
