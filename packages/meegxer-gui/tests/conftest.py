@@ -8,10 +8,18 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
-def free_endpoint() -> str:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return f"tcp://127.0.0.1:{s.getsockname()[1]}"
+def free_endpoints(n: int) -> list[str]:
+    """n distinct free ports: all bound at once, since one bound and closed
+    after another can come back the same (a daemon given one port for both
+    its control and display sockets exits)."""
+    socks = [socket.socket() for _ in range(n)]
+    try:
+        for s in socks:
+            s.bind(("127.0.0.1", 0))
+        return [f"tcp://127.0.0.1:{s.getsockname()[1]}" for s in socks]
+    finally:
+        for s in socks:
+            s.close()
 
 
 @pytest.fixture(autouse=True)
@@ -43,8 +51,8 @@ def qapp():
 def daemon() -> Iterator[tuple[str, subprocess.Popen[bytes]]]:
     from meegxer.gui.connection import spawn_daemon
 
-    control = free_endpoint()
-    proc = spawn_daemon(control, free_endpoint())
+    control, display = free_endpoints(2)
+    proc = spawn_daemon(control, display)
     yield control, proc
     proc.terminate()
     try:
