@@ -1263,3 +1263,93 @@ AH3 and AH6 passed; AH7 still to check, with shortcuts made again
 carry the ID): start MeegXer from the Start menu, look at the taskbar
 button, pin it, close MeegXer and start it from the pin (one button, with
 MeegXer's icon).
+
+## AI. The polish after 0.5.0b4: the Add strip menu, Settings, no flash
+
+What changed after 0.5.0b4's notes (PRs #222–#226), for a run on Windows in a
+real window (an agent on the maintainer's machine; the lab PC: Thai regional
+format). Pull `main`, `uv sync --all-packages`. No Sterile rebuild is needed
+for these items (the worker's code did not change; `meegxer sterile check`
+says so).
+
+Already run by Claude on Linux, offscreen: each PR's tests (named in the
+rows below), screenshots of every Settings page, and the menu dumped item by
+item. Left to Windows: how it looks and feels in a real window, and the
+Windows-only shortcut test.
+
+1. **Add strip opens where you click.** Click *+ Add strip* (the dashed
+   button after the last strip) near its top-left corner: the menu's top-left
+   corner is at the pointer, not in the middle of the chain. The same for a
+   gap's small *+* between two strips. From the keyboard: Tab to *+ Add
+   strip* and press Space: the menu opens at the button.
+2. **No window flashing up on a strip click.** Switch the toolbar to
+   *Advanced*, open a template with several strips (`meegxer new erp
+   erp.json`, open it), and click each strip in turn, 3 times round: no small
+   window flashes up (before the fix: the inspector's *Advanced settings*
+   body, a small window with a label and a field, for a moment on each
+   click). The same in *Friendly* mode with *Advanced settings (N)* opened
+   in the inspector. A flash lasts a frame or two: to count them rather than
+   watch, poll the GUI process's visible top-level windows every few ms
+   while clicking (`EnumWindows`, `GetWindowThreadProcessId`,
+   `IsWindowVisible`) and report every window other than the main one, with
+   its class name and size (menus and tooltips, if any, apart).
+3. **One strip per filter.**
+   - *+ Add strip → Preprocessing › Filters* lists *FIR filter*, *IIR
+     filter*, *Notch*, and no *(zero-phase)* entry. *Transforms* lists
+     *Amplitude envelope* and no *(analytic)* entry.
+   - *Notch* has *Phase* (Automatic, Causal (live), Zero-phase (offline)),
+     *Causal* by default. Its badge on the strip says *causal*, or
+     *zero-phase* when it runs zero-phase.
+   - Live, with *Phase* *Zero-phase*: the strip turns reddish and says
+     "Zero-phase needs offline". The same for *Amplitude envelope* with
+     *Method* *Analytic signal (offline)* ("Analytic signal needs offline").
+   - An old pipeline still runs: a pipeline naming
+     `meegxer.nodes.notch_zerophase` (write one by hand, or keep one from
+     before) loads, shows *Notch (zero-phase)*, and `meegxer run` gives the
+     same output as the same pipeline with `meegxer.nodes.notch` and
+     `"phase": "zero"` (the largest difference 0).
+   - `meegxer new erp erp.json`: the filter strip is *FIR filter* with
+     *Phase* zero-phase (it was *FIR filter (zero-phase)*).
+4. **The menu, regrouped.** *+ Add strip* shows four bold headings: ●
+   Preprocessing, ■ Epochs, ◆ Feature extraction, ▶ Output.
+   - Preprocessing: *Filters*, *Channels & reference*, *Marking & review*,
+     *Artifact removal*, *Transforms*.
+   - Epochs: *Epochs* and *Review epochs* in the menu itself, not a submenu.
+   - Feature extraction: *Spectral* (with *Wavelet power (Morlet)*),
+     *Connectivity & complexity*, *Decoding & BCI*.
+   - Output: *Files*, *BIDS derivatives*, *Streams*, *Actions*.
+   - In each submenu the strips come in the order they usually run (Pick
+     channels before Re-reference; the detectors, then Review, then Reject
+     segments).
+   - Hover over each output (EDF file, EEGLAB file, Features table, MNE ICA
+     file, LSL output): each has a description.
+   - A custom script (✎) is still listed, after the built-ins of its
+     heading.
+5. **Settings, reorganised.** *Settings*:
+   - The pages are General, Appearance, **Processing**, Visualization,
+     Review, Data & storage, Plugins & privacy.
+   - Processing holds *Workers (all subjects)*, *Plugin CPUs (live)*,
+     *Offline cache*; they are no longer on General or Data & storage.
+   - General ends with a bold *Connection* heading over *Engine address*.
+   - Visualization has three bold headings: *Colours*, *Signal view*,
+     *Spectrum & head plot*.
+   - Review: with *Units* clinical, *Channel spacing* and *Page* are greyed
+     out, labels too; with µV units, *Sensitivity* and *Speed* are. *Reset
+     to defaults* (clinical) greys the µV rows again.
+   - Change a value on the Processing page, OK, reopen: it kept it
+     (`settings.json` keys unchanged: `general.batch_jobs`,
+     `general.live_cpus`, `storage.cache_gb`).
+   - At *Text size* 150 % nothing is clipped on these pages.
+6. **The full suite on Windows**, `uv run pytest`: it now includes
+   `test_windows_shortcuts_carry_meegxer_s_app_id`, which makes real
+   shortcuts and reads their AppUserModelID back (it ran in CI's Windows
+   jobs). Report the totals and every skip's reason.
+
+| Item | Value / result | Notes |
+|---|---|---|
+| AI1 Add strip opens where you click | | Claude: test (pointer on the button, keyboard at its centre), PR #222 |
+| AI2 no window flashing on a strip click | | Claude: test catching any top-level window shown on strip clicks (QWidget, QLabel, QLineEdit before the fix), PR #222 |
+| AI3 one strip per filter; Notch's Phase | | Claude: tests (Notch's phase offline and live, the menu, the badges), PR #223 |
+| AI4 the menu regrouped | | Claude: tests (sections, order, Epochs inline, every output described), PR #224 |
+| AI5 Settings reorganised | | Claude: tests (rows per page, the units rule), offscreen screenshots, PR #225 |
+| AI6 the full suite on Windows | | CI's Windows jobs: passed |
