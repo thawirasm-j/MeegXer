@@ -6,6 +6,7 @@ import itertools
 import subprocess
 import time
 
+import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
@@ -33,6 +34,49 @@ def test_clicking_a_strip_selects_it(
         qapp.processEvents()
         assert win.selected == "iirfilter1"
     finally:
+        win.close()
+
+
+def test_clicking_a_strip_shows_no_window_of_its_own(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]]
+) -> None:
+    """In advanced mode the inspector's Advanced settings were shown before
+    they were put in their card: a widget shown with no parent is a window,
+    and it flashed up on each strip click."""
+    from PySide6.QtCore import QEvent, QObject
+
+    from meegxer.gui.chain import StripWidget
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+
+    shown: list[str] = []
+
+    class Windows(QObject):
+        def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+            if (event.type() == QEvent.Type.Show and isinstance(obj, QWidget)
+                    and obj.isWindow() and not isinstance(obj, QMenu)):  # fmt: skip
+                shown.append(type(obj).__name__)
+            return False
+
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    watch = Windows()
+    try:
+        win.show()
+        win.set_advanced(True)
+        end = time.monotonic() + 0.5
+        while time.monotonic() < end:
+            qapp.processEvents()
+        qapp.installEventFilter(watch)
+        for sid in ("input", "iirfilter1", "notch1"):
+            strip = next(w for w in win.findChildren(StripWidget)
+                         if w.strip_id == sid and w.isVisible())  # fmt: skip
+            QTest.mouseClick(strip, Qt.MouseButton.LeftButton, pos=QPoint(20, 60))
+            qapp.processEvents()
+            assert win.selected == sid
+        assert shown == []  # before the fix: QWidget, QLabel, QLineEdit, ...
+    finally:
+        qapp.removeEventFilter(watch)
         win.close()
 
 
@@ -134,6 +178,57 @@ def test_the_add_strip_menu_has_categories_and_marks(qapp: QApplication) -> None
     assert filters[-1].startswith("✎ ")  # the user's script, after the built-ins
     menu.deleteLater()
     view.deleteLater()
+
+
+def test_the_add_strip_menu_opens_where_it_was_clicked(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It opened at the middle of the chain, wherever the button was: now at
+    the pointer on the clicked button (+ Add strip, or a gap's +), or at the
+    button's centre when it was pressed from the keyboard."""
+    from PySide6.QtGui import QCursor
+    from PySide6.QtWidgets import QPushButton
+
+    from meegxer.core.control import manifest_to_dict
+    from meegxer.core.registry import Registry
+    from meegxer.gui.chain import ChainView, Gap
+    from meegxer.gui.pipeline_doc import PipelineDoc
+    from meegxer.gui.theme import load_theme
+
+    registry = Registry.from_entry_points()
+    doc = PipelineDoc([manifest_to_dict(registry.get(n).manifest)
+                       for n in registry.names()])  # fmt: skip
+    doc.set_source("meegxer.core.synthetic")
+    view = ChainView()
+    view.resize(1400, 300)
+    view.rebuild(doc, load_theme("dark"), statuses={}, taps={}, advanced=False,
+                 selected=None)  # fmt: skip
+    view.show()
+    qapp.processEvents()
+    opened: list[QPoint] = []
+
+    class Menu:  # stands in for the menu (a real one would wait for a pick)
+        def exec(self, at: QPoint) -> None:
+            opened.append(at)
+
+    monkeypatch.setattr(view, "build_palette", lambda index: Menu())
+    add = next(b for b in view.findChildren(QPushButton) if "Add strip" in b.text())
+    gap = next(g for g in view.findChildren(Gap) if g.isVisible()).add_button
+    pointer = QCursor.pos()  # put back after: later tests' plots hover under it
+    try:
+        for button in (add, gap):
+            inside = button.mapToGlobal(QPoint(3, 3))  # a click near its corner
+            QCursor.setPos(inside)
+            button.click()
+            QCursor.setPos(button.mapToGlobal(QPoint(-50, -50)))  # pointer elsewhere
+            button.click()  # as from the keyboard
+            centre = button.mapToGlobal(button.rect().center())
+            assert opened[-2:] == [inside, centre]  # before: the chain's centre
+    finally:
+        QCursor.setPos(pointer)
+        view.close()
+        view.deleteLater()
+        qapp.processEvents()
 
 
 def test_a_rebuild_never_turns_the_old_page_into_a_window(qapp: QApplication) -> None:
