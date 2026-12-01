@@ -34,12 +34,19 @@ from meegxer.core.realtime import RealtimeScheduler
 from meegxer.core.sources import SyntheticSource
 
 
-def free_endpoint() -> str:
+def free_endpoints(n: int) -> list[str]:
+    """n distinct free ports: all bound at once, since one bound and closed
+    after another can come back the same."""
     import socket
 
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return f"tcp://127.0.0.1:{s.getsockname()[1]}"
+    socks = [socket.socket() for _ in range(n)]
+    try:
+        for s in socks:
+            s.bind(("127.0.0.1", 0))
+        return [f"tcp://127.0.0.1:{s.getsockname()[1]}" for s in socks]
+    finally:
+        for s in socks:
+            s.close()
 
 
 class Receiver:
@@ -115,7 +122,7 @@ def main() -> int:
                 {"id": f"plugin{i + 1}", "node": entry["manifest"]["name"]}
             )
 
-    control, display = free_endpoint(), free_endpoint()
+    control, display = free_endpoints(2)
     daemon_log = open(workdir / "daemon.log", "w")  # noqa: SIM115 - closed in finally
     daemon = subprocess.Popen(
         [sys.executable, "-m", "meegxer.core.daemon", "--control", control,

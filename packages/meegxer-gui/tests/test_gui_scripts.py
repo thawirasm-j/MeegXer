@@ -32,15 +32,16 @@ def isolated_daemon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
     daemon must see the same index)."""
     from meegxer.gui.connection import spawn_daemon
 
-    def free_endpoint() -> str:
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            return f"tcp://127.0.0.1:{s.getsockname()[1]}"
+    socks = [socket.socket(), socket.socket()]  # both bound: distinct ports
+    for s in socks:
+        s.bind(("127.0.0.1", 0))
+    control, display = (f"tcp://127.0.0.1:{s.getsockname()[1]}" for s in socks)
+    for s in socks:
+        s.close()
 
     monkeypatch.setenv("MEEGXER_PLUGIN_INDEX", str(tmp_path / "plugins.json"))
     monkeypatch.delenv("MEEGXER_ALLOW_UNSANDBOXED", raising=False)
-    control = free_endpoint()
-    proc = spawn_daemon(control, free_endpoint())
+    proc = spawn_daemon(control, display)
     yield control
     proc.terminate()
     try:
