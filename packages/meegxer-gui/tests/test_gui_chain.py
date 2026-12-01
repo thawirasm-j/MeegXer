@@ -80,6 +80,53 @@ def test_clicking_a_strip_shows_no_window_of_its_own(
         win.close()
 
 
+def test_space_on_a_focused_button_presses_it_once(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Space on a focused button presses it, once: the window's Space shortcut
+    used animateClick, which holds the button down, and the key's release then
+    clicked it again (one Space opened Add strip's menu twice: error 9, a
+    Windows check of the polish after 0.5.0b4)."""
+    from PySide6.QtWidgets import QPushButton
+
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    opened: list[object] = []
+
+    class Menu:  # stands in for the menu (a real one would wait for a pick)
+        def exec(self, at: QPoint) -> None:
+            opened.append(at)
+
+    try:
+        win.show()
+        end = time.monotonic() + 0.5
+        while time.monotonic() < end:
+            qapp.processEvents()
+        monkeypatch.setattr(win.chain, "build_palette", lambda index: Menu())
+        add = next(b for b in win.chain.findChildren(QPushButton)
+                   if "Add strip" in b.text())  # fmt: skip
+        win.activateWindow()
+        add.setFocus()
+        QTest.keyClick(add, Qt.Key.Key_Space)
+        end = time.monotonic() + 0.3  # past animateClick's 100 ms
+        while time.monotonic() < end:
+            qapp.processEvents()
+        assert len(opened) == 1  # before the fix: 2
+        advanced = win.mode_group.buttons()[1]  # a checkable button: toggled once
+        assert not advanced.isChecked()
+        advanced.setFocus()
+        QTest.keyClick(advanced, Qt.Key.Key_Space)
+        qapp.processEvents()
+        assert advanced.isChecked() and win.advanced
+    finally:
+        win.close()
+
+
 def _wheel(widget: QWidget, steps: int = 1) -> None:
     pos = QPointF(widget.rect().center())
     event = QWheelEvent(

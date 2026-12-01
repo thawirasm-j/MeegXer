@@ -7,6 +7,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: Space on a focused button pressed it twice.** The window's Space
+  shortcut pressed the focused button with an animated click, which holds the
+  button down; the key's release then clicked it again. One Space on *+ Add
+  strip* opened its menu twice (two Esc to close it). It is now pressed once
+  (a Windows check, error 9).
 - **Fixed: a small window flashing up on a strip click.** In advanced mode
   (or with the inspector's *Advanced settings* open), the Advanced section
   was shown before it was put in its card: a widget shown with no parent is
