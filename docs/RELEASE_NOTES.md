@@ -7,12 +7,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-## 0.5.0b4 (proposed): Leftovers
+## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
 
-M11's leftovers before M12. Sterile mode's live delay is halved: a run of
-strips goes to its container in one hop per block. The standalone MNE export
-learns the review strips (Review, Epoch review, Reject segments). MeegXer has
-an icon. And the fixes from the Windows checks of 0.5.0b3 in a real window.
+Sterile mode live at half the delay: a run of strips goes to its container
+in one hop per block. Reviewed recordings in the standalone MNE export: the
+script reads the marks and verdicts of the review strips (Review, Epoch
+review, Reject segments) and gives MeegXer's events and epochs with only MNE
+installed. MeegXer has an icon. And the fixes from the Windows checks of
+0.5.0b3 in a real window. This closes M11.
 
 Checked in `docs/TESTING.md` §AH: by Claude on Linux with Docker (each
 item's tests, the GUI offscreen, the daemon live through the Sterile
