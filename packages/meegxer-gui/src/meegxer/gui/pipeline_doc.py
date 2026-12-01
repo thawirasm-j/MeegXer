@@ -52,6 +52,14 @@ EMPTY_TEXT: dict[tuple[str, str], str] = {
     ("meegxer.core.bids", "run"): "any",
 }
 MAX_STRIP_PARAMS = 3
+# what a strip becomes offline with its phase or method auto (or zero, analytic):
+# not offered in the Add strip menu, still loaded from pipelines that name them
+OFFLINE_VARIANTS = {
+    "meegxer.nodes.fir_filter_zerophase",
+    "meegxer.nodes.iir_filter_zerophase",
+    "meegxer.nodes.notch_zerophase",
+    "meegxer.nodes.hilbert_envelope_analytic",
+}
 FILTER_NODES = {"meegxer.nodes.iir_filter", "meegxer.nodes.iir_filter_zerophase"}
 FILTER_UNUSED = {"highpass": {"high"}, "lowpass": {"low"}}  # edges a kind ignores
 
@@ -191,11 +199,14 @@ class PipelineDoc:
         return str(self.manifest(strip)["role"])
 
     def nodes_for_palette(self) -> list[Manifest]:
-        """Manifests that can be added as strips (processors and sinks)."""
-        return sorted(
-            (m for m in self.manifests.values() if m["role"] in ("processor", "sink")),
-            key=lambda m: (m["role"], m["name"]),
-        )
+        """Manifests that can be added as strips (processors and sinks), apart
+        from the offline variants a strip's phase or method picks."""
+        addable = [
+            m
+            for m in self.manifests.values()
+            if m["role"] in ("processor", "sink") and m["name"] not in OFFLINE_VARIANTS
+        ]
+        return sorted(addable, key=lambda m: (m["role"], m["name"]))
 
     def sources(self) -> list[Manifest]:
         return sorted(
@@ -232,6 +243,8 @@ class PipelineDoc:
                 return "Offline only"
             if (params or {}).get("phase") == "zero":
                 return "Zero-phase needs offline"
+            if (params or {}).get("method") == "analytic":
+                return "Analytic signal needs offline"
         elif availability == "online":
             return "Live only"
         return None

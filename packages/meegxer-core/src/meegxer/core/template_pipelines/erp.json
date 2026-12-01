@@ -2,8 +2,8 @@
   "spec_version": "0.2.20",
   "nodes": [
     {"id": "input", "node": "meegxer.core.bids"},
-    {"id": "filter", "node": "meegxer.nodes.fir_filter_zerophase",
-     "params": {"kind": "bandpass", "low": 0.1, "high": 30.0}},
+    {"id": "filter", "node": "meegxer.nodes.fir_filter",
+     "params": {"kind": "bandpass", "low": 0.1, "high": 30.0, "phase": "zero"}},
     {"id": "reref", "node": "meegxer.nodes.rereference"},
     {"id": "jumps", "node": "meegxer.nodes.detect_amplitude"},
     {"id": "ep", "node": "meegxer.nodes.epochs",

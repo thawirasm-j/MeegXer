@@ -5,7 +5,7 @@ import pytest
 from meegxer.core.control import manifest_to_dict
 from meegxer.core.graph import Graph
 from meegxer.core.registry import Registry
-from meegxer.gui.pipeline_doc import PipelineDoc, tap_id
+from meegxer.gui.pipeline_doc import OFFLINE_VARIANTS, PipelineDoc, tap_id
 
 
 @pytest.fixture
@@ -60,6 +60,30 @@ def test_strict_compatibility_with_the_adaptable_band_pass(doc: PipelineDoc) -> 
     assert doc.incompatibility(doc.get("iirfilter1")) is None
     assert doc.incompatibility(out) == "Live only"
     assert any("lsl" in p for p in doc.problems())
+
+
+def test_the_menu_offers_one_strip_per_filter(doc: PipelineDoc) -> None:
+    """The zero-phase and analytic variants are what a strip's phase or method
+    picks offline: not offered, still loaded from a pipeline that names them;
+    the notch's zero-phase phase and the envelope's analytic method are
+    flagged live as the filters' zero phase is."""
+    offered = {m["name"] for m in doc.nodes_for_palette()}
+    assert not offered & OFFLINE_VARIANTS
+    main = {"meegxer.nodes.fir_filter", "meegxer.nodes.iir_filter",
+            "meegxer.nodes.notch", "meegxer.nodes.hilbert_envelope"}  # fmt: skip
+    assert main <= offered
+    assert set(doc.manifests) >= OFFLINE_VARIANTS  # a pipeline may name them
+    notch = doc.insert(3, "meegxer.nodes.notch")
+    envelope = doc.insert(4, "meegxer.nodes.hilbert_envelope")
+    assert notch.params.get("phase", "causal") == "causal"
+    assert doc.incompatibility(notch) is None
+    notch.params["phase"] = "zero"
+    assert doc.incompatibility(notch) == "Zero-phase needs offline"
+    envelope.params["method"] = "analytic"
+    assert doc.incompatibility(envelope) == "Analytic signal needs offline"
+    doc.input_mode = "offline"
+    assert doc.incompatibility(notch) is None
+    assert doc.incompatibility(envelope) is None
 
 
 def test_taps_follow_input_and_processors(doc: PipelineDoc) -> None:
