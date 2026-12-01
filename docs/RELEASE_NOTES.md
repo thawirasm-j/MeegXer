@@ -23,6 +23,18 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   same output, and node versions are unchanged (sessions keep their models).
   Pipelines that name a zero-phase strip still load and run. The templates'
   filter is now the FIR filter with *Phase* zero-phase (the same output).
+- **The Add strip menu, regrouped.** Preprocessing: *Filters*, *Channels &
+  reference*, *Marking & review* (the detectors, Review, Reject segments),
+  *Artifact removal* (EOG regression, ICA), *Transforms* (Resample, the
+  envelope). *Epochs* gets its own section (Epochs, Review epochs). Feature
+  extraction: *Spectral* (with the Morlet wavelets), *Connectivity &
+  complexity*, *Decoding & BCI*. Output: *Files*, *BIDS derivatives*,
+  *Streams*, *Actions*. Each list is in the order strips usually run (Pick
+  channels before Re-reference, the detectors before Reject segments), and
+  every output says what it writes when you hover over it. The categories of
+  five nodes changed to match (Resample `rate`, Reject segments `events`,
+  Review epochs `epochs`, the three BIDS writers `bids`); scripts and plugins
+  keep theirs.
 
 ## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
 

@@ -128,8 +128,11 @@ class IcaWriter(Sink):
     strip), with the components that strip removed marked ``exclude``."""
 
     # the decomposition of electrodes: a component rail is no input (spec 0.2.22)
-    manifest: ClassVar[Manifest] = _sink_manifest(ICA_WRITER, "signal", ".fif",
-                                                  input_space="sensor")  # fmt: skip
+    manifest: ClassVar[Manifest] = _sink_manifest(
+        ICA_WRITER, "signal", ".fif", input_space="sensor",
+        description="The ICA of the electrodes as an MNE ICA file (.fif), with "
+        "the components removed marked excluded.",
+    )  # fmt: skip
 
     def __init__(self, params: Mapping[str, object] | None = None) -> None:
         super().__init__(params)

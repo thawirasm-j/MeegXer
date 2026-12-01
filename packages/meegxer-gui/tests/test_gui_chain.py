@@ -162,11 +162,16 @@ def test_the_add_strip_menu_has_categories_and_marks(qapp: QApplication) -> None
     assert menu is not None
     headings = [a.text() for a in menu.actions()
                 if not a.isEnabled() and not a.menu() and a.font().bold()]  # fmt: skip
-    assert headings == ["● Preprocessing", "◆ Feature extraction", "▶ Output"]
+    assert headings == ["● Preprocessing", "■ Epochs", "◆ Feature extraction",
+                        "▶ Output"]  # fmt: skip
     submenus = {a.text().replace("&&", "&"): a.menu() for a in menu.actions()
                 if a.menu()}  # fmt: skip
-    assert {"Filters", "Reference & channels", "Artifacts", "Spectral", "Files",
+    assert {"Filters", "Channels & reference", "Marking & review",
+            "Artifact removal", "Spectral", "Files", "BIDS derivatives",
             "Streams"} <= set(submenus)  # fmt: skip
+    texts = [a.text() for a in menu.actions()]  # Epochs: in the menu itself
+    after = texts[texts.index("■ Epochs") + 1 :][:2]
+    assert after[0] == "Epochs" and after[1].startswith("Review epochs")
 
     def items(heading: str) -> list[str]:
         sub = submenus[heading]

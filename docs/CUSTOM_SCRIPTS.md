@@ -66,9 +66,10 @@ def process(
   list them in `dataset_description.json`. `meegxer-plugin check` notes when there
   is none, but never refuses a script for it.
 - **Where it is listed** (optional): `CATEGORY = "artifacts"` puts the strip under
-  that heading of its group in the add-strip menu (filters, reference, artifacts;
-  spectral, time-frequency, connectivity, complexity, decoding, events; or your
-  own word). The group comes from what the script returns; without a category it
+  that heading of its group in the add-strip menu (filters, reference, events,
+  artifacts, rate; epochs; spectral, time-frequency, connectivity, complexity,
+  decoding; or your own word). The group comes from what the script returns
+  (`epochs` lists it under *Epochs* whatever it returns); without a category it
   is listed under *Other*. Scripts are marked ✎ (they run unsandboxed).
 - **Offline only.** `process` sees the whole recording at once, so it runs in
   offline runs (files, BIDS), not live. For live use, write `transform` instead

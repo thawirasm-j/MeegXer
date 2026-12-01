@@ -103,11 +103,12 @@ class Rail:
 
 # strips that put events on the Events rail when a setting of theirs is on
 EVENT_SWITCHES = {"meegxer.nodes.ssvep_cca": "detections"}
-# strips that put events on the Events rail besides the Event detection ones
-# (Review, Review epochs, the detectors): Reject segments marks each cut
+# strips that put events on the Events rail besides those of category events
+# (Review, the detectors, Reject segments, which marks each cut)
 EVENT_WRITERS = frozenset(
     {
         "meegxer.core.reject_segments",
+        "meegxer.core.epoch_review",  # listed under Epochs: its relabelled events
         "meegxer.nodes.lda",  # its class events (pred_left …)
     }
 )
@@ -124,23 +125,69 @@ GROUP_NAMES = {
     "features": "Feature extraction",
     "output": "Output",
 }
-# menu headings within a group (manifest ``category``, spec 0.2.15), in order
+# headings for a manifest ``category`` (spec 0.2.15) the menu does not place
 CATEGORY_NAMES = {
     "filters": "Filters",
-    "reference": "Reference & channels",
-    "artifacts": "Artifacts",
-    "rate": "Resampling",
+    "reference": "Channels & reference",
+    "events": "Marking & review",
+    "artifacts": "Artifact removal",
+    "rate": "Transforms",
     "epochs": "Epochs",
     "spectral": "Spectral",
     "time-frequency": "Time–frequency",  # noqa: RUF001
     "connectivity": "Connectivity",
     "complexity": "Complexity",
     "decoding": "Decoding & BCI",
-    "events": "Event detection",
     "files": "Files",
+    "bids": "BIDS derivatives",
     "streams": "Streams",
     "actions": "Actions",
 }
+# the Add strip menu: its sections and, in each, the submenus with the
+# categories they list (a submenu titled "" lists its strips in the section
+# itself). A section is a group (by data type), apart from Epochs, which takes
+# category epochs from any group. Categories the table does not place get a
+# submenu of their own after these; strips with none go under Other.
+MENU: list[tuple[str, str, list[tuple[str, set[str]]]]] = [
+    ("Preprocessing", "preprocess", [
+        ("Filters", {"filters"}),
+        ("Channels & reference", {"reference"}),
+        ("Marking & review", {"events"}),
+        ("Artifact removal", {"artifacts"}),
+        ("Transforms", {"rate", "time-frequency"}),
+    ]),
+    ("Epochs", "", [("", {"epochs"})]),
+    ("Feature extraction", "features", [
+        ("Spectral", {"spectral", "time-frequency"}),
+        ("Connectivity & complexity", {"connectivity", "complexity"}),
+        ("Decoding & BCI", {"decoding"}),
+    ]),
+    ("Output", "output", [
+        ("Files", {"files"}),
+        ("BIDS derivatives", {"bids"}),
+        ("Streams", {"streams"}),
+        ("Actions", {"actions"}),
+    ]),
+]  # fmt: skip
+# the built-in strips in the order they usually run, which the menu follows
+MENU_ORDER = [f"meegxer.{n}" for n in (
+    "nodes.fir_filter", "nodes.iir_filter", "nodes.notch",
+    "nodes.pick_channels", "nodes.rereference", "nodes.interpolate_bads",
+    "nodes.csd",
+    "nodes.detect_amplitude", "nodes.detect_blinks", "nodes.detect_muscle",
+    "core.review", "core.reject_segments",
+    "nodes.eog_regression", "nodes.ica",
+    "nodes.resample", "nodes.hilbert_envelope",
+    "nodes.epochs", "core.epoch_review",
+    "nodes.psd", "nodes.band_power", "nodes.specparam", "nodes.morlet",
+    "nodes.connectivity", "nodes.complexity",
+    "nodes.csp", "nodes.lda", "nodes.ssvep_cca",
+    "core.edf_writer", "core.set_writer", "core.epochs_writer",
+    "core.feature_tsv", "core.ica_writer",
+    "core.bids_writer", "core.bids_epochs", "core.bids_features",
+    "core.lsl_out", "core.lsl_features_out",
+    "nodes.keyboard",
+)]  # fmt: skip
 # marks in front of nodes the user added: a custom script or local plugin runs
 # unsandboxed on this computer; a container plugin runs isolated
 ORIGIN_MARKS = {"custom": "✎", "plugin": "⬡"}
@@ -456,28 +503,40 @@ class PipelineDoc:
         return ORIGIN_MARKS.get(str(self.manifest(strip).get("origin", "builtin")), "")
 
     def palette_sections(self) -> list[tuple[str, list[tuple[str, list[str]]]]]:
-        """The add-strip menu: per group, its categories (known ones in their
-        order, then others, then Other), each listing built-ins first, then the
-        nodes the user added."""
+        """The add-strip menu (``MENU``): per section, its submenus, each
+        listing the built-ins in the order they usually run, then the nodes
+        the user added; categories the menu does not place after them, then
+        Other (no category). Empty submenus and sections are left out."""
         out = []
-        palette = self.nodes_for_palette()
-        order = list(CATEGORY_NAMES)
-        for group in ("preprocess", "features", "output"):
-            nodes = [m["name"] for m in palette if self.group(m["name"]) == group]
-            if not nodes:
-                continue
+        # the categories a section without a group takes from every group
+        claimed = {c for _, group, subs in MENU if not group
+                   for _, cats in subs for c in cats}  # fmt: skip
 
-            def rank(c: str) -> tuple[bool, bool, int, str]:
-                return (c == "", c not in order,
-                        order.index(c) if c in order else 0, c)  # fmt: skip
+        def ordered(names: list[str]) -> list[str]:
+            last = len(MENU_ORDER)
+            return sorted(names, key=lambda n: (
+                self.is_custom(n),
+                MENU_ORDER.index(n) if n in MENU_ORDER else last, n))  # fmt: skip
 
-            cats = sorted({self.category(n) for n in nodes}, key=rank)
-            out.append((GROUP_NAMES[group], [
-                (category_label(c), sorted(
-                    (n for n in nodes if self.category(n) == c),
-                    key=lambda n: (self.is_custom(n), n)))
-                for c in cats
-            ]))  # fmt: skip
+        palette = [m["name"] for m in self.nodes_for_palette()]
+        for heading, group, submenus in MENU:
+            known = set().union(*(cats for _, cats in submenus))
+            if group:
+                nodes = [n for n in palette if self.group(n) == group
+                         and self.category(n) not in claimed]  # fmt: skip
+            else:
+                nodes = [n for n in palette if self.category(n) in known]
+            listed = [(label, [n for n in nodes if self.category(n) in cats])
+                      for label, cats in submenus]  # fmt: skip
+            if group:
+                others = sorted({self.category(n) for n in nodes} - known - {""})
+                listed += [(category_label(c),
+                            [n for n in nodes if self.category(n) == c])
+                           for c in others]  # fmt: skip
+                listed.append(("Other", [n for n in nodes if not self.category(n)]))
+            listed = [(label, ordered(names)) for label, names in listed if names]
+            if listed:
+                out.append((heading, listed))
         return out
 
     def group_label(self, strip: StripNode | str) -> str:
@@ -613,9 +672,9 @@ class PipelineDoc:
         return rails, needs
 
     def writes_events(self, strip: StripNode) -> bool:
-        """It puts events on the Events rail: an Event detection strip (review,
-        detector, or a plugin in that category), a Reject segments strip or a
-        classifier (LDA)."""
+        """It puts events on the Events rail: a strip of category events (review,
+        detector, Reject segments, or a plugin in that category), Review epochs
+        or a classifier (LDA)."""
         manifest = self.manifest(strip)
         switch = EVENT_SWITCHES.get(strip.node)  # events only when it is on
         if switch is not None:

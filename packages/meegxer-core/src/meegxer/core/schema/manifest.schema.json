@@ -122,7 +122,7 @@
       "uniqueItems": true
     },
     "category": {
-      "description": "Where the node is listed within its group (spec 0.2.15), e.g. filters, reference, artifacts, rate, epochs (preprocessing); spectral, time-frequency, connectivity, complexity, decoding, events (feature extraction); files, streams, actions (outputs). Hosts list a node without one under Other.",
+      "description": "Where the node is listed within its group (spec 0.2.15), e.g. filters, reference, events, artifacts, rate, time-frequency (preprocessing); epochs; spectral, time-frequency, connectivity, complexity, decoding (feature extraction); files, bids, streams, actions (outputs). A hint for hosts: they may group several under one heading; a node without one is listed under Other.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
       "maxLength": 32

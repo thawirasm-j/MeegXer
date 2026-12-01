@@ -281,8 +281,8 @@ output strip chooses which line it draws from.
   - a hop where an arrow crosses another rail or the signal;
   - the rail's name above its producer.
 - **The Events rail** starts at the input when the recording (or the LSL
-  marker stream) has events, else at the first strip that writes events (an
-  Event detection strip: a review, a detector; or Reject segments). Every
+  marker stream) has events, else at the first strip that writes events (a
+  Marking & review strip: a review, a detector, Reject segments). Every
   later strip writing events adds to it (○).
 - **A strip that needs a rail the chain lacks** shows a red "needs Events" at the
   top row (e.g. CSP on a recording without events, before any review or
