@@ -1379,7 +1379,10 @@ class MainWindow(QMainWindow):
         focused button or list, Space keeps its usual meaning."""
         focus = QApplication.focusWidget()
         if isinstance(focus, QAbstractButton):
-            focus.animateClick()
+            # click, not animateClick: that holds the button down, and the
+            # Space key's release then clicks a held-down button once more
+            # (one Space opened Add strip's menu twice)
+            focus.click()
             return
         if isinstance(focus, QComboBox):
             focus.showPopup()
