@@ -17,6 +17,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   same) is now listed in the Add strip menu's *Epochs* section, after
   Epochs and Review epochs, whatever its category. Before, one without a
   category went under *Feature extraction › Other* (a Windows check).
+- **Fixed: a scroll bar under Settings' page list at 150 % text.** The list
+  was a fixed 170 px; at a larger *Text size* its longest name overflowed by
+  a pixel and a horizontal scroll bar showed. It now fits its names at any
+  text size, also when the size changes while the dialog is open.
 - **Fixed: a small window flashing up on a strip click.** In advanced mode
   (or with the inspector's *Advanced settings* open), the Advanced section
   was shown before it was put in its card: a widget shown with no parent is
