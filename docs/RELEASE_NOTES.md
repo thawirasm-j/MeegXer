@@ -7,6 +7,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Upgrading: rebuild the Sterile image** (`meegxer sterile build`): it
+  carries the built-in nodes, and the Notch changed (its *Phase*);
+  `meegxer sterile check` says so until then.
 - **Fixed: Space on a focused button pressed it twice.** The window's Space
   shortcut pressed the focused button with an animated click, which holds the
   button down; the key's release then clicked it again. One Space on *+ Add
