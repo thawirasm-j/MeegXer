@@ -1268,9 +1268,10 @@ MeegXer's icon).
 
 What changed after 0.5.0b4's notes (PRs #222–#226), for a run on Windows in a
 real window (an agent on the maintainer's machine; the lab PC: Thai regional
-format). Pull `main`, `uv sync --all-packages`. No Sterile rebuild is needed
-for these items (the worker's code did not change; `meegxer sterile check`
-says so).
+format). Pull `main`, `uv sync --all-packages`, then `meegxer sterile build`:
+the image carries the built-in nodes, and the Notch changed (PR #223), so
+`meegxer sterile check` asks for a rebuild (this section first said none was
+needed: wrong, report 5's D1).
 
 Already run by Claude on Linux, offscreen: each PR's tests (named in the
 rows below), screenshots of every Settings page, and the menu dumped item by
@@ -1308,8 +1309,10 @@ Windows-only shortcut test.
      before) loads, shows *Notch (zero-phase)*, and `meegxer run` gives the
      same output as the same pipeline with `meegxer.nodes.notch` and
      `"phase": "zero"` (the largest difference 0).
-   - `meegxer new erp erp.json`: the filter strip is *FIR filter* with
-     *Phase* zero-phase (it was *FIR filter (zero-phase)*).
+   - `meegxer new erp erp.json`: the filter strip is the FIR filter
+     (`meegxer.nodes.fir_filter`; its title names its *Type*: *FIR
+     band-pass*) with *Phase* zero-phase and the badge *zero-phase* (it was
+     the *FIR filter (zero-phase)* strip).
 4. **The menu, regrouped.** *+ Add strip* shows four bold headings: ●
    Preprocessing, ■ Epochs, ◆ Feature extraction, ▶ Output.
    - Preprocessing: *Filters*, *Channels & reference*, *Marking & review*,
@@ -1324,7 +1327,8 @@ Windows-only shortcut test.
    - Hover over each output (EDF file, EEGLAB file, Features table, MNE ICA
      file, LSL output): each has a description.
    - A custom script (✎) is still listed, after the built-ins of its
-     heading.
+     heading; an epochs script (`process_epochs`) under ■ Epochs, whatever
+     its category (since report 5's D2).
 5. **Settings, reorganised.** *Settings*:
    - The pages are General, Appearance, **Processing**, Visualization,
      Review, Data & storage, Plugins & privacy.
@@ -1347,9 +1351,17 @@ Windows-only shortcut test.
 
 | Item | Value / result | Notes |
 |---|---|---|
-| AI1 Add strip opens where you click | | Claude: test (pointer on the button, keyboard at its centre), PR #222 |
-| AI2 no window flashing on a strip click | | Claude: test catching any top-level window shown on strip clicks (QWidget, QLabel, QLineEdit before the fix), PR #222 |
-| AI3 one strip per filter; Notch's Phase | | Claude: tests (Notch's phase offline and live, the menu, the badges), PR #223 |
-| AI4 the menu regrouped | | Claude: tests (sections, order, Epochs inline, every output described), PR #224 |
-| AI5 Settings reorganised | | Claude: tests (rows per page, the units rule), offscreen screenshots, PR #225 |
-| AI6 the full suite on Windows | | CI's Windows jobs: passed |
+| AI1 Add strip opens where you click | passed; error 9 found, fixed | Windows agent, real window (Windows 11, th-TH, 2026-12-01): real mouse clicks, the menu's top-left at the pointer (+0, +0) for *+ Add strip* (two points) and both gaps' *+*; from the keyboard (Tab, Space) at the button's centre (+0, +0). Error 9: one Space opened the menu twice (two Esc to close it): the window's Space shortcut pressed the focused button with animateClick, and the key's release clicked the held-down button again; fixed (click, PR after report 5); | Claude: test (pointer on the button, keyboard at its centre), PR #222 |
+| AI2 no window flashing on a strip click | passed | Windows agent, real window (Windows 11, th-TH, 2026-12-01): 36 strip clicks (Advanced: 18 real clicks; Friendly with *Advanced settings* open: 18 Qt clicks, the window being covered), the process's top-level windows polled every 7–14 ms: none besides the main one, no menus or tooltips; | Claude: test catching any top-level window shown on strip clicks (QWidget, QLabel, QLineEdit before the fix), PR #222 |
+| AI3 one strip per filter; Notch's Phase | passed | Windows agent, real window (Windows 11, th-TH, 2026-12-01): no *(zero-phase)* or *(analytic)* entry; Notch's *Phase* Automatic / Causal (live) / Zero-phase (offline), causal by default, badges right; live "Zero-phase needs offline" and "Analytic signal needs offline", reddish; `notch_zerophase` against `notch` + phase zero on `mi.edf`: largest difference 0.0 (causal against zero: 2.8e-6 V); the erp template's FIR filter with phase zero, titled *FIR band-pass* (D3: the step's wording, corrected); | Claude: tests (Notch's phase offline and live, the menu, the badges), PR #223 |
+| AI4 the menu regrouped | passed; one difference fixed | Windows agent, real window (Windows 11, th-TH, 2026-12-01): four bold headings, the submenus and their order as listed, Epochs inline, every output described, the lab's scripts after the built-ins. D2: an epochs script with no category was under Feature extraction › Other: now under ■ Epochs (the maintainer's choice, PR after report 5); | Claude: tests (sections, order, Epochs inline, every output described), PR #224 |
+| AI5 Settings reorganised | passed; one difference fixed | Windows agent, real window (Windows 11, th-TH, 2026-12-01): 7 pages; Processing's three rows (gone from General and Data & storage); *Connection* heading; Visualization's three headings; Review greyed by the units and after *Reset to defaults*; values kept after OK, same keys; nothing clipped at 150 %. D4: at 150 % the page list showed a horizontal scroll bar (its names 1 px too wide): it now fits them (PR after report 5); | Claude: tests (rows per page, the units rule), offscreen screenshots, PR #225 |
+| AI6 the full suite on Windows | passed | Windows agent (Windows 11, th-TH, 2026-12-01): 1111 passed, 22 skipped (Octave images, a fake engine, POSIX signals, symlink privileges), 0 failed, 35 min; `test_windows_shortcuts_carry_meegxer_s_app_id` passed. `meegxer sterile check` asked for a rebuild (D1: §AI said none was needed; corrected above); | CI's Windows jobs: passed |
+
+Report 5 (2026-12-01) also re-checked AH7 in part: the shortcuts made again
+carry `System.AppUserModel.ID = io.github.meegxer.MeegXer` (read back through
+the shell; empty in report 4), and MeegXer starts from the Start-menu
+shortcut. The taskbar button itself, running and pinned, was not seen (the
+PC was in use, then locked): **for the maintainer**: start MeegXer from the
+Start menu, look at its taskbar button, pin it, close MeegXer and start it
+from the pin (one button, with MeegXer's icon).
