@@ -274,9 +274,25 @@ class NotchFilter(Processor):
             {"name": "harmonics", "type": "int", "default": 1, "min": 1, "max": 10,
              "advanced": True,
              "description": "Number of notches (freq, 2*freq, ...) below Nyquist"},
+            {"name": "phase", "type": "enum", "default": "causal",
+             "choices": ["auto", "causal", "zero"],
+             "description": "causal: the same live and offline; auto: causal live, "
+                            "zero-phase offline (zero: offline)"},
         ],
-        description="Causal IIR notch (line noise) with carried state.",
+        description="IIR notch (line noise): causal with carried state; "
+        "zero-phase offline with phase auto or zero.",
     )  # fmt: skip
+
+    def for_mode(self, params: Params, mode: Mode) -> Processor:
+        phase = params["phase"]
+        if mode == "online":
+            if phase == "zero":
+                raise ValueError(
+                    "zero-phase filtering needs the whole recording; "
+                    "use phase causal or auto live"
+                )
+            return self
+        return self if phase == "causal" else NotchFilterZeroPhase()
 
     @staticmethod
     def design(params: Params, sfreq: float) -> SosArray:

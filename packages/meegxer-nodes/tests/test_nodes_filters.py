@@ -162,6 +162,34 @@ def test_zero_phase_runs_in_batch_regardless_of_block_size() -> None:
     assert band_power(out, 50.0, 0.5) < 0.01 * band_power(recording(), 50.0, 0.5)
 
 
+def test_notch_phase_causal_by_default_auto_or_zero_is_zero_phase_offline() -> None:
+    """The notch's phase (as the band-pass's): causal by default, so a pipeline
+    from before it was added gives the same output; auto and zero pick the
+    zero-phase notch offline, the strip the Add strip menu no longer lists."""
+    notch = NotchFilter()
+    defaults = NotchFilter.manifest.resolve_params({})
+    assert defaults["phase"] == "causal"
+    assert notch.for_mode(defaults, "offline") is notch
+    assert notch.for_mode({"phase": "auto"}, "online") is notch
+    assert isinstance(notch.for_mode({"phase": "auto"}, "offline"),
+                      NotchFilterZeroPhase)  # fmt: skip
+    assert isinstance(notch.for_mode({"phase": "zero"}, "offline"),
+                      NotchFilterZeroPhase)  # fmt: skip
+    with pytest.raises(ValueError, match="whole recording"):
+        notch.for_mode({"phase": "zero"}, "online")
+    # offline through the batch scheduler: the default is the causal notch, as
+    # before; phase zero gives the zero-phase notch's output
+    block = recording()
+    for phase, expected in (("causal", run(NotchFilter(), block)),
+                            ("zero", run(NotchFilterZeroPhase(), block))):  # fmt: skip
+        probe = MemoryProbe()
+        src = SyntheticSource({"duration": 8.0, "n_channels": 8, "sfreq": 250.0})
+        stage = Stage(NotchFilter(), {"phase": phase})
+        BatchScheduler(block_size=10**7).run(Graph.chain([src, stage, probe]))
+        np.testing.assert_allclose(probe.signal().data, expected.data,
+                                   rtol=1e-12, atol=1e-18)  # fmt: skip
+
+
 def test_zero_phase_needs_enough_samples() -> None:
     short = Block(np.zeros((1, 10)), SignalInfo(("Cz",), 250.0), 0, 0.0)
     with pytest.raises(ValueError, match="longer recording"):

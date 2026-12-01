@@ -33,6 +33,12 @@ def test_built_in_nodes_have_proper_titles_and_labels() -> None:
 
 
 def test_badges_name_the_variant() -> None:
+    notch = "meegxer.nodes.notch"
+    assert badge(notch, {}, "offline") == "causal"  # causal by default
+    assert badge(notch, {"phase": "auto"}, "offline") == "zero-phase"
+    assert badge(notch, {"phase": "auto"}, "live") == "causal"
+    assert badge("meegxer.nodes.fir_filter", {}, "live") == "minimum-phase"
+    assert badge("meegxer.nodes.iir_filter", {}, "offline") == "zero-phase"
     assert badge("meegxer.nodes.psd", {"method": "multitaper"}, "live") == "multitaper"
     assert badge("meegxer.nodes.psd", {"method": "welch"}, "live") == ""
     assert badge("meegxer.nodes.ssvep_cca", {"method": "cca"}, "live") == "CCA"

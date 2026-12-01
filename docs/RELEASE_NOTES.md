@@ -15,6 +15,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **Fixed: the Add strip menu opened mid-chain.** It opened at the middle of
   the chain, wherever *+ Add strip* (or a gap's *+*) was clicked; it now
   opens at the pointer (at the button when it is pressed from the keyboard).
+- **The Add strip menu: one strip per filter.** *FIR filter (zero-phase)*,
+  *IIR filter (zero-phase)*, *Notch (zero-phase)* and *Amplitude envelope
+  (analytic)* leave the menu: the filters' *Phase* (and the envelope's
+  *Method*) already pick them offline. The notch gains *Phase* (auto,
+  causal, zero) for that, causal by default: a pipeline from before gives the
+  same output, and node versions are unchanged (sessions keep their models).
+  Pipelines that name a zero-phase strip still load and run. The templates'
+  filter is now the FIR filter with *Phase* zero-phase (the same output).
 
 ## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
 

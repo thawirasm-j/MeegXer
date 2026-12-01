@@ -375,11 +375,15 @@ it never interrupts processing.
   switched on the Input strip (live playback or offline processing). The transport
   follows (Start/Stop live; Run offline, with files written by output strips).
   Compatibility is strict: a strip whose availability does not fit the mode turns
-  reddish ("Offline only" / "Live only") and the pipeline will not start. The one
-  adaptable node is the band-pass filter (which also covers high- and low-pass): its
-  `phase` parameter is `auto` (causal live, zero-phase offline), `causal` or `zero`;
-  `auto` is resolved to the existing causal or zero-phase node when the pipeline is
-  loaded, so each variant keeps one implementation (rule 4). The notch stays strict.
+  reddish ("Offline only" / "Live only") and the pipeline will not start. The
+  adaptable nodes are the IIR and FIR filters (band-pass, also high- and low-pass)
+  and the notch: their `phase` parameter is `auto` (causal live, zero-phase
+  offline), `causal` or `zero` (the notch's default is `causal`, its behaviour
+  before it had the parameter); the amplitude envelope's `method` likewise (`auto`,
+  `fir`, `analytic`). `auto` is resolved to the existing causal or zero-phase node
+  when the pipeline is loaded, so each variant keeps one implementation (rule 4).
+  The zero-phase and analytic nodes are not offered in the Add strip menu (their
+  strip's setting picks them); pipelines that name them still load.
 - **Signal view:** a single trace area with a channel selector (all channels by
   default, i.e. butterfly; one or several selectable). The Main probe is drawn thick,
   comparison probes thin and faded; overlay, difference and spectrum modes; bypassed

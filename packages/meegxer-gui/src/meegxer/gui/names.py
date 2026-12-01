@@ -95,11 +95,12 @@ def rail_title(node: str, params: dict[str, Any] | None = None) -> str:
 
 def badge(node: str, params: dict[str, Any], mode: str) -> str:
     """Small note under a strip title, e.g. which filter variant runs."""
-    if node in ("meegxer.nodes.iir_filter", "meegxer.nodes.fir_filter"):
-        phase = params.get("phase", "auto")
+    if node in ("meegxer.nodes.iir_filter", "meegxer.nodes.fir_filter",
+                "meegxer.nodes.notch"):  # fmt: skip
+        phase = params.get("phase", "causal" if node.endswith("notch") else "auto")
         if phase == "zero" or (phase == "auto" and mode == "offline"):
             return "zero-phase"
-        return "causal" if node.endswith("iir_filter") else "minimum-phase"
+        return "minimum-phase" if node.endswith("fir_filter") else "causal"
     if node.endswith("_zerophase"):
         return "zero-phase"
     if node in SPECTRAL and params.get("method") == "multitaper":
