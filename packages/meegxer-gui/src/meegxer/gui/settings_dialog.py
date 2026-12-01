@@ -1,5 +1,5 @@
-"""Settings dialog: General, Appearance, Visualization, Data & storage, Plugins &
-privacy (``meegxer.core.settings``; docs/SETTINGS.md).
+"""Settings dialog: General, Appearance, Processing, Visualization, Review, Data &
+storage, Plugins & privacy (``meegxer.core.settings``; docs/SETTINGS.md).
 
 Every change previews at once (``changed`` carries the settings being edited);
 OK keeps them, Cancel goes back to what they were. "Reset to defaults" restores
@@ -51,6 +51,7 @@ from meegxer.gui.theme import Theme, load_theme
 PAGES = (
     "General",
     "Appearance",
+    "Processing",
     "Visualization",
     "Review",
     "Data & storage",
@@ -121,6 +122,7 @@ class SettingsDialog(QDialog):
             (
                 self._general,
                 self._appearance,
+                self._processing,
                 self._visualization,
                 self._review,
                 self._storage,
@@ -255,6 +257,14 @@ class SettingsDialog(QDialog):
         outer.addStretch(1)
         return form
 
+    @staticmethod
+    def _section(form: QFormLayout, title: str) -> None:
+        """A heading over the rows that follow it on a page."""
+        label = QLabel(title)
+        label.setObjectName("section")
+        label.setContentsMargins(0, 8, 0, 0)
+        form.addRow(label)
+
     # -- pages ------------------------------------------------------------------
 
     def _general(self, page: QWidget) -> None:
@@ -288,33 +298,7 @@ class SettingsDialog(QDialog):
                 "Ask before closing while a pipeline runs",
             ),
         )
-        jobs = QSpinBox()
-        jobs.setRange(0, 256)
-        jobs.setSpecialValueText("One per CPU")
-        jobs.setToolTip(
-            "Recordings an all-subjects BIDS run processes at once, each in "
-            "its own process (1: one after another)"
-        )
-        jobs.valueChanged.connect(lambda v: self._set("general.batch_jobs", int(v)))
-        self._loaders.append(
-            lambda: jobs.setValue(int(core_settings.get(self.working,
-                                                        "general.batch_jobs")))
-        )  # fmt: skip
-        form.addRow("Workers (all subjects)", jobs)
-        cpus = QSpinBox()
-        cpus.setRange(0, 256)
-        cpus.setSpecialValueText("All but one")
-        cpus.setToolTip(
-            "CPUs a plugin's or custom script's container may use in a live "
-            "run (pinned to the last ones, so the run keeps the first); "
-            "offline runs use them all"
-        )
-        cpus.valueChanged.connect(lambda v: self._set("general.live_cpus", int(v)))
-        self._loaders.append(
-            lambda: cpus.setValue(int(core_settings.get(self.working,
-                                                        "general.live_cpus")))
-        )  # fmt: skip
-        form.addRow("Plugin CPUs (live)", cpus)
+        self._section(form, "Connection")
         daemon = QLineEdit()
         daemon.setToolTip(
             "The processing engine's control address; MeegXer "
@@ -444,17 +428,36 @@ class SettingsDialog(QDialog):
             "strip can fix any of these for its reviewers (its display "
             "presets); the rest come from here.",
         )
-        form.addRow("Units", self._combo(
+        units = self._combo(
             "review.units",
             {"uv_per_mm": "Clinical: µV/mm and mm/s",
              "uv": "Channel spacing in µV, seconds per page"},
             "Clinical units use the screen's real size: 7 µV/mm and 30 mm/s "
             "look as they do on paper",
-        ))  # fmt: skip
-        form.addRow("Sensitivity", self._number("review.sensitivity", "µV/mm", 1000))
-        form.addRow("Speed", self._number("review.speed", "mm/s", 1000))
-        form.addRow("Channel spacing", self._number("review.spacing", "µV", 10000))
-        form.addRow("Page", self._number("review.page", "s", 3600))
+        )  # fmt: skip
+        form.addRow("Units", units)
+        clinical = (self._number("review.sensitivity", "µV/mm", 1000),
+                    self._number("review.speed", "mm/s", 1000))  # fmt: skip
+        plain = (self._number("review.spacing", "µV", 10000),
+                 self._number("review.page", "s", 3600))  # fmt: skip
+        for text, spin in zip(("Sensitivity", "Speed", "Channel spacing", "Page"),
+                              (*clinical, *plain), strict=True):  # fmt: skip
+            form.addRow(text, spin)
+
+        def follow(_: object = None) -> None:
+            """Only the rows the chosen units use are enabled."""
+            on = units.currentData() == "uv_per_mm"
+            for spin in clinical:
+                spin.setEnabled(on)
+            for spin in plain:
+                spin.setEnabled(not on)
+            for spin in (*clinical, *plain):
+                label = form.labelForField(spin)
+                if label is not None:
+                    label.setEnabled(spin.isEnabled())
+
+        units.currentIndexChanged.connect(follow)
+        self._loaders.append(follow)  # after the units' own loader
         form.addRow("Montage", self._combo(
             "review.montage", {m: m.capitalize() for m in MONTAGES},
             "Average: each channel against the mean of the good EEG channels",
@@ -467,6 +470,53 @@ class SettingsDialog(QDialog):
                     f"review.{key}", "Hz", 1000, "Display only (0: off)", off=True
                 ),
             )
+
+    def _processing(self, page: QWidget) -> None:
+        form = self._form(
+            page,
+            "How runs share the computer: workers for many recordings, CPUs "
+            "for plugins live, and the cache between offline runs.",
+        )
+        jobs = QSpinBox()
+        jobs.setRange(0, 256)
+        jobs.setSpecialValueText("One per CPU")
+        jobs.setToolTip(
+            "Recordings an all-subjects BIDS run processes at once, each in "
+            "its own process (1: one after another)"
+        )
+        jobs.valueChanged.connect(lambda v: self._set("general.batch_jobs", int(v)))
+        self._loaders.append(
+            lambda: jobs.setValue(int(core_settings.get(self.working,
+                                                        "general.batch_jobs")))
+        )  # fmt: skip
+        form.addRow("Workers (all subjects)", jobs)
+        cpus = QSpinBox()
+        cpus.setRange(0, 256)
+        cpus.setSpecialValueText("All but one")
+        cpus.setToolTip(
+            "CPUs a plugin's or custom script's container may use in a live "
+            "run (pinned to the last ones, so the run keeps the first); "
+            "offline runs use them all"
+        )
+        cpus.valueChanged.connect(lambda v: self._set("general.live_cpus", int(v)))
+        self._loaders.append(
+            lambda: cpus.setValue(int(core_settings.get(self.working,
+                                                        "general.live_cpus")))
+        )  # fmt: skip
+        form.addRow("Plugin CPUs (live)", cpus)
+        cache = QDoubleSpinBox()
+        cache.setRange(0.0, 10000.0)
+        cache.setDecimals(1)
+        cache.setSingleStep(1.0)
+        cache.setSuffix(" GB")
+        cache.setToolTip(
+            "Cap of the cache of processor outputs between offline runs (0: no cache)"
+        )
+        cache.valueChanged.connect(lambda v: self._set("storage.cache_gb", float(v)))
+        self._loaders.append(
+            lambda: cache.setValue(core_settings.get(self.working, "storage.cache_gb"))
+        )
+        form.addRow("Offline cache", cache)
 
     def _visualization(self, page: QWidget) -> None:
         form = self._form(
@@ -502,6 +552,7 @@ class SettingsDialog(QDialog):
             tone = Maps(diverging=str(diverging.itemData(i)))
             colors = tone.diverging_rgb(ramp * 2 - 1, self.theme)
             diverging.setItemIcon(i, _ramp_icon(colors))
+        self._section(form, "Colours")
         form.addRow("Sequential map", sequential)
         form.addRow("Diverging map", diverging)
         form.addRow("Frequency map", peak)
@@ -512,6 +563,7 @@ class SettingsDialog(QDialog):
                 "Reverse sequential maps on a light theme (more is darker)",
             ),
         )
+        self._section(form, "Signal view")
         form.addRow(
             "Time span", self._combo("visualization.span", {s: f"{s} s" for s in SPANS})
         )
@@ -594,6 +646,7 @@ class SettingsDialog(QDialog):
         row.addWidget(low)
         row.addWidget(QLabel("to"))
         row.addWidget(high)
+        self._section(form, "Spectrum & head plot")
         form.addRow("Head plot band", band)
         form.addRow(
             "Power",
@@ -643,19 +696,6 @@ class SettingsDialog(QDialog):
             note = QLabel("MEEGXER_OFFLINE_DIR is set and wins over this setting.")
             note.setObjectName("muted")
             form.addRow("", note)
-        cache = QDoubleSpinBox()
-        cache.setRange(0.0, 10000.0)
-        cache.setDecimals(1)
-        cache.setSingleStep(1.0)
-        cache.setSuffix(" GB")
-        cache.setToolTip(
-            "Cap of the cache of processor outputs between offline runs (0: no cache)"
-        )
-        cache.valueChanged.connect(lambda v: self._set("storage.cache_gb", float(v)))
-        self._loaders.append(
-            lambda: cache.setValue(core_settings.get(self.working, "storage.cache_gb"))
-        )
-        form.addRow("Offline cache", cache)
         form.addRow(
             "Pipelines and sessions",
             self._folder("storage.output_dir", "Last-used folder", "Default folder"),

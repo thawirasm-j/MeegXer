@@ -122,7 +122,7 @@ def test_changes_preview_at_once_and_cancel_goes_back(qapp: QApplication) -> Non
     d, _ = dialog(qapp)
     seen: list[dict[str, Any]] = []
     d.changed.connect(seen.append)
-    assert d.pages.count() == 6
+    assert d.pages.count() == 7
     from PySide6.QtWidgets import QComboBox
 
     seq = next(c for c in d.findChildren(QComboBox)
@@ -158,6 +158,65 @@ def test_reset_restores_the_defaults_and_settings_stay_valid(
     spins[1].editingFinished.emit()
     assert d.settings()["visualization"]["spectrum"]["band"] == [8.0, 20.0]
     jsonschema.validate(d.settings(), core_settings.schema())  # savable
+    dispose(qapp, d)
+
+
+def test_pages_group_their_rows(qapp: QApplication) -> None:
+    """Processing holds what shares the computer (workers, plugin CPUs, the
+    cache); General keeps starting and closing, the engine address under
+    Connection; Visualization's rows come in three titled sections."""
+    from PySide6.QtWidgets import QFormLayout, QLabel
+
+    d, _ = dialog(qapp)
+
+    def rows(name: str) -> list[str]:
+        names = [d.pages.item(i).text() for i in range(d.pages.count())]
+        page = d.stack.widget(names.index(name))
+        assert page is not None
+        form = page.findChild(QFormLayout)
+        assert form is not None
+        out = []
+        for r in range(form.rowCount()):
+            item = (form.itemAt(r, QFormLayout.ItemRole.LabelRole)
+                    or form.itemAt(r, QFormLayout.ItemRole.SpanningRole))  # fmt: skip
+            widget = item.widget() if item is not None else None
+            if isinstance(widget, QLabel) and widget.text():
+                out.append(f"## {widget.text()}" if widget.objectName() == "section"
+                           else widget.text())  # fmt: skip
+        return out
+
+    assert rows("Processing") == ["Workers (all subjects)", "Plugin CPUs (live)",
+                                  "Offline cache"]  # fmt: skip
+    general = rows("General")
+    assert general[-2:] == ["## Connection", "Engine address"]
+    assert not {"Workers (all subjects)", "Plugin CPUs (live)"} & set(general)
+    assert "Offline cache" not in rows("Data & storage")
+    assert [r for r in rows("Visualization") if r.startswith("## ")] == [
+        "## Colours",
+        "## Signal view",
+        "## Spectrum & head plot",
+    ]
+    dispose(qapp, d)
+
+
+def test_review_rows_follow_the_units(qapp: QApplication) -> None:
+    """Sensitivity and speed are for clinical units, channel spacing and page
+    for µV units: only the chosen units' rows are enabled, labels too."""
+    from PySide6.QtWidgets import QComboBox, QDoubleSpinBox
+
+    d, _ = dialog(qapp, review__units="uv")
+    units = next(c for c in d.findChildren(QComboBox) if c.findData("uv") >= 0)
+    spins = {s.suffix().strip(): s for s in d.findChildren(QDoubleSpinBox)
+             if s.suffix().strip() in ("µV/mm", "mm/s", "µV", "s")}  # fmt: skip
+
+    def enabled() -> dict[str, bool]:
+        return {unit: spin.isEnabled() for unit, spin in spins.items()}
+
+    assert enabled() == {"µV/mm": False, "mm/s": False, "µV": True, "s": True}
+    units.setCurrentIndex(units.findData("uv_per_mm"))
+    assert enabled() == {"µV/mm": True, "mm/s": True, "µV": False, "s": False}
+    d.reset_defaults()  # the defaults are clinical
+    assert enabled()["µV/mm"] and not enabled()["s"]
     dispose(qapp, d)
 
 

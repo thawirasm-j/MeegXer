@@ -42,29 +42,29 @@ reported (in the log) and use their defaults. The format is checked against
 | | Start in advanced mode | `general.advanced` | `false` |
 | | Reopen the last pipeline (when the engine has none) | `general.reopen_last` | `true` |
 | | Ask before closing while a pipeline runs | `general.confirm_quit_running` | `true` |
-| | Engine address (used at the next start) | `general.daemon` | `tcp://127.0.0.1:5555` |
-| | Workers for an all-subjects BIDS run (0: one per CPU; `MEEGXER_BATCH_JOBS` wins) | `general.batch_jobs` | `1` |
-| | Sterile mode: the processing in its container (`docs/STERILE.md`; `MEEGXER_STERILE` and `--sterile`/`--no-sterile` win) | `general.sterile` | `false` |
-| | CPUs a plugin's container may use in a live run, pinned to the last ones so the run keeps the first (0: all but one; offline runs are not capped; `MEEGXER_LIVE_CPUS` wins) | `general.live_cpus` | `0` |
+| | Connection: engine address (used at the next start) | `general.daemon` | `tcp://127.0.0.1:5555` |
+| (toolbar) | Sterile mode: the processing in its container (the *Sterile* button; `docs/STERILE.md`; `MEEGXER_STERILE` and `--sterile`/`--no-sterile` win) | `general.sterile` | `false` |
 | Appearance | Theme: `dark`, `light`, `system`, or a theme file | `appearance.theme` | `dark` |
 | | Text size (%) | `appearance.scale` | `100` |
 | | Strip width: fixed, in % of 158 px (50–300), or `"text"` to follow the text size and the font's width | `appearance.strip_width` | `100` |
-| Visualization | Sequential map (band-power map) | `visualization.sequential` | `viridis` |
+| Processing | Workers for an all-subjects BIDS run (0: one per CPU; `MEEGXER_BATCH_JOBS` wins) | `general.batch_jobs` | `1` |
+| | CPUs a plugin's container may use in a live run, pinned to the last ones so the run keeps the first (0: all but one; offline runs are not capped; `MEEGXER_LIVE_CPUS` wins) | `general.live_cpus` | `0` |
+| | Offline cache cap (GB) | `storage.cache_gb` | `5` |
+| Visualization: Colours | Sequential map (band-power map) | `visualization.sequential` | `viridis` |
 | | Diverging map (power-change map) | `visualization.diverging` | `blue-white-red` |
 | | Frequency map (peak frequency) | `visualization.peak` | `plasma` |
 | | Reverse sequential maps on a light theme | `visualization.flip_on_light` | `false` |
-| | Time span (s) | `visualization.span` | `10` |
+| Visualization: Signal view | Time span (s) | `visualization.span` | `10` |
 | | Live time axis: seconds before now, or time since start | `visualization.time_axis` | `before_now` |
 | | Channels shown first in the signal view (picked on a head plot under *Channels*): the standard 19 of the 10-20 system when a recording has more than 19 EEG channels, else every EEG channel; or every EEG channel. Other types (EOG, ECG, …) start hidden | `visualization.channels` | `standard_19` |
 | | Amplitude range: how amplitude plots on a shared axis (the signal view, the feature view's amplitudes over time, the ERP view, the epoch review's ERP) fit their y-axis, by themselves and on a double click: centred on zero (-r to r, r the largest \|value\|) or the data range (min to max). A y = 0 line either way; the stacked and review windows place channels by spacing | `visualization.y_range` | `zero_centered` |
-| | Head plot band, power, remove 1/f, map, power range, live smoothing | `visualization.spectrum.*` | α (8–13 Hz), absolute, off, band power, 20 dB, 2 s |
+| Visualization: Spectrum & head plot | Head plot band, power, remove 1/f, map, power range, live smoothing | `visualization.spectrum.*` | α (8–13 Hz), absolute, off, band power, 20 dB, 2 s |
 | Review | Units: clinical (µV/mm and mm/s, on the screen's real size) or µV spacing and seconds per page | `review.units` | `uv_per_mm` |
-| | Sensitivity (µV/mm), speed (mm/s) | `review.sensitivity`, `review.speed` | `7`, `30` |
-| | Channel spacing (µV), page (s), for µV units | `review.spacing`, `review.page` | `100`, `10` |
+| | Sensitivity (µV/mm), speed (mm/s), for clinical units (greyed out with µV units) | `review.sensitivity`, `review.speed` | `7`, `30` |
+| | Channel spacing (µV), page (s), for µV units (greyed out with clinical units) | `review.spacing`, `review.page` | `100`, `10` |
 | | Display montage: as recorded, average, longitudinal or transverse bipolar, Laplacian | `review.montage` | `average` |
 | | Display high-pass, low-pass, notch (Hz; 0 is off) | `review.highpass`, `review.lowpass`, `review.notch` | `0`, `0`, `0` |
 | Data & storage | Offline run files (empty: system temp folder) | `storage.offline_dir` | `""` |
-| | Offline cache cap (GB) | `storage.cache_gb` | `5` |
 | | Pipelines and sessions folder (file dialogs) | `storage.output_dir` | `""` |
 | | Recordings folder (channel locations, montages, events) | `storage.data_dir` | `""` |
 | | Sample datasets and their downloads (empty: `meegxer-samples` in MNE's data folder; `MEEGXER_SAMPLE_DIR` wins) | `storage.sample_dir` | `""` |

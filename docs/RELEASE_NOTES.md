@@ -35,6 +35,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   five nodes changed to match (Resample `rate`, Reject segments `events`,
   Review epochs `epochs`, the three BIDS writers `bids`); scripts and plugins
   keep theirs.
+- **Settings, reorganised.** A new *Processing* page holds what shares the
+  computer: *Workers (all subjects)*, *Plugin CPUs (live)* and *Offline
+  cache* (from General and Data & storage). General keeps starting and
+  closing, with the engine address under *Connection*. Visualization's rows
+  come in three sections: *Colours*, *Signal view*, *Spectrum & head plot*.
+  On Review, only the chosen units' rows are enabled (sensitivity and speed
+  for clinical units, channel spacing and page for µV). The settings
+  themselves (`settings.json`) are unchanged.
 
 ## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
 
