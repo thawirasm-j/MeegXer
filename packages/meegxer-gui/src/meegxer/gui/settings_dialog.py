@@ -19,8 +19,8 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QImage, QPixmap, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -90,6 +90,29 @@ def _ramp_icon(colors: np.ndarray) -> QIcon:
     return QIcon(QPixmap.fromImage(image.copy()))
 
 
+class PageList(QListWidget):
+    """The pages' names, as wide as the longest at any text size: a fixed
+    170 px put a horizontal scroll bar under them at 150 %."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.fit()
+
+    def fit(self) -> None:
+        names = self.sizeHintForColumn(0) if self.count() else 0
+        self.setFixedWidth(max(170, names + 2 * self.frameWidth() + 12))
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self.fit()
+        super().showEvent(event)
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self.fit()  # the text size changed (Appearance previews at once)
+
+
 class SettingsDialog(QDialog):
     changed = Signal(dict)  # the settings as edited (preview)
     forget_requested = Signal()  # clear remembered view state
@@ -114,8 +137,7 @@ class SettingsDialog(QDialog):
 
         lay = QVBoxLayout(self)
         body = QHBoxLayout()
-        self.pages = QListWidget()
-        self.pages.setFixedWidth(170)
+        self.pages = PageList()
         self.stack = QStackedWidget()
         for name, build in zip(
             PAGES,

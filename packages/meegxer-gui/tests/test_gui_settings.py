@@ -199,6 +199,37 @@ def test_pages_group_their_rows(qapp: QApplication) -> None:
     dispose(qapp, d)
 
 
+def test_the_page_list_fits_its_names_at_any_text_size(qapp: QApplication) -> None:
+    """At 150 % text the longest page name was wider than the fixed 170-px
+    list: a horizontal scroll bar showed under the names (a Windows check,
+    D4). The list now fits its names, also when the size changes while the
+    dialog is open (Appearance previews at once)."""
+    from meegxer.gui.theme import stylesheet
+
+    def fits(d: SettingsDialog) -> bool:
+        return d.pages.sizeHintForColumn(0) <= d.pages.viewport().width()
+
+    try:
+        for scale in (1.0, 1.5, 2.0):
+            qapp.setStyleSheet(stylesheet(DARK, scale))
+            d, _ = dialog(qapp)
+            d.show()
+            qapp.processEvents()
+            assert fits(d), scale  # before: 169 px of names in 168 at 150 %
+            assert d.pages.width() >= 170
+            dispose(qapp, d)
+        qapp.setStyleSheet(stylesheet(DARK, 1.0))
+        d, _ = dialog(qapp)
+        d.show()
+        qapp.processEvents()
+        qapp.setStyleSheet(stylesheet(DARK, 1.5))  # raised while it is open
+        qapp.processEvents()
+        assert fits(d)
+        dispose(qapp, d)
+    finally:
+        qapp.setStyleSheet("")
+
+
 def test_review_rows_follow_the_units(qapp: QApplication) -> None:
     """Sensitivity and speed are for clinical units, channel spacing and page
     for µV units: only the chosen units' rows are enabled, labels too."""
