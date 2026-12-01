@@ -57,7 +57,7 @@ review's fixes (§L to §V), and *Detect…* for the LSL input's streams (§W).
 Windows): with it, M11's exit criterion is met. 0.5.0b3 ("Scripts",
 released 2026-11-28) adds custom scripting and the Octave/EEGLAB tier
 (M11.5, §Y to §AF), the red team's fixes (`docs/SECURITY.md`) and the
-export of a pipeline as a script (M11.7, §AG). 0.5.0b4 ("Leftovers", proposed; its notes in `docs/RELEASE_NOTES.md`)
+export of a pipeline as a script (M11.7, §AG). 0.5.0b4 ("Faster Sterile, reviewed exports", proposed; its notes in `docs/RELEASE_NOTES.md`)
 closes M11: the Windows GUI report's fixes (number fields in the system's
 digits, PR #204; a refused script in plain words, PR #205; Run offline
 during a preview, PR #207; a closed window's start-up check, PR #208), the
