@@ -241,18 +241,51 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     loose = {**doc.manifest("meegxer.nodes.notch"), "name": "script.loose",
              "origin": "custom", "category": ""}  # fmt: skip
     doc.set_manifests([*doc.manifests.values(), script, plugin, loose])
+    epochs_script = {**doc.manifest("meegxer.nodes.epochs"), "name": "script.ep",
+                     "origin": "custom", "category": "epochs"}  # fmt: skip
+    doc.set_manifests([*doc.manifests.values(), epochs_script])
     sections = dict(doc.palette_sections())
-    assert list(sections) == ["Preprocessing", "Feature extraction", "Output"]
+    assert list(sections) == ["Preprocessing", "Epochs", "Feature extraction",
+                              "Output"]  # fmt: skip
     pre = dict(sections["Preprocessing"])
-    assert list(pre)[:3] == ["Filters", "Reference & channels", "Artifacts"]
-    assert list(pre)[-1] == "Other"  # no category: last
-    filters = pre["Filters"]
-    assert filters[-1] == "script.notch"  # built-ins first, then the user's
-    assert "meegxer.nodes.fir_filter" in filters
-    assert pre["Other"] == ["script.loose"]
+    assert list(pre) == ["Filters", "Channels & reference", "Marking & review",
+                         "Artifact removal", "Transforms", "Other"]  # fmt: skip
+    # in the order strips usually run, the user's after the built-ins
+    n = "meegxer.nodes."
+    assert pre["Filters"] == [f"{n}fir_filter", f"{n}iir_filter", f"{n}notch",
+                              "script.notch"]  # fmt: skip
+    assert pre["Channels & reference"] == [
+        f"{n}pick_channels",
+        f"{n}rereference",
+        f"{n}interpolate_bads",
+        f"{n}csd",
+    ]
+    assert pre["Marking & review"][-2:] == ["meegxer.core.review",
+                                            "meegxer.core.reject_segments"]  # fmt: skip
+    assert pre["Transforms"] == [f"{n}resample", f"{n}hilbert_envelope"]
+    assert pre["Other"] == ["script.loose"]  # no category: last
+    # Epochs: listed in the section itself, from any group
+    assert sections["Epochs"] == [("", [f"{n}epochs", "meegxer.core.epoch_review",
+                                        "script.ep"])]  # fmt: skip
     features = dict(sections["Feature extraction"])
-    assert list(features)[-1] == "My measures"  # unknown categories after known
-    assert dict(sections["Output"])["Files"][0].startswith("meegxer.core.")
+    assert list(features) == [
+        "Spectral",
+        "Connectivity & complexity",
+        "Decoding & BCI",
+        "My measures",
+    ]  # unknown: after
+    assert features["Spectral"][-1] == f"{n}morlet"
+    review = doc.insert(len(doc.strips), "meegxer.core.epoch_review")
+    assert doc.writes_events(review)  # still, though listed under Epochs
+    out = dict(sections["Output"])
+    assert list(out) == ["Files", "BIDS derivatives", "Streams", "Actions"]
+    assert all("bids" in name for name in out["BIDS derivatives"])
+    assert not any("bids" in name for name in out["Files"])
+    for _, submenus in sections.items():  # every built-in output says what it does
+        for _, names in submenus:
+            for name in names:
+                if doc.group(name) == "output":
+                    assert doc.manifest(name).get("description"), name
     assert doc.mark("script.notch") == "✎" and doc.mark("lab.bp") == "⬡"
     assert doc.mark("meegxer.nodes.notch") == ""
 

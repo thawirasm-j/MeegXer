@@ -81,15 +81,15 @@ CATEGORIES = {
     "meegxer.core.ica_writer": "files",
     "meegxer.core.edf_writer": "files",
     "meegxer.core.feature_tsv": "files",
-    "meegxer.core.bids_writer": "files",
-    "meegxer.core.bids_features": "files",
-    "meegxer.core.bids_epochs": "files",
+    "meegxer.core.bids_writer": "bids",
+    "meegxer.core.bids_features": "bids",
+    "meegxer.core.bids_epochs": "bids",
     "meegxer.core.epochs_writer": "files",
     "meegxer.core.lsl_out": "streams",
     "meegxer.core.lsl_features_out": "streams",
     "meegxer.core.review": "events",
-    "meegxer.core.epoch_review": "events",
-    "meegxer.core.reject_segments": "artifacts",
+    "meegxer.core.epoch_review": "epochs",
+    "meegxer.core.reject_segments": "events",
 }
 
 

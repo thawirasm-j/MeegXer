@@ -1,6 +1,6 @@
 # Manual review (design and status)
 
-A **Review** strip (`meegxer.core.review`, *Event detection*) lets a person mark
+A **Review** strip (`meegxer.core.review`, *Marking & review*) lets a person mark
 a recording by hand: bad segments (`BAD_muscle`, `BAD_eyes`), states
 (`eyes_closed`, `drowsy`), anything with a label and a span. The marks go on
 the Events rail, where later strips see them like the recording's own events.
@@ -380,7 +380,7 @@ Built (step 3 of Design v2, review at import):
 
 Built (step 5 of Design v2, epoch review):
 
-- **A Review epochs strip** (`meegxer.core.epoch_review`, *Event detection*,
+- **A Review epochs strip** (`meegxer.core.epoch_review`, *Epochs*,
   offline) sits after an Epochs strip. It passes the signal on unchanged,
   reads the `epochs` rail and writes its own `epochs` rail: the epochs kept,
   with the labels the reviewer gave. Later strips read the nearest `epochs`

@@ -33,7 +33,9 @@ INDEX_CHANNEL = "SAMPLE_INDEX"
 _UNIT_SCALE = {"uV": 1e-6, "mV": 1e-3, "V": 1.0}
 
 
-def _manifest(name: str, role: str, params: list[dict[str, object]]) -> Manifest:
+def _manifest(
+    name: str, role: str, params: list[dict[str, object]], description: str = ""
+) -> Manifest:
     ports = [{"name": "out" if role == "source" else "in", "type": "signal"}]
     return Manifest.from_dict(
         {
@@ -46,6 +48,7 @@ def _manifest(name: str, role: str, params: list[dict[str, object]]) -> Manifest
             "inputs": [] if role == "source" else ports,
             "outputs": ports if role == "source" else [],
             "params": params,
+            **({"description": description} if description else {}),
             **credits(name),
         }
     )
@@ -305,6 +308,8 @@ class LslSink(Sink):
              "description": f"Append a {INDEX_CHANNEL} channel (sample counter)"},
             _UNIT_PARAM,
         ],
+        description="The signal as an LSL stream, with the original "
+        "timestamps (live).",
     )  # fmt: skip
 
     def __init__(self, params: Mapping[str, object] | None = None) -> None:

@@ -257,7 +257,7 @@ CATEGORIES = {
     "meegxer.nodes.fir_filter_zerophase": "filters",
     "meegxer.nodes.rereference": "reference",
     "meegxer.nodes.pick_channels": "reference",
-    "meegxer.nodes.resample": "filters",
+    "meegxer.nodes.resample": "rate",
     "meegxer.nodes.epochs": "epochs",
     "meegxer.nodes.interpolate_bads": "reference",
     "meegxer.nodes.csd": "reference",

@@ -956,7 +956,8 @@ class ChainView(QScrollArea):
         if doc is None:
             return None
         menu = QMenu(self)
-        marks = {"Preprocessing": "●", "Feature extraction": "◆", "Output": "▶"}
+        marks = {"Preprocessing": "●", "Epochs": "■", "Feature extraction": "◆",
+                 "Output": "▶"}  # fmt: skip
         for i, (heading, categories) in enumerate(doc.palette_sections()):
             if i:
                 menu.addSeparator()
@@ -967,8 +968,11 @@ class ChainView(QScrollArea):
             head.setFont(font)
             head.setEnabled(False)
             for label, names in categories:
-                sub = menu.addMenu(label.replace("&", "&&"))  # "&" marks a shortcut
-                sub.setToolTipsVisible(True)
+                if label:
+                    sub = menu.addMenu(label.replace("&", "&&"))  # "&": a shortcut
+                    sub.setToolTipsVisible(True)
+                else:  # listed in the section itself (Epochs)
+                    sub = menu
                 for name in names:
                     m = doc.manifest(name)
                     problem = doc.incompatibility(name)

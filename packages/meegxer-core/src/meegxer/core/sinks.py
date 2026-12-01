@@ -39,7 +39,11 @@ BOUNDARY = "boundary"  # the event at a cut (meegxer.core.review)
 
 
 def _sink_manifest(
-    name: str, input_type: str, extension: str, input_space: str = ""
+    name: str,
+    input_type: str,
+    extension: str,
+    input_space: str = "",
+    description: str = "",
 ) -> Manifest:
     return Manifest.from_dict(
         {
@@ -67,6 +71,7 @@ def _sink_manifest(
                 },
                 {"name": "overwrite", "type": "bool", "default": False},
             ],
+            **({"description": description} if description else {}),
             **credits(name),
         }
     )
@@ -435,8 +440,10 @@ class SetSink(_RawFileSink):
     """EEGLAB .set (written with eeglabio through MNE)."""
 
     manifest: ClassVar[Manifest] = _sink_manifest(
-        "meegxer.core.set_writer", "signal", ".set"
-    )
+        "meegxer.core.set_writer", "signal", ".set",
+        description="The processed recording as an EEGLAB file (.set), with "
+        "its events.",
+    )  # fmt: skip
     fmt = "eeglab"
 
     # The MAT-file header's descriptive text carries the platform and the time
@@ -484,8 +491,10 @@ class EdfSink(_RawFileSink):
     """EDF (written with edfio through MNE). EDF stores 16-bit samples."""
 
     manifest: ClassVar[Manifest] = _sink_manifest(
-        "meegxer.core.edf_writer", "signal", ".edf"
-    )
+        "meegxer.core.edf_writer", "signal", ".edf",
+        description="The processed recording as an EDF file (16-bit samples), "
+        "with its events.",
+    )  # fmt: skip
     fmt = "edf"
 
 
@@ -495,8 +504,10 @@ class FeatureTsvSink(Sink):
     into a JSON sidecar next to it (``features.json``, BIDS style), when stated."""
 
     manifest: ClassVar[Manifest] = _sink_manifest(
-        "meegxer.core.feature_tsv", "features", ".tsv"
-    )
+        "meegxer.core.feature_tsv", "features", ".tsv",
+        description="Feature windows as a table (.tsv): a row per window, a "
+        "column per value, units in a JSON sidecar.",
+    )  # fmt: skip
 
     def export_code(self) -> ExportCode:
         path, overwrite = str(self.params["path"]), bool(self.params["overwrite"])
