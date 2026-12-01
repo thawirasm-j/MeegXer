@@ -243,7 +243,12 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     doc.set_manifests([*doc.manifests.values(), script, plugin, loose])
     epochs_script = {**doc.manifest("meegxer.nodes.epochs"), "name": "script.ep",
                      "origin": "custom", "category": "epochs"}  # fmt: skip
-    doc.set_manifests([*doc.manifests.values(), epochs_script])
+    # an epochs script (process_epochs) with no category: it reads the epochs
+    # rail, as Review epochs does (a Windows check put it under Feature
+    # extraction > Other, D2)
+    reads_epochs = {**doc.manifest("meegxer.core.epoch_review"), "name": "script.rej",
+                    "origin": "custom", "category": ""}  # fmt: skip
+    doc.set_manifests([*doc.manifests.values(), epochs_script, reads_epochs])
     sections = dict(doc.palette_sections())
     assert list(sections) == ["Preprocessing", "Epochs", "Feature extraction",
                               "Output"]  # fmt: skip
@@ -266,7 +271,9 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     assert pre["Other"] == ["script.loose"]  # no category: last
     # Epochs: listed in the section itself, from any group
     assert sections["Epochs"] == [("", [f"{n}epochs", "meegxer.core.epoch_review",
-                                        "script.ep"])]  # fmt: skip
+                                        "script.ep", "script.rej"])]  # fmt: skip
+    assert not any("script.rej" in names for _, names in
+                   dict(sections["Feature extraction"]).items())  # fmt: skip
     features = dict(sections["Feature extraction"])
     assert list(features) == [
         "Spectral",

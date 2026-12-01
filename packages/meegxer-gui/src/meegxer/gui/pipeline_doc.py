@@ -145,9 +145,11 @@ CATEGORY_NAMES = {
 }
 # the Add strip menu: its sections and, in each, the submenus with the
 # categories they list (a submenu titled "" lists its strips in the section
-# itself). A section is a group (by data type), apart from Epochs, which takes
-# category epochs from any group. Categories the table does not place get a
-# submenu of their own after these; strips with none go under Other.
+# itself). A section is a group (by data type), apart from Epochs (no group),
+# which takes from every group the strips of category epochs and those that
+# read the epochs rail (an epochs script, whatever its category). Categories
+# the table does not place get a submenu of their own after these; strips
+# with none go under Other.
 MENU: list[tuple[str, str, list[tuple[str, set[str]]]]] = [
     ("Preprocessing", "preprocess", [
         ("Filters", {"filters"}),
@@ -508,9 +510,12 @@ class PipelineDoc:
         the user added; categories the menu does not place after them, then
         Other (no category). Empty submenus and sections are left out."""
         out = []
-        # the categories a section without a group takes from every group
-        claimed = {c for _, group, subs in MENU if not group
-                   for _, cats in subs for c in cats}  # fmt: skip
+
+        def epochs_strip(n: str) -> bool:
+            """Listed under Epochs: category epochs, or it reads the epochs rail."""
+            return self.category(n) == "epochs" or any(
+                p.get("rail") == "epochs" for p in self.manifest(n)["inputs"][1:]
+            )
 
         def ordered(names: list[str]) -> list[str]:
             last = len(MENU_ORDER)
@@ -522,18 +527,17 @@ class PipelineDoc:
         for heading, group, submenus in MENU:
             known = set().union(*(cats for _, cats in submenus))
             if group:
-                nodes = [n for n in palette if self.group(n) == group
-                         and self.category(n) not in claimed]  # fmt: skip
-            else:
-                nodes = [n for n in palette if self.category(n) in known]
-            listed = [(label, [n for n in nodes if self.category(n) in cats])
-                      for label, cats in submenus]  # fmt: skip
-            if group:
+                nodes = [n for n in palette
+                         if self.group(n) == group and not epochs_strip(n)]  # fmt: skip
+                listed = [(label, [n for n in nodes if self.category(n) in cats])
+                          for label, cats in submenus]  # fmt: skip
                 others = sorted({self.category(n) for n in nodes} - known - {""})
                 listed += [(category_label(c),
                             [n for n in nodes if self.category(n) == c])
                            for c in others]  # fmt: skip
                 listed.append(("Other", [n for n in nodes if not self.category(n)]))
+            else:  # Epochs: its one list
+                listed = [(submenus[0][0], [n for n in palette if epochs_strip(n)])]
             listed = [(label, ordered(names)) for label, names in listed if names]
             if listed:
                 out.append((heading, listed))
