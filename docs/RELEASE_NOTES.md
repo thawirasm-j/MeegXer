@@ -12,6 +12,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   button down; the key's release then clicked it again. One Space on *+ Add
   strip* opened its menu twice (two Esc to close it). It is now pressed once
   (a Windows check, error 9).
+- **An epochs script is listed under Epochs.** A strip that reads the
+  epochs rail (an epochs script, `process_epochs`, or a plugin doing the
+  same) is now listed in the Add strip menu's *Epochs* section, after
+  Epochs and Review epochs, whatever its category. Before, one without a
+  category went under *Feature extraction › Other* (a Windows check).
 - **Fixed: a small window flashing up on a strip click.** In advanced mode
   (or with the inspector's *Advanced settings* open), the Advanced section
   was shown before it was put in its card: a widget shown with no parent is

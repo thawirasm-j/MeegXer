@@ -69,8 +69,9 @@ def process(
   that heading of its group in the add-strip menu (filters, reference, events,
   artifacts, rate; epochs; spectral, time-frequency, connectivity, complexity,
   decoding; or your own word). The group comes from what the script returns
-  (`epochs` lists it under *Epochs* whatever it returns); without a category it
-  is listed under *Other*. Scripts are marked ✎ (they run unsandboxed).
+  (`epochs` lists it under *Epochs* whatever it returns, and an epochs script,
+  `process_epochs`, is listed there whatever its category); without a category
+  it is listed under *Other*. Scripts are marked ✎ (they run unsandboxed).
 - **Offline only.** `process` sees the whole recording at once, so it runs in
   offline runs (files, BIDS), not live. For live use, write `transform` instead
   (below).
