@@ -26,6 +26,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QColor,
+    QCursor,
     QDrag,
     QFont,
     QFontMetrics,
@@ -375,6 +376,15 @@ class InputStrip(StripWidget):
         lay.addWidget(rec)
 
 
+def menu_point(anchor: QWidget) -> QPoint:
+    """Where a menu opened by a button goes: at the pointer while it is on the
+    button (a click), otherwise at the button's centre (a key press)."""
+    pointer = QCursor.pos()
+    if anchor.rect().contains(anchor.mapFromGlobal(pointer)):
+        return pointer
+    return anchor.mapToGlobal(anchor.rect().center())
+
+
 class Gap(QWidget):
     """Between two strips: the signal line, a probe tap and an insert button."""
 
@@ -434,6 +444,7 @@ class Gap(QWidget):
         )
         add.clicked.connect(lambda: self.insert_requested.emit(self.index))
         lay.addWidget(add, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.add_button = add  # the add-strip menu opens at it
         lay.addStretch(1)
 
     def paintEvent(self, event: Any) -> None:
@@ -899,7 +910,9 @@ class ChainView(QScrollArea):
             inner.strips[strip.id] = widget
             tap_of = strip.id if strip.id in tappable else None
             gap = Gap(i + 1, theme, tap_of, taps.get(strip.id, "off"))
-            gap.insert_requested.connect(self._palette)
+            gap.insert_requested.connect(
+                lambda i, g=gap: self._palette(i, g.add_button)
+            )
             gap.moved_here.connect(self.move_requested)
             gap.tap_clicked.connect(self.tap_clicked)
             lay.addWidget(gap)
@@ -910,7 +923,7 @@ class ChainView(QScrollArea):
             f"QPushButton {{ border: 1px dashed {theme.border}; "
             f"border-radius: 8px; color: {theme.text_muted}; }}"
         )
-        add.clicked.connect(lambda: self._palette(len(doc.strips)))
+        add.clicked.connect(lambda: self._palette(len(doc.strips), add))
         lay.addWidget(add)
         lay.addStretch(1)
         # A rebuild usually runs inside an event handler of one of the old
@@ -928,11 +941,13 @@ class ChainView(QScrollArea):
             old.deleteLater()
         self.horizontalScrollBar().setValue(scroll)
 
-    def _palette(self, index: int) -> None:
-        """Pick a node to insert; nodes that cannot run in this mode are greyed."""
+    def _palette(self, index: int, anchor: QWidget) -> None:
+        """Pick a node to insert; nodes that cannot run in this mode are greyed.
+        The menu opens where the button was clicked (at the button itself when
+        it was pressed from the keyboard)."""
         menu = self.build_palette(index)
         if menu is not None:
-            menu.exec(self.mapToGlobal(self.rect().center()))
+            menu.exec(menu_point(anchor))
 
     def build_palette(self, index: int) -> QMenu | None:
         """The add-strip menu: each group by category (submenus), the user's own

@@ -7,6 +7,15 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a small window flashing up on a strip click.** In advanced mode
+  (or with the inspector's *Advanced settings* open), the Advanced section
+  was shown before it was put in its card: a widget shown with no parent is
+  a window of its own, so it flashed up for a moment on each click. It is
+  now placed first, then shown.
+- **Fixed: the Add strip menu opened mid-chain.** It opened at the middle of
+  the chain, wherever *+ Add strip* (or a gap's *+*) was clicked; it now
+  opens at the pointer (at the button when it is pressed from the keyboard).
+
 ## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
 
 Sterile mode live at half the delay: a run of strips goes to its container

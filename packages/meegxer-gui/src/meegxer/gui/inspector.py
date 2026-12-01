@@ -845,8 +845,10 @@ class Inspector(QScrollArea):
         body_lay = QVBoxLayout(body)
         body_lay.setContentsMargins(0, 0, 0, 0)
         self._fill(body_lay, strip, specs, restart_note)
-        body.setVisible(is_open)
+        # into the card before it is shown: a widget shown with no parent is a
+        # window of its own (it flashed up on each strip click, advanced mode)
         lay.addWidget(body)
+        body.setVisible(is_open)
 
         def flip(on: bool) -> None:
             self.advanced_open = on
