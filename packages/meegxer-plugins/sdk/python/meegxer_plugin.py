@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import struct
 import sys
 import traceback
@@ -254,12 +255,24 @@ def _rails_to_wire(
 # -- main loop ------------------------------------------------------------------
 
 
+def protocol_output() -> BinaryIO:
+    """Where replies go: the descriptor ``MEEGXER_PROTOCOL_FD`` names, or stdout."""
+    fd = os.environ.get("MEEGXER_PROTOCOL_FD", "").strip()
+    if not fd:
+        return sys.stdout.buffer
+    if not fd.isdigit():
+        raise SystemExit(f"meegxer_plugin: MEEGXER_PROTOCOL_FD={fd!r} is no descriptor")
+    return os.fdopen(int(fd), "wb", closefd=False)
+
+
 def run(
     plugin: Plugin, stdin: BinaryIO | None = None, stdout: BinaryIO | None = None
 ) -> None:
-    """Serve requests until ``shutdown`` or end of input."""
+    """Serve requests until ``shutdown`` or end of input. Replies go to
+    ``MEEGXER_PROTOCOL_FD`` when it is set (the image moved the protocol off
+    stdout, so libraries that print there cannot corrupt it), else stdout."""
     inp = stdin or sys.stdin.buffer
-    out = stdout or sys.stdout.buffer
+    out = stdout or protocol_output()
     sys.stdout = sys.stderr  # stray print() calls must not corrupt the protocol
     models: dict[str, dict] = {}
 

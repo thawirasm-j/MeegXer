@@ -7,6 +7,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: the Python plugin SDK and `MEEGXER_PROTOCOL_FD`.** The spec says
+  the SDKs write their replies to that descriptor when it is set, so a
+  library printing to stdout cannot corrupt the protocol; the Python SDK
+  wrote to stdout regardless (behind an image's `exec 3>&1 1>&2` the host got
+  no reply). It now uses the descriptor, as the Octave SDK does (found by the
+  1.0 spec audit, `docs/SPEC_FREEZE.md`).
 - **Fixed: a Review strip's marks file in a session.** A session made
   relative, and resolved, only the parameters named `path`, `root` or `ica`:
   a Review or Review epochs strip's `file` was written absolute and read back
