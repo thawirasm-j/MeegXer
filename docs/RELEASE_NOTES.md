@@ -7,96 +7,42 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-- **Upgrading: rebuild the Sterile image** (`meegxer sterile build`): it
-  carries the built-in nodes, and the Notch changed (its *Phase*);
-  `meegxer sterile check` says so until then.
-- **Fixed: a pin of MeegXer on the taskbar went when it closed.** Its
-  taskbar button shows MeegXer's icon (the shortcuts carry its
-  AppUserModelID), but a window with its own AppUserModelID keeps a pin only
-  if it says how to start the app again. The window now does: the
-  shortcuts' command and icon, its name and ID (the maintainer's check of
-  0.5.0b4).
-- **Fixed: Space on a focused button pressed it twice.** The window's Space
-  shortcut pressed the focused button with an animated click, which holds the
-  button down; the key's release then clicked it again. One Space on *+ Add
-  strip* opened its menu twice (two Esc to close it). It is now pressed once
-  (a Windows check, error 9).
-- **An epochs script is listed under Epochs.** A strip that reads the
-  epochs rail (an epochs script, `process_epochs`, or a plugin doing the
-  same) is now listed in the Add strip menu's *Epochs* section, after
-  Epochs and Review epochs, whatever its category. Before, one without a
-  category went under *Feature extraction › Other* (a Windows check).
-- **Fixed: a scroll bar under Settings' page list at 150 % text.** The list
-  was a fixed 170 px; at a larger *Text size* its longest name overflowed by
-  a pixel and a horizontal scroll bar showed. It now fits its names at any
-  text size, also when the size changes while the dialog is open.
-- **Fixed: a small window flashing up on a strip click.** In advanced mode
-  (or with the inspector's *Advanced settings* open), the Advanced section
-  was shown before it was put in its card: a widget shown with no parent is
-  a window of its own, so it flashed up for a moment on each click. It is
-  now placed first, then shown.
-- **Fixed: the Add strip menu opened mid-chain.** It opened at the middle of
-  the chain, wherever *+ Add strip* (or a gap's *+*) was clicked; it now
-  opens at the pointer (at the button when it is pressed from the keyboard).
-- **The Add strip menu: one strip per filter.** *FIR filter (zero-phase)*,
-  *IIR filter (zero-phase)*, *Notch (zero-phase)* and *Amplitude envelope
-  (analytic)* leave the menu: the filters' *Phase* (and the envelope's
-  *Method*) already pick them offline. The notch gains *Phase* (auto,
-  causal, zero) for that, causal by default: a pipeline from before gives the
-  same output, and node versions are unchanged (sessions keep their models).
-  Pipelines that name a zero-phase strip still load and run. The templates'
-  filter is now the FIR filter with *Phase* zero-phase (the same output).
-- **The Add strip menu, regrouped.** Preprocessing: *Filters*, *Channels &
-  reference*, *Marking & review* (the detectors, Review, Reject segments),
-  *Artifact removal* (EOG regression, ICA), *Transforms* (Resample, the
-  envelope). *Epochs* gets its own section (Epochs, Review epochs). Feature
-  extraction: *Spectral* (with the Morlet wavelets), *Connectivity &
-  complexity*, *Decoding & BCI*. Output: *Files*, *BIDS derivatives*,
-  *Streams*, *Actions*. Each list is in the order strips usually run (Pick
-  channels before Re-reference, the detectors before Reject segments), and
-  every output says what it writes when you hover over it. The categories of
-  five nodes changed to match (Resample `rate`, Reject segments `events`,
-  Review epochs `epochs`, the three BIDS writers `bids`); scripts and plugins
-  keep theirs.
-- **Settings, reorganised.** A new *Processing* page holds what shares the
-  computer: *Workers (all subjects)*, *Plugin CPUs (live)* and *Offline
-  cache* (from General and Data & storage). General keeps starting and
-  closing, with the engine address under *Connection*. Visualization's rows
-  come in three sections: *Colours*, *Signal view*, *Spectrum & head plot*.
-  On Review, only the chosen units' rows are enabled (sensitivity and speed
-  for clinical units, channel spacing and page for µV). The settings
-  themselves (`settings.json`) are unchanged.
-
-## 0.5.0b4 (proposed): Faster Sterile, reviewed exports
+## 0.5.0b4 (2026-12-02): Faster Sterile, reviewed exports
 
 Sterile mode live at half the delay: a run of strips goes to its container
 in one hop per block. Reviewed recordings in the standalone MNE export: the
 script reads the marks and verdicts of the review strips (Review, Epoch
 review, Reject segments) and gives MeegXer's events and epochs with only MNE
-installed. MeegXer has an icon. And the fixes from the Windows checks of
-0.5.0b3 in a real window. This closes M11.
+installed. MeegXer has an icon. The Add strip menu is regrouped, with one
+strip per filter, and Settings gets a Processing page. And the fixes from
+the Windows checks in a real window. This closes M11.
 
-Checked in `docs/TESTING.md` §AH: by Claude on Linux with Docker (each
-item's tests, the GUI offscreen, the daemon live through the Sterile
+Checked in `docs/TESTING.md` §AH and §AI: by Claude on Linux with Docker
+(each item's tests, the GUI offscreen, the daemon live through the Sterile
 container, `tools/stability_test.py`), and on Windows 11 (Thai regional
-format, Docker Desktop) by an agent in a real window (2026-11-29; the full
-suite: 1112 passed). That run found one error and three differences, fixed
-before this beta (*Fixed*, below: *Run offline* greyed out during a
-preview; a window frozen by many channels; epochs after a cut in the
-standalone export; the taskbar's icon). The agent's second run (2026-11-30;
-1104 passed) found AH3 and AH6 fixed and the taskbar still showing a
-generic glyph, fixed after it (the shortcuts carry the AppUserModelID). To
-check again on Windows: AH7 (the taskbar, running and pinned).
+format, Docker Desktop) by an agent in a real window, in three runs
+(2026-11-29, -30 and 2026-12-01; the full suite: 1111 passed) and by the
+maintainer. Every error and difference those runs found is fixed in this
+beta (*Fixed*, below). One thing is left to see on a taskbar: whether a pin
+of MeegXer now stays after it closes (*Known issues*).
 
 ### Upgrading from 0.5.0b3
 
 - Pipelines, sessions and settings from 0.5.0b3 load unchanged; node
   versions, the pipeline spec (0.2.23) and the control API are unchanged. No
   new dependencies.
-- Rebuild the Sterile image after upgrading: `meegxer sterile build` (the
-  worker's protocol changed; a run refuses an image built from other code
-  and says so).
-- Make the shortcuts again to get the icon: `meegxer-gui --create-shortcut`.
+- **Rebuild the Sterile image** after upgrading: `meegxer sterile build`.
+  The worker's protocol changed and the image carries the built-in nodes
+  (the Notch changed); a run refuses an image built from other code, and
+  `meegxer sterile check` says so.
+- Make the shortcuts again to get the icon and the taskbar's identity:
+  `meegxer-gui --remove-shortcut`, then `meegxer-gui --create-shortcut`.
+- The Notch gains *Phase*, causal by default: a pipeline from before gives
+  the same output. Pipelines that name a zero-phase strip (*FIR filter
+  (zero-phase)*, …) still load and run; the Add strip menu no longer offers
+  them (see below).
+- Settings moved between pages (a new *Processing* page); `settings.json`
+  and its keys are unchanged.
 
 ### What's new
 
@@ -105,10 +51,10 @@ check again on Windows: AH7 (the taskbar, running and pinned).
   one hop per strip: band-pass → notch → re-reference at 16 channels and
   500 Hz went from 4.0 ms to 2.0 ms per block (p95 5.2 to 2.6 ms) on Linux;
   a live run through the daemon (high-pass → notch) from 5.8 to 4.8 ms on
-  average. The host still owns every model, state and setting; the output
-  is the local run's (bit for bit on Linux; on Windows to within rounding,
-  ~1e-18 V, as before: `docs/STERILE.md`). Offline runs keep one
-  hop per strip (their blocks are long).
+  average (on Windows: 5.2 to 4.4 ms). The host still owns every model,
+  state and setting; the output is the local run's (bit for bit on Linux;
+  on Windows to within rounding, ~1e-18 V, as before: `docs/STERILE.md`).
+  Offline runs keep one hop per strip (their blocks are long).
 - **The standalone MNE export: the review strips.** `meegxer export
   --standalone` now writes a pipeline with a Review strip: the script reads
   the marks MeegXer saved for the recording it is given (next to it, in its
@@ -129,8 +75,37 @@ check again on Windows: AH7 (the taskbar, running and pinned).
   from it (in the config folder), the macOS app an ICNS. On Windows the GUI
   takes its own AppUserModelID (`io.github.meegxer.MeegXer`) and the
   shortcuts carry the same ID, so the taskbar shows the running window with
-  the shortcut's icon, rather than the glyph of the venv's `pythonw.exe`
-  (which has no icon).
+  MeegXer's icon, rather than the generic glyph of the venv's `pythonw.exe`;
+  the window also tells Windows how to start MeegXer again from a pin (the
+  shortcuts' command and icon).
+- **The Add strip menu, regrouped.** Preprocessing: *Filters*, *Channels &
+  reference*, *Marking & review* (the detectors, Review, Reject segments),
+  *Artifact removal* (EOG regression, ICA), *Transforms* (Resample, the
+  envelope). *Epochs* gets its own section: Epochs, Review epochs, and any
+  strip that reads the epochs rail (an epochs script, `process_epochs`,
+  whatever its category). Feature extraction: *Spectral* (with the Morlet
+  wavelets), *Connectivity & complexity*, *Decoding & BCI*. Output:
+  *Files*, *BIDS derivatives*, *Streams*, *Actions*. Each list is in the
+  order strips usually run (Pick channels before Re-reference, the
+  detectors before Reject segments), and every output says what it writes
+  when you hover over it. The categories of five nodes changed to match
+  (Resample `rate`, Reject segments `events`, Review epochs `epochs`, the
+  three BIDS writers `bids`); scripts and plugins keep theirs.
+- **One strip per filter.** *FIR filter (zero-phase)*, *IIR filter
+  (zero-phase)*, *Notch (zero-phase)* and *Amplitude envelope (analytic)*
+  leave the Add strip menu: the filters' *Phase* (and the envelope's
+  *Method*) already pick them offline. The Notch gains *Phase* (Automatic,
+  Causal (live), Zero-phase (offline)) for that, causal by default; live, a zero-phase Notch
+  (or an envelope's analytic method) is flagged "needs offline", as the
+  filters' zero phase is. The templates' filter is now the FIR filter with
+  *Phase* zero-phase (the same output).
+- **Settings, reorganised.** A new *Processing* page holds what shares the
+  computer: *Workers (all subjects)*, *Plugin CPUs (live)* and *Offline
+  cache* (from General and Data & storage). General keeps starting and
+  closing, with the engine address under *Connection*. Visualization's rows
+  come in three sections: *Colours*, *Signal view*, *Spectrum & head plot*.
+  On Review, only the chosen units' rows are enabled (sensitivity and speed
+  for clinical units, channel spacing and page for µV).
 
 ### Fixed
 
@@ -169,6 +144,31 @@ check again on Windows: AH7 (the taskbar, running and pinned).
 - **`tools/stability_test.py` on a cold start.** It made its control client
   before the daemon had written its token, and every call went unanswered
   ("no reply within 30 s (no token …)"); it now waits for the token.
+- **A small window flashing up on a strip click.** In advanced mode (or
+  with the inspector's *Advanced settings* open), the Advanced section was
+  shown before it was put in its card: a widget shown with no parent is a
+  window of its own, so it flashed up for a moment on each click. It is now
+  placed first, then shown.
+- **The Add strip menu opened mid-chain.** It opened at the middle of the
+  chain, wherever *+ Add strip* (or a gap's *+*) was clicked; it now opens
+  at the pointer (at the button when it is pressed from the keyboard).
+- **Space on a focused button pressed it twice.** The window's Space
+  shortcut pressed the focused button with an animated click, which holds
+  the button down; the key's release then clicked it again. One Space on
+  *+ Add strip* opened its menu twice (two Esc to close it). It is now
+  pressed once.
+- **A scroll bar under Settings' page list at 150 % text.** The list was a
+  fixed 170 px; at a larger *Text size* its longest name overflowed by a
+  pixel. It now fits its names at any text size, also when the size changes
+  while the dialog is open.
+
+### Known issues
+
+- **A pin of MeegXer on the Windows taskbar may not stay** after MeegXer
+  closes. Before this beta's last change it did not (the maintainer's
+  check); the window now tells Windows how to start MeegXer again, which
+  Windows accepts, but the pin itself is still to be seen (`docs/TESTING.md`
+  §AH7). The Start menu and desktop shortcuts work either way.
 
 ## 0.5.0b3 (2026-11-28): Scripts
 
