@@ -38,13 +38,16 @@ from meegxer.core.epoch_review import EPOCH_REVIEW_NODE, EpochReview
 from meegxer.core.graph import Graph, GraphError
 from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.node import Sink, Source
-from meegxer.core.registry import Registry, canonical_name
+from meegxer.core.registry import Registry, UnknownNodeError, canonical_name
 from meegxer.core.review import REVIEW_NODE, ReviewStrip
 from meegxer.core.serialization import State, hash_state
 from meegxer.core.stage import FittedModel, Stage
 
 SESSION_FORMAT = "1.0"
-PATH_PARAMS = ("path", "root", "ica")  # parameters holding file or folder locations
+# parameters holding file or folder locations in a node the registry does not
+# know (a plugin not installed here); a known node's are those its manifest
+# marks with ``path`` (spec 0.2.20), e.g. the review strips' ``file``
+PATH_PARAMS = ("path", "root", "ica")
 PACKAGES = (
     "meegxer-core", "meegxer-nodes", "meegxer-gui", "meegxer-cli",
     "meegxer-plugins", "numpy", "scipy", "mne", "mne-bids", "eeglabio", "edfio",
@@ -624,6 +627,22 @@ def drop_shared_sinks(graph: Graph) -> list[str]:
 # -- files on disk -------------------------------------------------------------------
 
 
+@cache
+def _installed_nodes() -> Registry:
+    return Registry.from_entry_points()
+
+
+def path_params(node: str) -> tuple[str, ...]:
+    """The parameters of ``node`` that hold a file or folder location: those
+    its manifest marks with ``path``, or ``PATH_PARAMS`` for a node not
+    installed here."""
+    try:
+        manifest = _installed_nodes().get(canonical_name(node)).manifest
+    except UnknownNodeError:
+        return PATH_PARAMS
+    return tuple(p.name for p in manifest.params if p.path)
+
+
 def _map_paths(session: dict[str, Any], fix: Any) -> dict[str, Any]:
     """Apply ``fix`` to every path a session holds (``spec/session.md``);
     placeholders (a shared session) are not paths and stay as they are."""
@@ -634,7 +653,7 @@ def _map_paths(session: dict[str, Any], fix: Any) -> dict[str, Any]:
 
     for node in out.get("pipeline", {}).get("nodes", []):
         params = node.get("params", {})
-        for key in PATH_PARAMS:
+        for key in path_params(str(node.get("node", ""))):
             if isinstance(params.get(key), str) and params[key]:
                 params[key] = keep_placeholder(params[key])
         recording = node.get("recording", {})

@@ -111,9 +111,10 @@ its models), so an edited model without an updated hash is reported, not used. L
 
 ### Paths
 
-Paths in `pipeline` parameters named `path`, `root` or `ica`, in a source's `recording`
-(montage and events files), and in `inputs`/`outputs` are relative to the session
-file's folder unless absolute. MeegXer writes paths inside that folder as relative
+Paths in `pipeline` parameters whose manifest marks them with `path` (spec 0.2.20;
+for a node the reader does not have, the parameters named `path`, `root` or `ica`),
+in a source's `recording` (montage and events files), and in `inputs`/`outputs` are
+relative to the session file's folder unless absolute. MeegXer writes paths inside that folder as relative
 paths, so a session folder can be moved or zipped as a whole.
 
 ### Sharing

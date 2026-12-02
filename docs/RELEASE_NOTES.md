@@ -7,6 +7,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a Review strip's marks file in a session.** A session made
+  relative, and resolved, only the parameters named `path`, `root` or `ica`:
+  a Review or Review epochs strip's `file` was written absolute and read back
+  against the current folder, so a moved session folder lost its marks. Every
+  parameter the node's manifest marks as a path is now handled (found by the
+  1.0 spec audit, `docs/SPEC_FREEZE.md`).
 - **Fixed: a BIDS features table from a rail input.** A *BIDS features
   table* strip reading a rail output (`ep:epochs`) failed at the end of the
   run (`KeyError: 'ep-epochs'`): it looked its file name up as a node. It now
