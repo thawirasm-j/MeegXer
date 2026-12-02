@@ -10,6 +10,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **Upgrading: rebuild the Sterile image** (`meegxer sterile build`): it
   carries the built-in nodes, and the Notch changed (its *Phase*);
   `meegxer sterile check` says so until then.
+- **Fixed: a pin of MeegXer on the taskbar went when it closed.** Its
+  taskbar button shows MeegXer's icon (the shortcuts carry its
+  AppUserModelID), but a window with its own AppUserModelID keeps a pin only
+  if it says how to start the app again. The window now does: the
+  shortcuts' command and icon, its name and ID (the maintainer's check of
+  0.5.0b4).
 - **Fixed: Space on a focused button pressed it twice.** The window's Space
   shortcut pressed the focused button with an animated click, which holds the
   button down; the key's release then clicked it again. One Space on *+ Add

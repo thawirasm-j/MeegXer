@@ -10,12 +10,17 @@ import sys
 from pathlib import Path
 
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from meegxer.core import settings as core_settings
 from meegxer.core.control import DEFAULT_DISPLAY
 from meegxer.gui.connection import DaemonLink, daemon_running, spawn_daemon
-from meegxer.gui.shortcut import APP_ID, icon_path
+from meegxer.gui.shortcut import (
+    APP_ID,
+    icon_path,
+    relaunch_details,
+    set_window_relaunch,
+)
 
 
 def plain_numbers() -> None:
@@ -45,6 +50,17 @@ def taskbar_identity(system: str | None = None) -> bool:
         return False
     result = windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     return bool(result == 0)  # S_OK
+
+
+def taskbar_relaunch(window: QWidget, system: str | None = None) -> bool:
+    """On Windows, the window says how the taskbar starts MeegXer again (the
+    shortcuts' command and icon, its name and AppUserModelID), so a pin of it
+    stays after the window closes: without these, a window with its own
+    AppUserModelID was pinned only while it was open. Returns whether they
+    were set."""
+    if (system or platform.system()) != "Windows":
+        return False
+    return set_window_relaunch(int(window.winId()), relaunch_details("Windows"))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -114,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         window._default_taps()
         window.refresh_chain()
     window.show()
+    taskbar_relaunch(window)
     if args.start:
         window.start()
     return app.exec()

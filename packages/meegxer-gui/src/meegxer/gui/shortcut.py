@@ -182,6 +182,80 @@ def desktop_entry(python: Path) -> str:
     )
 
 
+# a window's System.AppUserModel.* properties (PKEY_AppUserModel_*: the
+# format id, then each property's id)
+APP_USER_MODEL = "{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}"
+RELAUNCH_COMMAND, RELAUNCH_ICON, RELAUNCH_NAME, ID = 2, 3, 4, 5
+
+
+def relaunch_details(system: str | None = None) -> dict[int, str]:
+    """How the taskbar starts MeegXer again from a pin: the shortcuts'
+    command and icon, MeegXer's name and AppUserModelID. A window with its own
+    AppUserModelID and none of these is pinned only while it is open (the
+    maintainer's check of 0.5.0b4: the pin went with the window)."""
+    from meegxer.core.settings import config_dir
+
+    system = system or platform.system()
+    icon = config_dir() / "meegxer.ico"
+    if not icon.exists():
+        draw_icon(icon)
+    return {
+        ID: APP_ID,
+        RELAUNCH_COMMAND: f'"{_python(system)}" -m {MODULE}',
+        RELAUNCH_NAME: NAME,
+        RELAUNCH_ICON: f"{icon},0",
+    }
+
+
+def set_window_relaunch(hwnd: int, details: dict[int, str]) -> bool:
+    """Write ``details`` (property id -> text) to the window's property store
+    (SHGetPropertyStoreForWindow, IPropertyStore); whether it was written.
+    Windows only."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    import uuid
+    from ctypes import wintypes
+
+    class Guid(ctypes.Structure):
+        _fields_ = [("data", ctypes.c_ubyte * 16)]
+
+    class PropertyKey(ctypes.Structure):
+        _fields_ = [("fmtid", Guid), ("pid", wintypes.DWORD)]
+
+    class PropVariant(ctypes.Structure):  # 24 bytes on x64, as PROPVARIANT
+        _fields_ = [("vt", wintypes.USHORT), ("reserved", wintypes.WORD * 3),
+                    ("text", ctypes.c_wchar_p), ("pad", ctypes.c_void_p)]  # fmt: skip
+
+    def guid(text: str) -> Guid:
+        return Guid.from_buffer_copy(uuid.UUID(text).bytes_le)
+
+    iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")  # IID_IPropertyStore
+    store = ctypes.c_void_p()
+    get_store = ctypes.windll.shell32.SHGetPropertyStoreForWindow
+    get_store.argtypes = [wintypes.HWND, ctypes.POINTER(Guid),
+                          ctypes.POINTER(ctypes.c_void_p)]  # fmt: skip
+    get_store.restype = ctypes.c_long
+    if get_store(hwnd, ctypes.byref(iid), ctypes.byref(store)) != 0 or not store:
+        return False
+    table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+    set_value = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PropertyKey),
+        ctypes.POINTER(PropVariant),
+    )(table[6])  # fmt: skip
+    commit = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(table[7])
+    release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])
+    try:
+        for pid, text in details.items():
+            key = PropertyKey(guid(APP_USER_MODEL), pid)
+            value = PropVariant(vt=31, text=text)  # VT_LPWSTR: the store copies it
+            if set_value(store, ctypes.byref(key), ctypes.byref(value)) != 0:
+                return False
+        return bool(commit(store) == 0)
+    finally:
+        release(store)
+
+
 def powershell(script: str) -> list[str]:
     """The command that runs a PowerShell script, passed encoded (UTF-16LE, base64)
     so that no quote or line break in it meets Windows' argument quoting."""

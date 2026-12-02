@@ -138,3 +138,98 @@ def test_windows_shortcuts_carry_meegxer_s_app_id(
         out = subprocess.run(shortcut.powershell(script), capture_output=True,
                              text=True, check=True, timeout=60)  # fmt: skip
         assert out.stdout.strip() == shortcut.APP_ID, out.stderr
+
+
+def test_the_window_says_how_a_pin_starts_meegxer(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The maintainer's check of 0.5.0b4: MeegXer's taskbar button showed its
+    icon, but a pin of it went when the window closed. A window with its own
+    AppUserModelID is pinned for good only when it says how to start the app
+    again: the shortcuts' command and icon, the name, the ID."""
+    from PySide6.QtWidgets import QWidget
+
+    from meegxer.core.settings import config_dir
+    from meegxer.gui import app
+
+    details = shortcut.relaunch_details("Windows")
+    ico = config_dir() / "meegxer.ico"
+    assert details == {
+        shortcut.ID: shortcut.APP_ID,
+        shortcut.RELAUNCH_COMMAND: f'"{sys.executable}" -m meegxer.gui.app',
+        shortcut.RELAUNCH_NAME: "MeegXer",
+        shortcut.RELAUNCH_ICON: f"{ico},0",
+    }  # the command as the shortcuts run it (pythonw.exe where there is one)
+    assert ico.read_bytes()[:4] == b"\x00\x00\x01\x00"  # drawn if it was not
+    written: list[tuple[int, dict[int, str]]] = []
+
+    def write(hwnd: int, d: dict[int, str]) -> bool:
+        written.append((hwnd, d))
+        return True
+
+    monkeypatch.setattr(app, "set_window_relaunch", write)
+    window = QWidget()
+    try:
+        assert app.taskbar_relaunch(window, "Windows")
+        assert written == [(int(window.winId()), details)]
+        assert not app.taskbar_relaunch(window, "Linux") and len(written) == 1
+    finally:
+        window.deleteLater()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows windows")
+def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> None:
+    """A real window's property store, read back (SHGetPropertyStoreForWindow):
+    what taskbar_relaunch wrote is there."""
+    if sys.platform != "win32":  # skipped there; this tells the type checker
+        return
+    import ctypes
+    import uuid
+    from ctypes import wintypes
+
+    from PySide6.QtWidgets import QWidget
+
+    from meegxer.gui.app import taskbar_relaunch
+
+    class Guid(ctypes.Structure):
+        _fields_ = [("data", ctypes.c_ubyte * 16)]
+
+    class PropertyKey(ctypes.Structure):
+        _fields_ = [("fmtid", Guid), ("pid", wintypes.DWORD)]
+
+    class PropVariant(ctypes.Structure):
+        _fields_ = [("vt", wintypes.USHORT), ("reserved", wintypes.WORD * 3),
+                    ("text", ctypes.c_void_p), ("pad", ctypes.c_void_p)]  # fmt: skip
+
+    def guid(text: str) -> Guid:
+        return Guid.from_buffer_copy(uuid.UUID(text).bytes_le)
+
+    window = QWidget()
+    window.show()
+    qapp.processEvents()
+    try:
+        assert taskbar_relaunch(window)
+        store = ctypes.c_void_p()
+        iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")
+        assert ctypes.windll.shell32.SHGetPropertyStoreForWindow(
+            wintypes.HWND(int(window.winId())), ctypes.byref(iid), ctypes.byref(store)
+        ) == 0  # fmt: skip
+        table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+        get_value = ctypes.WINFUNCTYPE(
+            ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PropertyKey),
+            ctypes.POINTER(PropVariant),
+        )(table[5])  # fmt: skip
+        release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])
+        read = {}
+        for pid in shortcut.relaunch_details():
+            value = PropVariant()
+            key = PropertyKey(guid(shortcut.APP_USER_MODEL), pid)
+            assert get_value(store, ctypes.byref(key), ctypes.byref(value)) == 0
+            assert value.vt == 31, pid  # VT_LPWSTR
+            read[pid] = ctypes.wstring_at(value.text)
+            ctypes.windll.ole32.PropVariantClear(ctypes.byref(value))
+        release(store)
+        assert read == shortcut.relaunch_details()
+    finally:
+        window.close()
+        window.deleteLater()
