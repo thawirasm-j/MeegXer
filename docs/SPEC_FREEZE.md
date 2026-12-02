@@ -73,7 +73,9 @@ are in. References are `file:line` at the audited commit.
   nodes): `manifest_to_dict` writes `null` bounds, empty `path`/`category`,
   `choices` and `unit` on every parameter (`control.py:83-120`). Its consumers
   (the GUI, `meegxer nodes`) cope, but a third-party client reading it against
-  the published schema cannot.
+  the published schema cannot. *Resolved:* the control API is internal (the
+  decisions above), so `list_nodes` keeps its normalised shape;
+  `control-api.md` now says it is a view, not manifest files.
 - **The GUI drops a pipeline's `name`, `description` and hand-written probes**
   on open (`pipeline_doc.py:889-919`) and writes only `spec_version` and
   `nodes` (`:887`): re-saving loses them.
