@@ -187,14 +187,15 @@ def test_the_window_says_how_a_pin_starts_meegxer(
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows windows")
 def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> None:
     """A real window's property store, read back (SHGetPropertyStoreForWindow):
-    what taskbar_relaunch wrote is there."""
+    what set_window_relaunch wrote is there. The window is a plain Win32 one:
+    the tests run Qt offscreen, where a widget's winId is no window handle
+    (SetValue: 0x80070578, ERROR_INVALID_WINDOW_HANDLE); in the app Qt's
+    windows platform gives a real one."""
     if sys.platform != "win32":  # skipped there; this tells the type checker
         return
     import ctypes
     import uuid
     from ctypes import wintypes
-
-    from PySide6.QtWidgets import QWidget
 
     class Guid(ctypes.Structure):
         _fields_ = [("data", ctypes.c_ubyte * 16)]
@@ -209,16 +210,23 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
     def guid(text: str) -> Guid:
         return Guid.from_buffer_copy(uuid.UUID(text).bytes_le)
 
-    window = QWidget()
-    window.show()
-    qapp.processEvents()
+    user32 = ctypes.windll.user32
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.CreateWindowExW.argtypes = [
+        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+    ]  # fmt: skip
+    hwnd = user32.CreateWindowExW(0, "STATIC", "MeegXer test", 0, 0, 0, 10, 10,
+                                  None, None, None, None)  # fmt: skip
+    assert hwnd, ctypes.get_last_error()
     try:
         # directly, so a failure names the call and its HRESULT
-        shortcut.set_window_relaunch(int(window.winId()), shortcut.relaunch_details())
+        shortcut.set_window_relaunch(hwnd, shortcut.relaunch_details())
         store = ctypes.c_void_p()
         iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")
         assert ctypes.windll.shell32.SHGetPropertyStoreForWindow(
-            wintypes.HWND(int(window.winId())), ctypes.byref(iid), ctypes.byref(store)
+            wintypes.HWND(hwnd), ctypes.byref(iid), ctypes.byref(store)
         ) == 0  # fmt: skip
         table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
         get_value = ctypes.WINFUNCTYPE(
@@ -237,5 +245,4 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
         release(store)
         assert read == shortcut.relaunch_details()
     finally:
-        window.close()
-        window.deleteLater()
+        user32.DestroyWindow(wintypes.HWND(hwnd))
