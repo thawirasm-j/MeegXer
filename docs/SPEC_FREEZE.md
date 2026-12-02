@@ -85,7 +85,7 @@ are in. References are `file:line` at the audited commit.
   (`adapter.py:126-135`: `ch_types`, `positions`, `ch_classes`, `ch_scores`
   dropped, `bads` reset): a plugin that removes one channel makes everything
   downstream EEG with no positions (BIDS `channels.tsv`, no `electrodes.tsv`).
-  How to carry them is open decision D9.
+  *Resolved* (D9): the host carries them over by label.
 
 ## T. Text to fix (the specs say something the code does not)
 
