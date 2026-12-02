@@ -207,6 +207,10 @@ class PipelineDoc:
     def __init__(self, manifests: list[Manifest]) -> None:
         self.manifests: dict[str, Manifest] = {m["name"]: m for m in manifests}
         self.strips: list[StripNode] = []
+        # the document's own name and description, kept from the file it came
+        # from and written back (the chain does not show them)
+        self.name = ""
+        self.description = ""
         self.input_mode: Mode = "live"
         # the rails the input starts (describe_source "carries": a .set's ICs)
         self.input_rails: tuple[str, ...] = ()
@@ -884,7 +888,12 @@ class PipelineDoc:
                         params = {"label": key, "keep_windows": FEATURE_KEEP_WINDOWS}
                     tap = {"id": tap_id(key), "node": node, "input": key}
                     nodes.append({**tap, "params": params})
-        return {"spec_version": SPEC_VERSION, "nodes": nodes}
+        document: dict[str, Any] = {"spec_version": SPEC_VERSION}
+        if self.name:
+            document["name"] = self.name
+        if self.description:
+            document["description"] = self.description
+        return {**document, "nodes": nodes}
 
     def load_pipeline(self, data: dict[str, Any]) -> None:
         """Replace the chain from a pipeline document; probes become taps."""
@@ -913,6 +922,8 @@ class PipelineDoc:
         if not strips or self.role(strips[0]) != "source":
             raise ValueError("a pipeline starts with its input (a source)")
         self.strips = strips
+        self.name = str(data.get("name") or "")
+        self.description = str(data.get("description") or "")
         if strips[0].node not in LIVE_ONLY_SOURCES:
             self.input_mode = (
                 "offline" if strips[0].node in DEFAULT_OFFLINE_SOURCES else "live"
