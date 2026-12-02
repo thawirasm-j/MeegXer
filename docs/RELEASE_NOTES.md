@@ -7,6 +7,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a BIDS features table from a rail input.** A *BIDS features
+  table* strip reading a rail output (`ep:epochs`) failed at the end of the
+  run (`KeyError: 'ep-epochs'`): it looked its file name up as a node. It now
+  writes `…_ep-epochs_features.tsv` and its sidecar names the rail's strip
+  (found by the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
+
 ## 0.5.0b4 (2026-12-02): Faster Sterile, reviewed exports
 
 Sterile mode live at half the delay: a run of strips goes to its container

@@ -535,7 +535,8 @@ class BidsFeatures(_BidsSink):
         if not self._blocks:
             return
         target = self._target()
-        upstream = str(self._graph[self._node_id].input).replace(":", "-")
+        source = str(self._graph[self._node_id].input)  # a node, or "id:port"
+        upstream = source.replace(":", "-")  # the file name's
         table = target.path(f"{upstream}_features.tsv")
         if self.keep_existing(table):
             self._blocks.clear()
@@ -552,7 +553,7 @@ class BidsFeatures(_BidsSink):
             rows.append([str(start), str(stop), repr(start / sfreq),
                          *(tsv_value(v) for v in block.data.ravel())])  # fmt: skip
         _write_tsv(table, ["window_start", "window_stop", "onset", *columns], rows)
-        node = self._graph[upstream]
+        node = self._graph[source.split(":")[0]]  # a rail's writer
         first = self._blocks[0]
         sidecar = {
             "Description": f"{node.manifest.name} {node.manifest.version} "
