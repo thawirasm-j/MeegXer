@@ -78,7 +78,9 @@ are in. References are `file:line` at the audited commit.
   `control-api.md` now says it is a view, not manifest files.
 - **The GUI drops a pipeline's `name`, `description` and hand-written probes**
   on open (`pipeline_doc.py:889-919`) and writes only `spec_version` and
-  `nodes` (`:887`): re-saving loses them.
+  `nodes` (`:887`): re-saving loses them. *Resolved* for `name` and
+  `description` (kept and written back); probes stay host-managed (the GUI
+  makes its own taps), which the pipeline spec is to say (T).
 - **A plugin's reply `info` loses channel types and positions**
   (`adapter.py:126-135`: `ch_types`, `positions`, `ch_classes`, `ch_scores`
   dropped, `bads` reset): a plugin that removes one channel makes everything

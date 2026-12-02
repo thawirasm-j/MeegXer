@@ -561,3 +561,17 @@ def test_the_input_summary() -> None:
     assert input_summary(info) == "32 ch · 250 Hz · 2:00"
     assert input_summary({**info, "duration_s": 3725}) == "32 ch · 250 Hz · 1:02:05"
     assert input_summary(None) == ""
+
+
+def test_a_pipeline_keeps_its_name_and_description(doc: PipelineDoc) -> None:
+    """Opening a pipeline and saving it again kept only its nodes: its
+    ``name`` and ``description`` were lost (docs/SPEC_FREEZE.md, bugs)."""
+    saved = doc.to_pipeline()
+    assert "name" not in saved and "description" not in saved  # none: none written
+    doc.load_pipeline({**saved, "name": "ERP study",
+                       "description": "Band-pass, epochs, ERPs"})  # fmt: skip
+    again = doc.to_pipeline()
+    assert again["name"] == "ERP study"
+    assert again["description"] == "Band-pass, epochs, ERPs"
+    doc.load_pipeline(saved)  # another file: its own (none), not the last one's
+    assert "name" not in doc.to_pipeline()

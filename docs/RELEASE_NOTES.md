@@ -7,6 +7,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a pipeline's name and description lost on saving.** Opening a
+  pipeline file in the window and saving it again kept only its strips: the
+  file's `name` and `description` were dropped. They are now kept (found by
+  the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
 - **Fixed: the Python plugin SDK and `MEEGXER_PROTOCOL_FD`.** The spec says
   the SDKs write their replies to that descriptor when it is set, so a
   library printing to stdout cannot corrupt the protocol; the Python SDK
