@@ -382,3 +382,34 @@ def test_offline_only_session_loads_and_live_start_says_why(
             d.start()
     finally:
         d.close()
+
+
+def test_every_path_parameter_is_relative_in_the_file(tmp_path: Path) -> None:
+    """Paths are chosen by the manifest's ``path`` flag (spec 0.2.20), not by
+    a few names: a Review strip's marks ``file`` was written absolute and
+    read back against the current folder (docs/SPEC_FREEZE.md, bugs). A node
+    not installed here keeps the old names (``path``, ``root``, ``ica``)."""
+    folder = tmp_path / "study"
+    session = {"meegxer_session": "1.0", "pipeline": {
+        "spec_version": SPEC_VERSION, "nodes": [
+            {"id": "input", "node": "meegxer.core.file",
+             "params": {"path": str(folder / "rec.edf")}},
+            {"id": "rev", "node": "meegxer.core.review",
+             "params": {"file": str(folder / "marks.json")}},
+            {"id": "lab", "node": "lab.unknown",
+             "params": {"path": str(folder / "lab.txt")}},
+        ]}}  # fmt: skip
+    path = write_session(folder / "s.meegxer.json", session)
+    saved = {n["id"]: n["params"] for n in
+             json.loads(path.read_text())["pipeline"]["nodes"]}  # fmt: skip
+    assert saved == {
+        "input": {"path": "rec.edf"},
+        "rev": {"file": "marks.json"},
+        "lab": {"path": "lab.txt"},
+    }  # before: rev's file absolute
+    moved = tmp_path / "elsewhere"
+    shutil.copytree(folder, moved)
+    back = {n["id"]: n["params"] for n in
+            read_session(moved / "s.meegxer.json")["pipeline"]["nodes"]}  # fmt: skip
+    assert back["rev"]["file"] == str(moved / "marks.json")
+    assert back["input"]["path"] == str(moved / "rec.edf")
