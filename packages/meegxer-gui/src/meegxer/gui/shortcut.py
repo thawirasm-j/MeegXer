@@ -199,20 +199,21 @@ def relaunch_details(system: str | None = None) -> dict[int, str]:
     icon = config_dir() / "meegxer.ico"
     if not icon.exists():
         draw_icon(icon)
-    return {
-        ID: APP_ID,
+    return {  # the ID last: the shell reads the others when the ID is set
         RELAUNCH_COMMAND: f'"{_python(system)}" -m {MODULE}',
         RELAUNCH_NAME: NAME,
         RELAUNCH_ICON: f"{icon},0",
+        ID: APP_ID,
     }
 
 
-def set_window_relaunch(hwnd: int, details: dict[int, str]) -> bool:
-    """Write ``details`` (property id -> text) to the window's property store
-    (SHGetPropertyStoreForWindow, IPropertyStore); whether it was written.
-    Windows only."""
+def set_window_relaunch(hwnd: int, details: dict[int, str]) -> None:
+    """Write ``details`` (property id -> text, in order) to the window's
+    property store (SHGetPropertyStoreForWindow, IPropertyStore::SetValue, as
+    Microsoft's sample: a window's store takes no Commit). Windows only;
+    raises OSError naming the call and its HRESULT if one fails."""
     if sys.platform != "win32":
-        return False
+        raise OSError("a window's property store is Windows only")
     import ctypes
     import uuid
     from ctypes import wintypes
@@ -236,22 +237,23 @@ def set_window_relaunch(hwnd: int, details: dict[int, str]) -> bool:
     get_store.argtypes = [wintypes.HWND, ctypes.POINTER(Guid),
                           ctypes.POINTER(ctypes.c_void_p)]  # fmt: skip
     get_store.restype = ctypes.c_long
-    if get_store(hwnd, ctypes.byref(iid), ctypes.byref(store)) != 0 or not store:
-        return False
+    hr = get_store(hwnd, ctypes.byref(iid), ctypes.byref(store))
+    if hr != 0 or not store:
+        raise OSError(f"SHGetPropertyStoreForWindow failed: 0x{hr & 0xFFFFFFFF:08X}")
     table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
     set_value = ctypes.WINFUNCTYPE(
         ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PropertyKey),
         ctypes.POINTER(PropVariant),
     )(table[6])  # fmt: skip
-    commit = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(table[7])
     release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])
     try:
         for pid, text in details.items():
             key = PropertyKey(guid(APP_USER_MODEL), pid)
             value = PropVariant(vt=31, text=text)  # VT_LPWSTR: the store copies it
-            if set_value(store, ctypes.byref(key), ctypes.byref(value)) != 0:
-                return False
-        return bool(commit(store) == 0)
+            hr = set_value(store, ctypes.byref(key), ctypes.byref(value))
+            if hr != 0:
+                raise OSError(f"SetValue of property {pid} failed: "
+                              f"0x{hr & 0xFFFFFFFF:08X}")  # fmt: skip
     finally:
         release(store)
 

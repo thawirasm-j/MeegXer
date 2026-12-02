@@ -154,18 +154,19 @@ def test_the_window_says_how_a_pin_starts_meegxer(
 
     details = shortcut.relaunch_details("Windows")
     ico = config_dir() / "meegxer.ico"
+    python = shortcut._python("Windows")  # pythonw.exe where there is one
     assert details == {
-        shortcut.ID: shortcut.APP_ID,
-        shortcut.RELAUNCH_COMMAND: f'"{sys.executable}" -m meegxer.gui.app',
+        shortcut.RELAUNCH_COMMAND: f'"{python}" -m meegxer.gui.app',
         shortcut.RELAUNCH_NAME: "MeegXer",
         shortcut.RELAUNCH_ICON: f"{ico},0",
-    }  # the command as the shortcuts run it (pythonw.exe where there is one)
+        shortcut.ID: shortcut.APP_ID,
+    }  # the command as the shortcuts run it
+    assert list(details)[-1] == shortcut.ID  # set last
     assert ico.read_bytes()[:4] == b"\x00\x00\x01\x00"  # drawn if it was not
     written: list[tuple[int, dict[int, str]]] = []
 
-    def write(hwnd: int, d: dict[int, str]) -> bool:
+    def write(hwnd: int, d: dict[int, str]) -> None:
         written.append((hwnd, d))
-        return True
 
     monkeypatch.setattr(app, "set_window_relaunch", write)
     window = QWidget()
@@ -173,6 +174,12 @@ def test_the_window_says_how_a_pin_starts_meegxer(
         assert app.taskbar_relaunch(window, "Windows")
         assert written == [(int(window.winId()), details)]
         assert not app.taskbar_relaunch(window, "Linux") and len(written) == 1
+
+        def refuse(hwnd: int, d: dict[int, str]) -> None:
+            raise OSError("SetValue of property 2 failed: 0x80070005")
+
+        monkeypatch.setattr(app, "set_window_relaunch", refuse)
+        assert not app.taskbar_relaunch(window, "Windows")  # the window goes on
     finally:
         window.deleteLater()
 
@@ -188,8 +195,6 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
     from ctypes import wintypes
 
     from PySide6.QtWidgets import QWidget
-
-    from meegxer.gui.app import taskbar_relaunch
 
     class Guid(ctypes.Structure):
         _fields_ = [("data", ctypes.c_ubyte * 16)]
@@ -208,7 +213,8 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
     window.show()
     qapp.processEvents()
     try:
-        assert taskbar_relaunch(window)
+        # directly, so a failure names the call and its HRESULT
+        shortcut.set_window_relaunch(int(window.winId()), shortcut.relaunch_details())
         store = ctypes.c_void_p()
         iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")
         assert ctypes.windll.shell32.SHGetPropertyStoreForWindow(

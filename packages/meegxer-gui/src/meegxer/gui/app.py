@@ -60,7 +60,13 @@ def taskbar_relaunch(window: QWidget, system: str | None = None) -> bool:
     were set."""
     if (system or platform.system()) != "Windows":
         return False
-    return set_window_relaunch(int(window.winId()), relaunch_details("Windows"))
+    try:
+        set_window_relaunch(int(window.winId()), relaunch_details("Windows"))
+    except OSError as exc:  # the pin is a convenience: never stop the window
+        print(f"meegxer-gui: the taskbar pin details were not set: {exc}",
+              file=sys.stderr)  # fmt: skip
+        return False
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
