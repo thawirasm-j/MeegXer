@@ -138,3 +138,77 @@ def test_windows_shortcuts_carry_meegxer_s_app_id(
         out = subprocess.run(shortcut.powershell(script), capture_output=True,
                              text=True, check=True, timeout=60)  # fmt: skip
         assert out.stdout.strip() == shortcut.APP_ID, out.stderr
+
+
+def test_the_window_says_how_a_pin_starts_meegxer(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The maintainer's check of 0.5.0b4: MeegXer's taskbar button showed its
+    icon, but a pin of it went when the window closed. A window with its own
+    AppUserModelID is pinned for good only when it says how to start the app
+    again: the shortcuts' command and icon, the name, the ID."""
+    from PySide6.QtWidgets import QWidget
+
+    from meegxer.core.settings import config_dir
+    from meegxer.gui import app
+
+    details = shortcut.relaunch_details("Windows")
+    ico = config_dir() / "meegxer.ico"
+    python = shortcut._python("Windows")  # pythonw.exe where there is one
+    assert details == {
+        shortcut.RELAUNCH_COMMAND: f'"{python}" -m meegxer.gui.app',
+        shortcut.RELAUNCH_NAME: "MeegXer",
+        shortcut.RELAUNCH_ICON: f"{ico},0",
+        shortcut.ID: shortcut.APP_ID,
+    }  # the command as the shortcuts run it
+    assert list(details)[-1] == shortcut.ID  # set last
+    assert ico.read_bytes()[:4] == b"\x00\x00\x01\x00"  # drawn if it was not
+    written: list[tuple[int, dict[int, str]]] = []
+
+    def write(hwnd: int, d: dict[int, str]) -> None:
+        written.append((hwnd, d))
+
+    monkeypatch.setattr(app, "set_window_relaunch", write)
+    window = QWidget()
+    try:
+        assert app.taskbar_relaunch(window, "Windows")
+        assert written == [(int(window.winId()), details)]
+        assert not app.taskbar_relaunch(window, "Linux") and len(written) == 1
+
+        def refuse(hwnd: int, d: dict[int, str]) -> None:
+            raise OSError("SetValue of property 2 failed: 0x80070005")
+
+        monkeypatch.setattr(app, "set_window_relaunch", refuse)
+        assert not app.taskbar_relaunch(window, "Windows")  # the window goes on
+    finally:
+        window.deleteLater()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows windows")
+def test_a_windows_window_takes_its_relaunch_details(qapp: QApplication) -> None:
+    """On a real window, each relaunch detail is set (SetValue S_OK): the
+    call the app makes. The window is a plain Win32 one: the tests run Qt
+    offscreen, where a widget's winId is no window handle (SetValue:
+    0x80070578, ERROR_INVALID_WINDOW_HANDLE). A window's store does not give
+    the values back (GetValue: S_FALSE), so whether a pin then stays is
+    seen on the taskbar (TESTING §AH7)."""
+    if sys.platform != "win32":  # skipped there; this tells the type checker
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.CreateWindowExW.argtypes = [
+        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+    ]  # fmt: skip
+    hwnd = user32.CreateWindowExW(0, "STATIC", "MeegXer test", 0, 0, 0, 10, 10,
+                                  None, None, None, None)  # fmt: skip
+    assert hwnd, ctypes.get_last_error()
+    try:
+        # raises OSError naming the call and its HRESULT if one is refused
+        shortcut.set_window_relaunch(hwnd, shortcut.relaunch_details())
+    finally:
+        user32.DestroyWindow(wintypes.HWND(hwnd))

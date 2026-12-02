@@ -1365,3 +1365,14 @@ shortcut. The taskbar button itself, running and pinned, was not seen (the
 PC was in use, then locked): **for the maintainer**: start MeegXer from the
 Start menu, look at its taskbar button, pin it, close MeegXer and start it
 from the pin (one button, with MeegXer's icon).
+
+The maintainer's check (2026-12-02): started from the Start menu, the taskbar
+button shows MeegXer's icon (error 8 fixed); pinned, the pin went when
+MeegXer closed. A window with its own AppUserModelID keeps a pin only if it
+says how to start the app again: the window now carries the shortcuts'
+command and icon, its name and ID (PR after this check; a Windows test sets
+them on a real window, which takes each one; a window's store does not give
+them back, so the pin itself is seen only on the taskbar). To check again,
+when convenient (the maintainer: a minor point, the shortcuts are enough):
+pin MeegXer while it runs, close it, start it from the pin (the pin stays;
+one button, MeegXer's icon).
