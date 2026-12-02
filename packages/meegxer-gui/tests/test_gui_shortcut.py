@@ -185,30 +185,17 @@ def test_the_window_says_how_a_pin_starts_meegxer(
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows windows")
-def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> None:
-    """A real window's property store, read back (SHGetPropertyStoreForWindow):
-    what set_window_relaunch wrote is there. The window is a plain Win32 one:
-    the tests run Qt offscreen, where a widget's winId is no window handle
-    (SetValue: 0x80070578, ERROR_INVALID_WINDOW_HANDLE); in the app Qt's
-    windows platform gives a real one."""
+def test_a_windows_window_takes_its_relaunch_details(qapp: QApplication) -> None:
+    """On a real window, each relaunch detail is set (SetValue S_OK): the
+    call the app makes. The window is a plain Win32 one: the tests run Qt
+    offscreen, where a widget's winId is no window handle (SetValue:
+    0x80070578, ERROR_INVALID_WINDOW_HANDLE). A window's store does not give
+    the values back (GetValue: S_FALSE), so whether a pin then stays is
+    seen on the taskbar (TESTING §AH7)."""
     if sys.platform != "win32":  # skipped there; this tells the type checker
         return
     import ctypes
-    import uuid
     from ctypes import wintypes
-
-    class Guid(ctypes.Structure):
-        _fields_ = [("data", ctypes.c_ubyte * 16)]
-
-    class PropertyKey(ctypes.Structure):
-        _fields_ = [("fmtid", Guid), ("pid", wintypes.DWORD)]
-
-    class PropVariant(ctypes.Structure):
-        _fields_ = [("vt", wintypes.USHORT), ("reserved", wintypes.WORD * 3),
-                    ("text", ctypes.c_void_p), ("pad", ctypes.c_void_p)]  # fmt: skip
-
-    def guid(text: str) -> Guid:
-        return Guid.from_buffer_copy(uuid.UUID(text).bytes_le)
 
     user32 = ctypes.windll.user32
     user32.CreateWindowExW.restype = wintypes.HWND
@@ -221,30 +208,7 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
                                   None, None, None, None)  # fmt: skip
     assert hwnd, ctypes.get_last_error()
     try:
-        # directly, so a failure names the call and its HRESULT
+        # raises OSError naming the call and its HRESULT if one is refused
         shortcut.set_window_relaunch(hwnd, shortcut.relaunch_details())
-        store = ctypes.c_void_p()
-        iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")
-        get_store = ctypes.WINFUNCTYPE(
-            ctypes.c_long, wintypes.HWND, ctypes.POINTER(Guid),
-            ctypes.POINTER(ctypes.c_void_p),
-        )(("SHGetPropertyStoreForWindow", ctypes.windll.shell32))  # fmt: skip
-        assert get_store(hwnd, ctypes.byref(iid), ctypes.byref(store)) == 0
-        table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
-        get_value = ctypes.WINFUNCTYPE(
-            ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PropertyKey),
-            ctypes.POINTER(PropVariant),
-        )(table[5])  # fmt: skip
-        release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])
-        read = {}
-        for pid in shortcut.relaunch_details():
-            value = PropVariant()
-            key = PropertyKey(guid(shortcut.APP_USER_MODEL), pid)
-            assert get_value(store, ctypes.byref(key), ctypes.byref(value)) == 0
-            assert value.vt == 31, pid  # VT_LPWSTR
-            read[pid] = ctypes.wstring_at(value.text)
-            ctypes.windll.ole32.PropVariantClear(ctypes.byref(value))
-        release(store)
-        assert read == shortcut.relaunch_details()
     finally:
         user32.DestroyWindow(wintypes.HWND(hwnd))
