@@ -1,0 +1,136 @@
+"""The spec version gate (spec 0.2.24, ``docs/SPEC_FREEZE.md`` B1): one rule for
+manifests, pipelines and sessions."""
+
+import re
+import warnings
+from typing import Any
+
+import pytest
+
+from meegxer.core.graph import Graph, GraphError
+from meegxer.core.manifest import (
+    SPEC_VERSION,
+    Manifest,
+    ManifestError,
+    SpecVersionError,
+    SpecVersionWarning,
+    check_spec_version,
+    gate_spec_version,
+)
+from meegxer.core.registry import Registry
+from meegxer.core.session import SessionError, load_session
+
+
+def manifest(version: str, **extra: Any) -> dict[str, Any]:
+    return {"spec_version": version, "name": "lab.gain", "version": "1.0.0",
+            "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
+            "outputs": [{"name": "out", "type": "signal"}], **extra}  # fmt: skip
+
+
+def pipeline(version: str, **extra: Any) -> dict[str, Any]:
+    nodes = [{"id": "input", "node": "meegxer.core.file",
+              "params": {"path": "rec.fif"}}]  # fmt: skip
+    return {"spec_version": version, "nodes": nodes, **extra}
+
+
+@pytest.fixture(scope="module")
+def registry() -> Registry:
+    return Registry.from_entry_points()
+
+
+@pytest.mark.parametrize("found", ["0.2.0", "0.2.23", SPEC_VERSION, "0.2.99"])
+def test_the_same_series_is_read_without_a_warning(found: str) -> None:
+    assert check_spec_version(found, "the pipeline") is None
+
+
+@pytest.mark.parametrize("found", ["0.2.0", "0.2.24"])
+def test_under_1_x_a_0_2_file_loads_with_a_deprecation_warning(found: str) -> None:
+    warning = check_spec_version(found, "the pipeline", reader="1.0.0")
+    assert warning is not None
+    assert f"spec {found}" in warning and "until 2.0" in warning
+    with pytest.warns(SpecVersionWarning, match="deprecated since 1.x"):
+        gate_spec_version(found, "the pipeline", reader="1.3.0")
+    assert check_spec_version("1.7.2", "the pipeline", reader="1.0.0") is None
+
+
+@pytest.mark.parametrize(
+    ("found", "reader"), [("1.0.0", "0.2.24"), ("0.3.0", "0.2.24"), ("2.0.0", "1.4.0")]
+)
+def test_a_newer_series_is_refused_naming_the_version(found: str, reader: str) -> None:
+    match = rf"spec {re.escape(found)}, newer .*update MeegXer"
+    with pytest.raises(SpecVersionError, match=match):
+        check_spec_version(found, "the pipeline", reader=reader)
+
+
+@pytest.mark.parametrize(("found", "reader"), [("0.1.4", "0.2.24"), ("0.1.0", "1.0.0")])
+def test_an_older_series_no_longer_read_is_refused(found: str, reader: str) -> None:
+    with pytest.raises(SpecVersionError, match="no longer reads"):
+        check_spec_version(found, "the pipeline", reader=reader)
+
+
+def test_a_value_that_is_not_a_version_is_left_to_the_schema() -> None:
+    assert check_spec_version("0.2", "the pipeline") is None
+    assert check_spec_version(None, "the pipeline") is None
+    with pytest.raises(ManifestError, match="spec_version"):
+        Manifest.from_dict(manifest("0.2"))
+
+
+def test_manifests_pipelines_and_sessions_refuse_a_newer_series(
+    registry: Registry,
+) -> None:
+    with pytest.raises(
+        ManifestError, match=r"manifest lab\.gain was written for spec 1"
+    ):
+        Manifest.from_dict(manifest("1.0.0"))
+    with pytest.raises(GraphError, match=r"the pipeline was written for spec 1\.0\.0"):
+        Graph.from_dict(pipeline("1.0.0"), registry)
+    with pytest.raises(GraphError, match="newer"):  # not "does not match pattern"
+        Graph.from_dict(pipeline("2.0.0"), registry)
+    session = {"meegxer_session": "1.0", "spec_version": "1.2.0",
+               "pipeline": pipeline("1.2.0")}  # fmt: skip
+    with pytest.raises(SessionError, match=r"the session was written for spec 1\.2\.0"):
+        load_session(session, registry)
+
+
+def test_a_schema_error_in_a_newer_file_names_its_version(registry: Registry) -> None:
+    """A field this MeegXer does not know yet, in a file for a later version of
+    the same series: the error says the file is newer."""
+    with pytest.raises(ManifestError, match=r"written for spec 0\.2\.99, newer"):
+        Manifest.from_dict(manifest("0.2.99", later_field=True))
+    with pytest.raises(GraphError, match=r"written for spec 0\.2\.99, newer"):
+        Graph.from_dict(pipeline("0.2.99", later_field=True), registry)
+    with pytest.raises(ManifestError) as error:  # an older file: no such note
+        Manifest.from_dict(manifest("0.2.0", later_field=True))
+    assert "newer" not in str(error.value)
+
+
+def test_the_current_and_older_versions_in_the_series_load_quietly(
+    registry: Registry,
+) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Manifest.from_dict(manifest("0.2.0"))
+        Graph.from_dict(pipeline("0.2.5"), registry)
+        Graph.from_dict(pipeline(SPEC_VERSION), registry)
+
+
+def test_the_schemas_accept_0_2_and_1_x_only() -> None:
+    from meegxer.core.graph import pipeline_schema
+    from meegxer.core.manifest import manifest_schema
+    from meegxer.core.session import session_schema
+
+    for schema in (manifest_schema(), pipeline_schema(), session_schema()):
+        pattern = schema["properties"]["spec_version"]["pattern"]
+        for ok in ("0.2.0", "0.2.24", "1.0.0", "1.12.3"):
+            assert re.search(pattern, ok), (pattern, ok)
+        for bad in ("0.1.0", "0.3.0", "2.0.0", "1.0", "01.0.0"):
+            assert not re.search(pattern, bad), (pattern, bad)
+
+
+def test_a_session_s_version_governs_its_pipeline_s(registry: Registry) -> None:
+    session = {"meegxer_session": "1.0", "spec_version": SPEC_VERSION,
+               "pipeline": pipeline("0.2.5")}  # fmt: skip
+    with pytest.raises(SessionError, match="must be the same"):
+        load_session(session, registry)
+    del session["spec_version"]  # a session without one: the pipeline's governs
+    load_session(session, registry)

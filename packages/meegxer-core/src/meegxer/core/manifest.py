@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import math
+import re
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -18,7 +20,11 @@ import jsonschema
 
 from meegxer.core.ports import EVENTS_RAIL, Port, PortType
 
-SPEC_VERSION = "0.2.23"
+SPEC_VERSION = "0.2.24"
+
+#: Older spec series a newer MeegXer still reads, with a warning, until 2.0
+#: (the deprecation policy, ``spec/README.md``): 0.2.x under 1.x.
+READ_OLDER_SERIES = frozenset({(0, 2)})
 
 type ParamValue = float | int | bool | str
 type ParamType = Literal["float", "int", "bool", "enum", "string"]
@@ -31,8 +37,87 @@ class ManifestError(ValueError):
     """A manifest is invalid (schema or semantic check)."""
 
 
+class SpecVersionError(ValueError):
+    """A file was written for a spec version this MeegXer does not read."""
+
+
 class ParamError(ValueError):
     """Parameter values do not satisfy the manifest."""
+
+
+class SpecVersionWarning(FutureWarning):
+    """A file written for an older spec series: read, but deprecated."""
+
+
+def _parsed(version: str) -> tuple[int, int, int] | None:
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        return None
+    major, minor, patch = (int(x) for x in version.split("."))
+    return major, minor, patch
+
+
+def _series(version: tuple[int, int, int]) -> tuple[int, ...]:
+    """The versions that read each other: ``1.x`` from 1.0 on; before 1.0,
+    each minor (``0.2.x``), as semver's 0.x allows a minor to break."""
+    return version[:1] if version[0] else version[:2]
+
+
+def _series_name(version: tuple[int, int, int]) -> str:
+    return ".".join(map(str, _series(version))) + ".x"
+
+
+def check_spec_version(
+    found: object, what: str, reader: str = SPEC_VERSION
+) -> str | None:
+    """Check the ``spec_version`` a file (``what``: "the pipeline", "manifest
+    lab.asr") was written for against the one this MeegXer reads.
+
+    Same series: fine. An older series still read (:data:`READ_OLDER_SERIES`):
+    returns the deprecation warning, for the caller to give. A newer series, or
+    an older one no longer read: raises :class:`SpecVersionError`. A value that
+    is not a version is left to the schema."""
+    if not isinstance(found, str) or (theirs := _parsed(found)) is None:
+        return None
+    mine = _parsed(reader)
+    assert mine is not None
+    if _series(theirs) == _series(mine):
+        return None
+    if _series(theirs) > _series(mine):
+        raise SpecVersionError(
+            f"{what} was written for spec {found}, newer than this MeegXer reads "
+            f"({_series_name(mine)}): update MeegXer to read it"
+        )
+    if _series(theirs) in READ_OLDER_SERIES:
+        return (
+            f"{what} was written for spec {found}, deprecated since "
+            f"{_series_name(mine)}: it still loads until 2.0; save it again "
+            f"to write it for {reader}"
+        )
+    raise SpecVersionError(
+        f"{what} was written for spec {found}, which this MeegXer no longer "
+        f"reads ({_series_name(mine)})"
+    )
+
+
+def gate_spec_version(found: object, what: str, reader: str = SPEC_VERSION) -> None:
+    """:func:`check_spec_version`, giving its warning as a
+    :class:`SpecVersionWarning`."""
+    warning = check_spec_version(found, what, reader)
+    if warning:
+        warnings.warn(warning, SpecVersionWarning, stacklevel=3)
+
+
+def newer_spec_hint(found: object, reader: str = SPEC_VERSION) -> str:
+    """For a schema error: a note that the file was written for a newer spec
+    in this series (a field this MeegXer does not know yet), else ""."""
+    if not isinstance(found, str) or (theirs := _parsed(found)) is None:
+        return ""
+    mine = _parsed(reader)
+    assert mine is not None
+    if theirs <= mine:
+        return ""
+    return (f" (written for spec {found}, newer than this MeegXer's {reader}: "
+            "update MeegXer to read it)")  # fmt: skip
 
 
 @cache
@@ -146,11 +231,18 @@ class Manifest:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Manifest:
         """Validate ``data`` against the schema and semantic rules."""
+        found = data.get("spec_version")
+        what = f"manifest {data.get('name', '')}".rstrip()
+        try:
+            gate_spec_version(found, what)
+        except SpecVersionError as exc:
+            raise ManifestError(str(exc)) from exc
         try:
             jsonschema.validate(dict(data), manifest_schema())
         except jsonschema.ValidationError as exc:
             location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
-            raise ManifestError(f"{location}: {exc.message}") from exc
+            hint = newer_spec_hint(found)
+            raise ManifestError(f"{location}: {exc.message}{hint}") from exc
 
         params = tuple(
             ParamSpec(

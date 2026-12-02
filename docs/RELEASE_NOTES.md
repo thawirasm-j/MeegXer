@@ -7,6 +7,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Files for a newer spec are refused clearly** (spec 0.2.24). A pipeline,
+  session or plugin manifest written for a spec this MeegXer does not read yet
+  (1.0, say) is refused with a message naming that version and saying to update
+  MeegXer, instead of a schema error about a pattern; a field this version
+  does not know, in a file for a later 0.2.x, says the same. Once MeegXer is
+  1.x, 0.2.x files still load, with a deprecation warning, until 2.0. A session
+  whose pipeline names another spec version than the session is refused.
 - **Fixed: a plugin that changes the channels lost their types and
   positions.** A plugin or custom script returning new channel info (one
   channel dropped, say) left every channel without its type, electrode

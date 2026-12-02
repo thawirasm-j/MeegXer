@@ -88,7 +88,7 @@ def test_explicit_fan_out_and_round_trip() -> None:
                   {"node": "test.pass", "input": "p"}), "no output"),
         (pipeline(dict(SRC, input="x")), "<root>|input|source"),
         ({"spec_version": "0.2.0", "nodes": []}, "nodes"),
-        ({"spec_version": "9.0.0", "nodes": [SRC]}, "spec_version"),
+        ({"spec_version": "9.0.0", "nodes": [SRC]}, "spec 9.0.0, newer"),
     ],
 )  # fmt: skip
 def test_invalid_pipelines_rejected(data: dict[str, Any], match: str) -> None:
