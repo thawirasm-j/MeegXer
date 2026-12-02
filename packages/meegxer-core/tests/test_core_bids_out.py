@@ -208,3 +208,22 @@ def test_inputs_without_entities_or_root_are_explained(tmp_path: Path) -> None:
     run(data)
     assert (tmp_path / "out" / "sub-07" / "eeg"
             / "sub-07_task-rest_desc-clean_eeg.set").is_file()  # fmt: skip
+
+
+def test_a_features_table_from_a_rail_input(tmp_path: Path) -> None:
+    """A features table whose input is a rail output ("ep:epochs") is named
+    after it (``ep-epochs``) and its sidecar describes the rail's node: the
+    file name was looked up as a node id (KeyError: 'ep-epochs';
+    docs/SPEC_FREEZE.md, bugs)."""
+    raw_root = make_dataset(tmp_path / "ds")
+    run({"spec_version": SPEC_VERSION, "nodes": [
+        {"id": "input", "node": "meegxer.core.bids",
+         "params": {"root": str(raw_root), "subject": "01", "task": "rest"}},
+        {"id": "ep", "node": "meegxer.nodes.epochs", "params": {"events": "go"}},
+        {"id": "feat", "node": "meegxer.core.bids_features", "input": "ep:epochs"},
+    ]})  # fmt: skip
+    folder = raw_root / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    stem = "sub-01_task-rest_desc-clean_ep-epochs_features"
+    assert len(tsv(folder / f"{stem}.tsv")) == 1  # the one "go" epoch
+    sidecar = json.loads((folder / f"{stem}.json").read_text())
+    assert sidecar["Description"].startswith("meegxer.nodes.epochs ")
