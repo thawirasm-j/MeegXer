@@ -58,7 +58,7 @@ Windows): with it, M11's exit criterion is met. 0.5.0b3 ("Scripts",
 released 2026-11-28) adds custom scripting and the Octave/EEGLAB tier
 (M11.5, §Y to §AF), the red team's fixes (`docs/SECURITY.md`) and the
 export of a pipeline as a script (M11.7, §AG). 0.5.0b4 ("Faster Sterile,
-reviewed exports", 2026-12-02; its notes in `docs/RELEASE_NOTES.md`) closes
+reviewed exports", released 2026-12-02; its notes in `docs/RELEASE_NOTES.md`) closes
 M11: the Windows GUI report's fixes (number fields in the system's digits,
 PR #204; a refused script in plain words, PR #205; Run offline during a
 preview, PR #207; a closed window's start-up check, PR #208), the Sterile
@@ -95,7 +95,7 @@ Commit IDs and roadmap IDs drifted during M10: the commits named "M10.2",
 (now M10.11), and "M10.3" is the Epochs strip (M10.2 here). This table is the
 reference.
 
-**Next:** M11 is done: its exit criterion is met (SSVEP → keypress, 0.5.0b1; Sterile output identical to local, 0.5.0b2) and its items are in 0.5.0b3 (manual checks Y–AG passed on Windows, in a real window too). 0.5.0b4 closes its leftovers: the Sterile live delay halved (M11.1) and the review strips in the standalone export (M11.7; still left to the plain export: script folders, Octave scripts and plugin images, by decision, strips reading the ICs rail, and a strip carrying samples over after a cut). Then M12: the spec freeze first (the validation report and the docs build on frozen specs), then the validation report and the ERP CORE replication.
+**Next:** M11 is done: its exit criterion is met (SSVEP → keypress, 0.5.0b1; Sterile output identical to local, 0.5.0b2) and its items are in 0.5.0b3 (manual checks Y–AG passed on Windows, in a real window too). 0.5.0b4 (released 2026-12-02) closes its leftovers: the Sterile live delay halved (M11.1) and the review strips in the standalone export (M11.7; still left to the plain export: script folders, Octave scripts and plugin images, by decision, strips reading the ICs rail, and a strip carrying samples over after a cut). Then M12: the spec freeze first (the validation report and the docs build on frozen specs), then the validation report and the ERP CORE replication.
 
 ### M9: Fix and harden (0.3.0bN)
 
