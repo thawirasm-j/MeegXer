@@ -7,11 +7,6 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-- `spec/VERSION` now says 0.2.23, the spec's version: it had stayed at
-  0.2.11 through the spec's changes from 0.2.12 on. The spec itself is
-  unchanged; a test keeps the file equal to the version pipelines are
-  written with.
-
 ## 0.5.0b4 (2026-12-02): Faster Sterile, reviewed exports
 
 Sterile mode live at half the delay: a run of strips goes to its container
@@ -166,6 +161,9 @@ of MeegXer now stays after it closes (*Known issues*).
   fixed 170 px; at a larger *Text size* its longest name overflowed by a
   pixel. It now fits its names at any text size, also when the size changes
   while the dialog is open.
+- **`spec/VERSION` behind the spec.** It said 0.2.11 while the spec went on
+  to 0.2.23 (the version pipelines are written with); it now says 0.2.23,
+  and a test keeps the two equal. The spec itself is unchanged.
 
 ### Known issues
 
