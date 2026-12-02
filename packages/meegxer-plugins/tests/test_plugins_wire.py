@@ -1,5 +1,6 @@
 import importlib.util
 import io
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -76,3 +77,41 @@ def test_malformed_frames_are_rejected() -> None:
         encode({"type": "x"}, {"c": np.array([1 + 2j])})
     with pytest.raises(WireError, match="missing array"):
         tree_from_wire({"mxarray": "nope"}, {})
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX shell (images run Linux)")
+def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> None:
+    """With ``MEEGXER_PROTOCOL_FD`` set, the SDK writes its replies there, so
+    bytes a library prints to stdout go to the log instead of the protocol
+    (spec: plugin-protocol.md). It wrote to stdout regardless
+    (docs/SPEC_FREEZE.md, bugs): behind an image's ``exec 3>&1 1>&2`` the
+    host got no reply."""
+    import os
+    import subprocess
+
+    plugin = tmp_path / "noisy.py"
+    plugin.write_text(
+        "import os\n"
+        "from meegxer_plugin import Plugin, run\n"
+        "class Noisy(Plugin):\n"
+        "    manifest = {'spec_version': '0.2.23', 'name': 'lab.noisy',\n"
+        "                'version': '0.1.0', 'type': 'stream', 'role': 'processor',\n"
+        "                'inputs': [{'name': 'in', 'type': 'signal'}],\n"
+        "                'outputs': [{'name': 'out', 'type': 'signal'}],\n"
+        "                'params': []}\n"
+        "os.write(1, b'library noise\\n')  # as a C library printing to stdout\n"
+        "run(Noisy())\n",
+        encoding="utf-8",
+    )
+    command = f"exec 3>&1 1>&2; exec {sys.executable} {plugin}"
+    env = {**os.environ, "PYTHONPATH": str(SDK.parent), "MEEGXER_PROTOCOL_FD": "3"}
+    done = subprocess.run(
+        ["sh", "-c", command],
+        input=encode({"type": "hello", "id": 1, "spec_version": "0.2.23"}, {})
+        + encode({"type": "shutdown", "id": 2}, {}),
+        capture_output=True, env=env, timeout=60, check=True,
+    )  # fmt: skip
+    stream = io.BytesIO(done.stdout)  # the replies, and nothing else
+    assert read_message(stream).header["manifest"]["name"] == "lab.noisy"
+    assert read_message(stream).header == {"type": "ok", "id": 2}
+    assert b"library noise" in done.stderr
