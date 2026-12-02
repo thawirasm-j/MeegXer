@@ -23,7 +23,7 @@ from meegxer.core.eeglab_ica import (
     read_decomposition,
 )
 from meegxer.core.import_review import crop_events, find_import_review, review_files
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import RailOutput, Source
 from meegxer.core.references import credits
@@ -64,7 +64,7 @@ def _source_manifest(
 ) -> Manifest:
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": name,
             "version": version,
             "type": "stream",

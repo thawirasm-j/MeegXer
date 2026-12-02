@@ -49,12 +49,12 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+from meegxer.core.manifest import SPEC_VERSION
 from meegxer.plugins.octave_image import EEGLAB_VERSION, check_image, default_image
 from meegxer.plugins.octave_plugins import declared
 from meegxer.plugins.script import ScriptError
 from meegxer.plugins.worker import ContainerLauncher
 
-SPEC_VERSION = "0.2.5"
 _FUNCTION = re.compile(
     r"^\s*function\s+(?:(\[[^\]]*\]|\w+)\s*=\s*)?(\w+)\s*(?:\(([^)]*)\))?"
 )

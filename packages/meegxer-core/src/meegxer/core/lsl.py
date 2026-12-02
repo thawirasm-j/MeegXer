@@ -23,7 +23,7 @@ import numpy.typing as npt
 import pylsl
 
 from meegxer.core.block import Block, Event, FeatureBlock, SignalInfo
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import AnyBlock, Sink, Source
 from meegxer.core.ports import PortTypeError
 from meegxer.core.references import credits
@@ -39,7 +39,7 @@ def _manifest(
     ports = [{"name": "out" if role == "source" else "in", "type": "signal"}]
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": name,
             "version": "0.1.0",
             "type": "stream",
@@ -367,7 +367,7 @@ class LslFeatureSink(Sink):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.core.lsl_features_out",
             "version": "0.1.0",
             "type": "stream",

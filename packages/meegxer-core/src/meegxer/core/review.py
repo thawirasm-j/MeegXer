@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block, Event, FeatureBlock
 from meegxer.core.epoch_review import EpochVerdict
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.montage import MONTAGES
 from meegxer.core.node import Params, Processor, Source, TransformResult
 from meegxer.core.references import credits
@@ -275,7 +275,7 @@ class ReviewStrip(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.20",
+            "spec_version": SPEC_VERSION,
             "name": REVIEW_NODE,
             "version": "0.1.0",
             "type": "stream",

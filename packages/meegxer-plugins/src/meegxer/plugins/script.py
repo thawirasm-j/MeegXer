@@ -92,6 +92,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from meegxer.core.manifest import SPEC_VERSION
 from meegxer.plugins._sdk import Plugin, run
 
 _ENTRY = ("process", "transform", "features", "process_epochs")
@@ -340,7 +341,7 @@ def script_manifest(module: ModuleType, path: Path) -> dict[str, Any]:
     stem = re.sub(r"[^a-z0-9_]+", "_", path.stem.lower()).strip("_") or "script"
     summary = (inspect.getdoc(module) or inspect.getdoc(entry) or "").split("\n\n")
     manifest: dict[str, Any] = {
-        "spec_version": "0.2.5",
+        "spec_version": SPEC_VERSION,
         "name": str(getattr(module, "NAME", f"script.{stem}")),
         "version": str(getattr(module, "__version__", "0.1.0")),
         "type": "analysis" if kind == "features" else "stream",

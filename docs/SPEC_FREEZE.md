@@ -54,6 +54,10 @@ are in. References are `file:line` at the audited commit.
   `octave_script.py:57`). Needed: a definition (proposed: the spec version the
   manifest was written for; the host accepts any it can read under B1) and
   every built-in, SDK and script stamped consistently.
+  *Resolved:* that definition, in `spec/README.md` and the schema; built-ins
+  and the manifests made for scripts carry `SPEC_VERSION` (a test checks every
+  registered node), so the freeze restamps them all at once. The SDKs'
+  versions are the handshake's (B3).
 - **B3. Version negotiation in the plugin handshake.** The host sends its
   `spec_version` in `hello` and ignores the plugin's reply version
   (`worker.py:270-279`); the SDKs ignore the host's; the Octave SDK always says

@@ -15,7 +15,7 @@ from meegxer.core.block import (
     FloatArray,
     concat_blocks,
 )
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import AnyBlock, Probe
 from meegxer.core.references import credits
 
@@ -29,7 +29,7 @@ class MemoryProbe(Probe):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.core.probe",
             "version": "0.1.0",
             "type": "stream",
@@ -86,7 +86,7 @@ class FeatureProbe(Probe):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.core.feature_probe",
             "version": "0.1.0",
             "type": "analysis",
@@ -136,7 +136,7 @@ class ErpProbe(Probe):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.core.erp_probe",
             "version": "0.2.0",
             "type": "analysis",

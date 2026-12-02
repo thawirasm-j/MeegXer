@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 
 from meegxer.core.block import Block, Event, FeatureBlock, SignalInfo, Windows
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import Params, Processor, TransformResult
 from meegxer.core.serialization import State, StateValue
 from meegxer.nodes.features import WindowedFeatures, analysis_manifest, windowed_code
@@ -215,7 +215,7 @@ class LDA(Processor):
     class event per window."""
 
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.23",
+        "spec_version": SPEC_VERSION,
         "name": "meegxer.nodes.lda",
         "version": "0.1.0",
         "type": "analysis",

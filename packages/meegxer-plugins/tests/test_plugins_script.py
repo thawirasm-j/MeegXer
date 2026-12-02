@@ -12,6 +12,7 @@ import pytest
 from meegxer.core.batch import BatchScheduler
 from meegxer.core.block import Block, FeatureBlock
 from meegxer.core.graph import Graph
+from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.registry import Registry
 from meegxer.plugins import index
 from meegxer.plugins.cli import main as cli_main
@@ -69,6 +70,7 @@ def test_settings_come_from_the_signature_and_docstring(tmp_path: Path) -> None:
     path = write(tmp_path, "My Bandpass.py", BANDPASS)
     manifest = script_manifest(load_script(path), path)
     assert manifest["name"] == "script.my_bandpass"
+    assert manifest["spec_version"] == SPEC_VERSION  # the host's (spec/README.md)
     assert manifest["availability"] == "offline"
     assert manifest["description"] == "Band-pass with MNE (a custom script)."
     params = {p["name"]: p for p in manifest["params"]}

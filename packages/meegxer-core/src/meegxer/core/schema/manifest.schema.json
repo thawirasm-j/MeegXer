@@ -15,7 +15,7 @@
   ],
   "properties": {
     "spec_version": {
-      "description": "Version of this specification the manifest targets.",
+      "description": "The spec version the manifest was written for: at least the version that added each field it uses. Hosts read it under the version gate (README.md, 0.2.24); MeegXer's built-ins and the manifests it makes for scripts carry the host's own version.",
       "type": "string",
       "pattern": "^(0\\.2|1\\.[0-9]+)\\.[0-9]+$"
     },

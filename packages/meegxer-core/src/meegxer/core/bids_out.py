@@ -33,7 +33,7 @@ from meegxer.core.epochs_out import (
     epochs_array,
     write_epochs,
 )
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import AnyBlock, Sink, Source
 from meegxer.core.ports import PortTypeError
 from meegxer.core.recording import describe
@@ -76,7 +76,7 @@ INHERITED = ("Authors", "License", "Acknowledgements", "HowToAcknowledge",
 
 def _manifest(name: str, input_type: str, description: str) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.0", "name": name, "version": "0.1.0",
+        "spec_version": SPEC_VERSION, "name": name, "version": "0.1.0",
         "type": "stream", "role": "sink", "availability": "offline",
         "description": description,
         "inputs": [{"name": "in", "type": input_type}], "outputs": [],

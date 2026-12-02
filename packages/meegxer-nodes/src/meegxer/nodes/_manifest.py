@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.nodes.references import credits
 
 
@@ -24,7 +24,7 @@ def stream_manifest(
     must be in (``sensor`` for strips that only make sense on electrodes)."""
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": name,
             "version": version,
             "type": "stream",
