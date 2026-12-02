@@ -5,7 +5,13 @@ from typing import Any
 
 import pytest
 
-from meegxer.core.manifest import Manifest, ManifestError, ParamError, manifest_schema
+from meegxer.core.manifest import (
+    SPEC_VERSION,
+    Manifest,
+    ManifestError,
+    ParamError,
+    manifest_schema,
+)
 from meegxer.core.ports import PortType
 
 REPO = Path(__file__).resolve().parents[3]
@@ -37,6 +43,12 @@ def with_changes(**changes: Any) -> dict[str, Any]:
     data = copy.deepcopy(VALID)
     data.update(changes)
     return data
+
+
+def test_spec_version_file_matches_the_code() -> None:
+    """spec/VERSION is the spec's version, the one pipelines are written with
+    (SPEC_VERSION): it was left at 0.2.11 while the spec went on to 0.2.23."""
+    assert (REPO / "spec" / "VERSION").read_text().strip() == SPEC_VERSION
 
 
 def test_package_schema_matches_spec() -> None:

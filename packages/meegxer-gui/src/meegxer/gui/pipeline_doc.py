@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any, Literal
 
+from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.registry import canonical_name
 from meegxer.gui.labels import SHOWN_IN_MS, choice_label, unit_label
 
@@ -36,7 +37,6 @@ SYNTHETIC = "meegxer.core.synthetic"
 # the GUI's defaults where they differ from the node's: synthetic input played
 # live runs until stopped (a live calibration never runs out of it)
 SOURCE_DEFAULTS: dict[str, dict[str, Any]] = {SYNTHETIC: {"duration": 0.0}}
-SPEC_VERSION = "0.2.23"
 BIDS_SOURCE = "meegxer.core.bids"
 FILE_SOURCE = "meegxer.core.file"
 LSL_SOURCE = "meegxer.core.lsl_in"
