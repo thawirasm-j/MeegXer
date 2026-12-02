@@ -225,9 +225,11 @@ def test_a_windows_window_carries_its_relaunch_details(qapp: QApplication) -> No
         shortcut.set_window_relaunch(hwnd, shortcut.relaunch_details())
         store = ctypes.c_void_p()
         iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")
-        assert ctypes.windll.shell32.SHGetPropertyStoreForWindow(
-            wintypes.HWND(hwnd), ctypes.byref(iid), ctypes.byref(store)
-        ) == 0  # fmt: skip
+        get_store = ctypes.WINFUNCTYPE(
+            ctypes.c_long, wintypes.HWND, ctypes.POINTER(Guid),
+            ctypes.POINTER(ctypes.c_void_p),
+        )(("SHGetPropertyStoreForWindow", ctypes.windll.shell32))  # fmt: skip
+        assert get_store(hwnd, ctypes.byref(iid), ctypes.byref(store)) == 0
         table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
         get_value = ctypes.WINFUNCTYPE(
             ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PropertyKey),

@@ -233,10 +233,12 @@ def set_window_relaunch(hwnd: int, details: dict[int, str]) -> None:
 
     iid = guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")  # IID_IPropertyStore
     store = ctypes.c_void_p()
-    get_store = ctypes.windll.shell32.SHGetPropertyStoreForWindow
-    get_store.argtypes = [wintypes.HWND, ctypes.POINTER(Guid),
-                          ctypes.POINTER(ctypes.c_void_p)]  # fmt: skip
-    get_store.restype = ctypes.c_long
+    # a prototype of its own: setting argtypes on the shared windll function
+    # would bind every caller in the process to this module's Guid class
+    get_store = ctypes.WINFUNCTYPE(
+        ctypes.c_long, wintypes.HWND, ctypes.POINTER(Guid),
+        ctypes.POINTER(ctypes.c_void_p),
+    )(("SHGetPropertyStoreForWindow", ctypes.windll.shell32))  # fmt: skip
     hr = get_store(hwnd, ctypes.byref(iid), ctypes.byref(store))
     if hr != 0 or not store:
         raise OSError(f"SHGetPropertyStoreForWindow failed: 0x{hr & 0xFFFFFFFF:08X}")
