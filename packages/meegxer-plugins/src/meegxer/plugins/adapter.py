@@ -25,7 +25,7 @@ from meegxer.core.block import (
     units_from_wire,
     units_wire,
 )
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest, spec_at_least
 from meegxer.core.node import (
     Params,
     Processor,
@@ -52,13 +52,16 @@ _EVENT_KEYS = {"sample_index", "label", "duration", "payload"}
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _info_dict(info: SignalInfo) -> dict[str, Any]:
+def _info_dict(info: SignalInfo, spoken: str = SPEC_VERSION) -> dict[str, Any]:
+    """The info on the wire, for a plugin that speaks spec ``spoken``: a field
+    newer than that is left out (plugin-protocol.md, hello)."""
+    filters = info.filters and spec_at_least(spoken, "0.2.19")
     return {
         "ch_labels": list(info.ch_labels),
         "sfreq": info.sfreq,
         "stream_id": info.stream_id,
         "bads": list(info.bads),
-        **({"filters": filters_wire(info.filters)} if info.filters else {}),
+        **({"filters": filters_wire(info.filters)} if filters else {}),
     }
 
 
@@ -305,8 +308,8 @@ class PluginProcessor(Processor):
                 assert isinstance(data, Block)
                 name = f"r{len(arrays)}"
                 arrays[name] = data.data.astype(np.float32)
-                wire[port.name] = {"type": "signal", "data": name,
-                                   "info": _info_dict(data.info),
+                info = _info_dict(data.info, self.worker.spec_version)
+                wire[port.name] = {"type": "signal", "data": name, "info": info,
                                    "sample_index": data.sample_index}  # fmt: skip
             elif port.type is PortType.FEATURES:
                 assert isinstance(data, tuple)
@@ -358,7 +361,7 @@ class PluginProcessor(Processor):
         header: dict[str, Any] = {
             "type": "fit",
             "params": dict(params),
-            "info": _info_dict(calibration.info),
+            "info": _info_dict(calibration.info, self.worker.spec_version),
             "sample_index": calibration.sample_index,
             "timestamp": calibration.timestamp,
         }
@@ -515,7 +518,7 @@ class PluginProcessor(Processor):
         header: dict[str, Any] = {
             "type": kind,
             "params": dict(params),
-            "info": _info_dict(info),
+            "info": _info_dict(info, self.worker.spec_version),
             "model_id": model_id,
             "state": state_tree,
         }

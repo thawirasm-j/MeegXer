@@ -107,6 +107,15 @@ def gate_spec_version(found: object, what: str, reader: str = SPEC_VERSION) -> N
         warnings.warn(warning, SpecVersionWarning, stacklevel=3)
 
 
+def spec_at_least(version: object, wanted: str) -> bool:
+    """Whether ``version`` is ``wanted`` or later (a value that is not a
+    version counts as the current one)."""
+    theirs = _parsed(version) if isinstance(version, str) else None
+    mine = _parsed(wanted)
+    assert mine is not None
+    return theirs is None or theirs >= mine
+
+
 def newer_spec_hint(found: object, reader: str = SPEC_VERSION) -> str:
     """For a schema error: a note that the file was written for a newer spec
     in this series (a field this MeegXer does not know yet), else ""."""

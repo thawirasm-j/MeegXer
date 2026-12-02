@@ -115,3 +115,17 @@ def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> Non
     assert read_message(stream).header["manifest"]["name"] == "lab.noisy"
     assert read_message(stream).header == {"type": "ok", "id": 2}
     assert b"library noise" in done.stderr
+
+
+def test_the_sdks_speak_the_host_s_spec_version() -> None:
+    """Both SDKs ship with the host and speak its spec version (hello), so the
+    freeze restamps them with it (docs/SPEC_FREEZE.md, B3)."""
+    import re
+
+    from meegxer.core.manifest import SPEC_VERSION
+    from meegxer.plugins import _sdk
+
+    assert _sdk.SPEC_VERSION == SPEC_VERSION
+    octave = SDK.parents[1] / "octave" / "meegxer_plugin_run.m"
+    found = re.search(r'^  v = "([0-9.]+)";', octave.read_text(), re.M)
+    assert found and found.group(1) == SPEC_VERSION

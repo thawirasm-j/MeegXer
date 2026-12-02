@@ -95,10 +95,23 @@ There is one request in flight at a time.
 
 ### `hello` → `hello`
 
-Request: `{"type": "hello", "id": 1, "spec_version": "0.2.1"}`.
-Reply: `{"type": "hello", "id": 1, "spec_version": "0.2.1", "manifest": {...},
-"sdk": "meegxer-python/0.1.0"}`. The manifest follows `manifest.schema.json` with
-`role` `processor`. Names starting with `meegxer.` are reserved for built-ins.
+Request: `{"type": "hello", "id": 1, "spec_version": "0.2.24"}`: the spec
+version the host speaks.
+Reply: `{"type": "hello", "id": 1, "spec_version": "0.2.24", "manifest": {...},
+"sdk": "meegxer-python/0.1.0"}`: the spec version the plugin speaks (its SDK's;
+the manifest's own `spec_version` is the version the manifest was written for).
+The manifest follows `manifest.schema.json` with `role` `processor`. Names
+starting with `meegxer.` are reserved for built-ins.
+
+Versions (0.2.24) are checked both ways, by series (`README.md`: 1.x from 1.0
+on, each 0.x minor before). The host refuses a plugin that speaks a newer
+series, naming it, and serves one of an older series it still reads (0.2.x
+under 1.x) with a deprecation warning. The plugin answers `unsupported_version`
+to a host of an older series than its own, and exits. The host never sends a
+field added after the version the plugin speaks: today `filters` in signal info
+(0.2.19); rails and events go only to plugins whose manifest declares them. A
+plugin ignores request fields and info keys it does not know, so a host can add
+them in a minor version.
 
 ### `fit` → `model`
 
@@ -235,6 +248,7 @@ Instead of the expected reply a plugin may answer
 | `bad_request` | malformed frame or unknown message type; the plugin keeps running |
 | `unknown_model` | `model_id` not loaded; the host sends `load_model` and retries |
 | `plugin_error` | the plugin's own code failed on this request |
+| `unsupported_version` | (to `hello`) the host speaks an older spec series than the plugin; the plugin exits |
 
 ## Sterile worker (internal)
 

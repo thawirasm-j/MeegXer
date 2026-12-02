@@ -19,6 +19,7 @@ import subprocess
 import threading
 import time
 import uuid
+import warnings
 import weakref
 from collections import deque
 from collections.abc import Mapping, Sequence
@@ -27,7 +28,12 @@ from typing import Any, Protocol
 
 import numpy.typing as npt
 
-from meegxer.core.manifest import SPEC_VERSION
+from meegxer.core.manifest import (
+    SPEC_VERSION,
+    SpecVersionError,
+    SpecVersionWarning,
+    check_spec_version,
+)
 from meegxer.core.node import ProcessorTimeout
 from meegxer.plugins.wire import (
     MAX_PAYLOAD,
@@ -244,6 +250,7 @@ class PluginWorker:
         self._failures = 0  # consecutive failed attempts
         self.manifest: dict[str, Any] | None = None
         self.sdk = ""
+        self.spec_version = SPEC_VERSION  # the plugin's, from its hello
         self.last_exit_code: int | None = None
         self._proc: subprocess.Popen[bytes] | None = None
         self._name = ""
@@ -270,11 +277,31 @@ class PluginWorker:
             reply = self._exchange(
                 {"type": "hello", "spec_version": SPEC_VERSION}, {}, self.start_timeout
             )
+            if reply.type == "error":
+                self._kill()
+                raise PluginError(
+                    f"the plugin refused the handshake: "
+                    f"{reply.header.get('message', reply.header.get('error'))}"
+                )
             if reply.type != "hello" or not isinstance(
                 reply.header.get("manifest"), dict
             ):
                 raise PluginError(f"bad handshake reply: {reply.header}")
-            self.manifest = reply.header["manifest"]
+            manifest = reply.header["manifest"]
+            # the spec version the plugin speaks (its SDK's), under the same
+            # gate as files (plugin-protocol.md, hello)
+            spoken = reply.header.get("spec_version", manifest.get("spec_version"))
+            try:
+                warning = check_spec_version(
+                    spoken, f"plugin {manifest.get('name', '?')}"
+                )
+            except SpecVersionError as exc:
+                self._kill()
+                raise PluginError(str(exc)) from exc
+            if warning:
+                warnings.warn(warning, SpecVersionWarning, stacklevel=2)
+            self.manifest = manifest
+            self.spec_version = spoken if isinstance(spoken, str) else SPEC_VERSION
             self.sdk = str(reply.header.get("sdk", ""))
             return self.manifest
 

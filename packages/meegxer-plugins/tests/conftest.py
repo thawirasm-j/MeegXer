@@ -29,6 +29,20 @@ def manifest(name, requires_fit=False, params=()):
 """
 
 PLUGINS = {
+    "speaks": """
+import meegxer_plugin  # the spec version it speaks, as a test sets it
+meegxer_plugin.SPEC_VERSION = os.environ.get("SPEAKS", meegxer_plugin.SPEC_VERSION)
+if os.environ.get("LENIENT"):  # an SDK that leaves the check to the host
+    meegxer_plugin._refuse_host = lambda host: ""
+
+class Speaks(Plugin):
+    manifest = manifest("test.speaks")
+
+    def transform(self, data, info, model, state, params):
+        return {"data": data, "state": {}}
+
+run(Speaks())
+""",
     "railed": """
 class Railed(Plugin):
     manifest = {

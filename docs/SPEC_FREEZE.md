@@ -67,6 +67,12 @@ are in. References are `file:line` at the audited commit.
   the host sends a field newer than the plugin's declared version only if the
   plugin can take it (today `filters`, `rails`, `events` are sent to every
   plugin).
+  *Resolved* (spec 0.2.24): `hello`'s `spec_version` is the version each side
+  speaks; the host checks the plugin's under the B1 gate, both SDKs answer
+  `unsupported_version` to a host of an older series, and `filters` goes only
+  to plugins speaking 0.2.19 or later (rails and events only ever went to
+  plugins declaring them). Both SDKs speak the host's version (a test), and
+  the unused `wire.PROTOCOL` is gone. A plugin ignores fields it does not know.
 - **B4. Room for 1.x additions.** `additionalProperties: false` closes the
   manifest root (`manifest.schema.json:7`), ports (`:178`), every parameter
   branch, and the pipeline's and session's objects: any field added in 1.x
