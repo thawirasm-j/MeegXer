@@ -77,6 +77,9 @@ are in. References are `file:line` at the audited commit.
   manifest root (`manifest.schema.json:7`), ports (`:178`), every parameter
   branch, and the pipeline's and session's objects: any field added in 1.x
   makes a 1.0 host refuse the newer file. Needed: a rule (open decision D1).
+  *Resolved* (D1, spec 0.2.24): every closed object takes `x-*` fields
+  (`patternProperties`), ignored by readers and not written back; any other
+  unknown field is refused, and B1 names the newer version a file needs.
 
 ## Bugs found (each its own fix, before the freeze)
 

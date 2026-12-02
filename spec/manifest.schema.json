@@ -4,6 +4,7 @@
   "title": "MeegXer node manifest",
   "description": "Declares a node: identity, role, ports, parameters and fit requirements. Spec version 0.2.0 (unstable).",
   "type": "object",
+  "patternProperties": {"^x-": true},
   "additionalProperties": false,
   "required": [
     "spec_version",
@@ -152,6 +153,7 @@
   "$defs": {
     "reference": {
       "type": "object",
+      "patternProperties": {"^x-": true},
       "additionalProperties": false,
       "required": [
         "citation"
@@ -175,6 +177,7 @@
     },
     "port": {
       "type": "object",
+      "patternProperties": {"^x-": true},
       "additionalProperties": false,
       "required": [
         "name",
@@ -262,6 +265,7 @@
             "advanced": true,
             "primary": true
           },
+          "patternProperties": {"^x-": true},
           "additionalProperties": false
         },
         {
@@ -289,6 +293,7 @@
             "advanced": true,
             "primary": true
           },
+          "patternProperties": {"^x-": true},
           "additionalProperties": false
         },
         {
@@ -304,6 +309,7 @@
             "advanced": true,
             "primary": true
           },
+          "patternProperties": {"^x-": true},
           "additionalProperties": false
         },
         {
@@ -330,6 +336,7 @@
           "required": [
             "choices"
           ],
+          "patternProperties": {"^x-": true},
           "additionalProperties": false
         },
         {
@@ -362,6 +369,7 @@
             "advanced": true,
             "primary": true
           },
+          "patternProperties": {"^x-": true},
           "additionalProperties": false
         }
       ]

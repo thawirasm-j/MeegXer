@@ -14,6 +14,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   does not know, in a file for a later 0.2.x, says the same. Once MeegXer is
   1.x, 0.2.x files still load, with a deprecation warning, until 2.0. A session
   whose pipeline names another spec version than the session is refused.
+- **Room for extensions** (spec 0.2.24): pipelines, sessions and manifests
+  may carry fields named `x-*` anywhere, for your own tools; MeegXer ignores
+  them. A plugin and MeegXer now check each other's spec version when they
+  start, so an incompatible plugin is refused with a message naming the
+  version to update to.
 - **Fixed: a plugin that changes the channels lost their types and
   positions.** A plugin or custom script returning new channel info (one
   channel dropped, say) left every channel without its type, electrode
