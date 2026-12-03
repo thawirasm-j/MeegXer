@@ -104,6 +104,14 @@ def test_valid_manifest_loads() -> None:
         ),
         with_changes(latency_samples=-1),
         with_changes(unexpected=True),
+        with_changes(  # extensions need path (spec/manifest.md)
+            params=[
+                {"name": "f", "type": "string", "default": "", "extensions": [".set"]}
+            ]
+        ),
+        with_changes(  # unit is for float and int parameters
+            params=[{"name": "on", "type": "bool", "default": True, "unit": "Hz"}]
+        ),
     ],
 )
 def test_schema_violations_rejected(data: dict[str, Any]) -> None:
@@ -238,3 +246,12 @@ def test_string_params_may_name_a_path_kind() -> None:
     assert (rec.path, rec.extensions) == ("file", (".set", ".edf"))
     assert (out.path, out.extensions) == ("folder", ())
     assert Manifest.from_dict(VALID).params[-1].path == ""  # plain text
+
+
+def test_a_reference_url_is_text_not_checked_and_channel_types_default_eeg() -> None:
+    """spec/manifest.md and the schema say what the code does: a reference's
+    url is any text (no format check), and channel_types defaults to EEG."""
+    data = with_changes(references=[{"citation": "A (2020)", "url": "see lab wiki"}])
+    assert Manifest.from_dict(data).references[0].url == "see lab wiki"
+    schema = json.loads((REPO / "spec" / "manifest.schema.json").read_text())
+    assert schema["properties"]["channel_types"]["default"] == ["eeg"]

@@ -146,23 +146,28 @@ Manifest:
   Rewrite as the current field list plus an ordered changelog.
 - `type` (`:33`): "stream … at the same rate" (Resample is a stream and changes
   the rate); "probes and sinks use stream" (the ERP and feature probes are
-  `analysis`).
+  `analysis`). *Fixed.*
 - `rail` (`:198`) names only `events` and `ics` (also `epochs`; source outputs
-  since 0.2.21).
-- `channel_types` has no `default` though its text says EEG.
+  since 0.2.21). *Fixed.*
+- `channel_types` has no `default` though its text says EEG. *Fixed.*
 - `references[].url` declares `format: uri`, never checked (`manifest.py:150`
-  validates without a format checker): check it or drop it.
+  validates without a format checker): check it or drop it. *Fixed:* dropped
+  (any text; a reference may point at a lab page).
 - `unit` is listed in the shared parameter properties but refused by the bool,
   enum and string branches, with an unhelpful error; `extensions` is accepted
-  without `path`.
+  without `path`. *Fixed:* `unit` says float and int only; `extensions` now
+  needs `path` (every built-in has it).
 - Rules only in code: port counts per role, Signal main ports for stream
   processors, where rails may be, `space` only on Signal ports, unique names,
   defaults inside bounds, `live_params` naming parameters (`manifest.py:206-280`);
   plugin rules: processor role, no `meegxer.` prefix, Signal main input
-  (`adapter.py:540-548`). Write them in one normative place.
+  (`adapter.py:540-548`). Write them in one normative place. *Fixed:*
+  `spec/manifest.md`.
 - Reserved names: `meegxer.` (in prose only), `script.` (not at all), the rail
-  names the host interprets (`events`, `epochs`, `ics`).
-- `$id` is unversioned and unresolvable: make it versioned.
+  names the host interprets (`events`, `epochs`, `ics`). *Fixed:*
+  `spec/manifest.md`.
+- `$id` is unversioned and unresolvable: make it versioned. *With the freeze*
+  (step 4 below), for all three schemas.
 
 Pipeline:
 - `pipeline.schema.json:5` says "Spec version 0.2.10"; `spec/README.md:14-22`
