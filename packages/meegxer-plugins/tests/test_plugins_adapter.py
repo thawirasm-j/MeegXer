@@ -201,3 +201,30 @@ def test_fitted_plugin_round_trips_through_a_session(
     a, b = first.outputs["c"], again.outputs["c"]
     assert isinstance(a, Block) and isinstance(b, Block)
     np.testing.assert_array_equal(a.data, b.data)
+
+
+def test_a_reply_s_channels_keep_their_types_positions_and_classes() -> None:
+    """A plugin's result info names its channels; their types, positions,
+    classes and scores (not on the wire) are kept from the input by label.
+    They were dropped, and bads reset: a plugin removing one channel made
+    every other one EEG without a position (docs/SPEC_FREEZE.md, D9)."""
+    from meegxer.core.block import SignalInfo
+    from meegxer.plugins.adapter import _info_from
+
+    info = SignalInfo(
+        ("Fz", "Cz", "VEOG"), 250.0, "s", ("Cz",),
+        ch_types=("eeg", "eeg", "eog"),
+        positions=((0.0, 0.06, 0.08), (0.0, 0.0, 0.09), None),
+        ch_classes=("brain", "brain", "eye"), ch_scores=(0.9, 0.8, 0.7),
+    )  # fmt: skip
+    kept = _info_from({"ch_labels": ["VEOG", "Cz"]}, info)  # dropped Fz, reordered
+    assert kept.ch_types == ("eog", "eeg")
+    assert kept.positions == (None, (0.0, 0.0, 0.09))
+    assert kept.ch_classes == ("eye", "brain") and kept.ch_scores == (0.7, 0.8)
+    assert kept.bads == ("Cz",)  # the input's, for the channels kept
+    assert _info_from({"ch_labels": ["Cz"], "bads": []}, info).bads == ()  # named
+    # a channel the plugin makes: no position, and no type guessed for it
+    made = _info_from({"ch_labels": ["Fz", "Fz-Cz"]}, info)
+    assert made.positions == ((0.0, 0.06, 0.08), None)
+    assert made.ch_types == () and made.ch_classes == ()
+    assert _info_from({}, info).ch_labels == info.ch_labels  # labels not given

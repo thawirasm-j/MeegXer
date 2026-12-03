@@ -124,11 +124,33 @@ def _plain(payload: object) -> bool:
 
 
 def _info_from(new: Mapping[str, Any], info: SignalInfo) -> SignalInfo:
+    """A plugin's result info (labels, rate, bads, filters) with what the wire
+    does not carry kept from the input by channel label: types, positions,
+    classes and scores (a plugin dropping one channel left every other one
+    without them: BIDS wrote EEG and no electrodes). A channel the plugin
+    adds has no position, and the other fields are kept only when every
+    channel is the input's. Bads it does not name are the input's kept ones."""
+    labels = tuple(new.get("ch_labels", info.ch_labels))
+    where = {label: i for i, label in enumerate(info.ch_labels)}
+    known = all(label in where for label in labels)
+
+    def carried(values: tuple[Any, ...], new_ones: bool = False) -> tuple[Any, ...]:
+        """``values`` (one per input channel) for ``labels``; a channel not in
+        the input gets None when ``new_ones``, else nothing is carried."""
+        if not values or not (known or new_ones):
+            return ()
+        return tuple(values[where[x]] if x in where else None for x in labels)
+
+    bads = new["bads"] if "bads" in new else [b for b in info.bads if b in labels]
     return SignalInfo(
-        tuple(new["ch_labels"]),
+        labels,
         float(new.get("sfreq", info.sfreq)),
         new.get("stream_id", info.stream_id),
-        tuple(new.get("bads", ())),
+        tuple(bads),
+        ch_types=carried(info.ch_types),
+        positions=carried(info.positions, new_ones=True),
+        ch_classes=carried(info.ch_classes),
+        ch_scores=carried(info.ch_scores),
         # a result's filters (spec 0.2.19), else the input's: a plugin that
         # filters lists what the stream has been through
         filters=filters_from_wire(new["filters"]) if "filters" in new else info.filters,

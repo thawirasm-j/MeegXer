@@ -81,6 +81,13 @@ through, in order, each `[kind, low, high]` in Hz: `highpass` (low), `lowpass`
 they changed. A result's info that names `filters` replaces the list (a filtering
 plugin appends its own); without it the output keeps the input's.
 
+**A result's info** (optional) gives the output's `ch_labels` (default: the
+input's), `sfreq`, `bads` and `filters`. What the wire does not carry, each
+channel's type, electrode position and classifier class and score, the host
+keeps from the input by label. When the plugin adds a channel, the new one has
+no position, and no channel's type, class or score is kept (none is guessed for
+the new one). Bads it leaves out are the input's, for the channels it kept.
+
 ## Messages
 
 Every request carries `type` and an integer `id`; every reply carries the same `id`.

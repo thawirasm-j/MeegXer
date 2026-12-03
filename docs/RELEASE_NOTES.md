@@ -7,6 +7,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a plugin that changes the channels lost their types and
+  positions.** A plugin or custom script returning new channel info (one
+  channel dropped, say) left every channel without its type, electrode
+  position or ICLabel class, and cleared the bad channels: a BIDS output then
+  wrote them all as EEG, with no electrodes file. The host now keeps them from
+  the input by channel label (found by the 1.0 spec audit,
+  `docs/SPEC_FREEZE.md`).
 - **Fixed: a pipeline's name and description lost on saving.** Opening a
   pipeline file in the window and saving it again kept only its strips: the
   file's `name` and `description` were dropped. They are now kept (found by
