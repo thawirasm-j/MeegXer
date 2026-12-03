@@ -1,4 +1,4 @@
-# BIDS-derivatives output (spec 0.2.12, unstable)
+# BIDS-derivatives output (spec 0.2.x, unstable)
 
 How MeegXer writes processed recordings into a BIDS **derivatives** dataset
 ([BIDS derivatives](https://bids-specification.readthedocs.io/en/stable/derivatives/introduction.html)),
@@ -26,7 +26,10 @@ All are offline only (they need the whole recording) and take these parameters:
 
 Entities come from the input: the parameters of a `meegxer.core.bids` source, or
 the BIDS-style file name of a `meegxer.core.file` source
-(`sub-01_ses-a_task-rest_run-1_eeg.set`). `subject` and `task` are required.
+(`sub-01_ses-a_task-rest_acq-hd_run-1_eeg.set`). `subject` and `task` are
+required. Names carry `sub-`, `ses-`, `task-`, `acq-` and `run-`, in that order,
+then `desc-`; `acq-` comes only from a `meegxer.core.file` source's file name
+(neither the BIDS source nor the writer has a parameter for it).
 
 ## Layout
 
@@ -73,13 +76,18 @@ BIDS derivatives recommend.
   counts per type and `RecordingDuration` of the output, `Sources` (the raw file
   as a BIDS URI, `bids:raw:sub-01/eeg/sub-01_task-rest_eeg.set`), `Description`
   (the chain, node by node) and `MeegXerSession` (the session file's name).
+  `EEGReference`, `PowerLineFrequency` and `SoftwareFilters`, which BIDS
+  requires, are `n/a` when the raw sidecar does not give them.
 - **`_channels.tsv`:** `name`, `type` (BIDS upper case: `EEG`, `EOG`, `ECG`, `EMG`,
   `MISC`, `RESP`, `TRIG`), `units` (`V`), `status` (`good`/`bad`), after the edits
   of the Recording window.
 - **`_events.tsv`:** `onset`, `duration` (seconds), `trial_type`: the input's
   events (after renaming and dropping) and those the strips before the writer
   put on the Events rail (a review's marks, a detector's), on the processed
-  recording's time. The `.set` file carries the same events.
+  recording's time. Where the recording was cut (a review's bad spans), the
+  pieces are joined and a `boundary` row (`duration` 0) marks each join, as
+  EEGLAB does; events inside a cut are left out. The `.set` file carries the
+  same events.
 - **`_electrodes.tsv`:** `name`, `x`, `y`, `z` in metres (`n/a` where unknown);
   **`_coordsystem.json`:** `EEGCoordinateSystem` `CapTrak`, `EEGCoordinateUnits`
   `m` (MNE head coordinates).
@@ -127,7 +135,7 @@ Created on the first write and updated after:
   "Name": "MeegXer derivatives",
   "BIDSVersion": "1.10.0",
   "DatasetType": "derivative",
-  "GeneratedBy": [{"Name": "MeegXer", "Version": "0.1.0a6",
+  "GeneratedBy": [{"Name": "MeegXer", "Version": "0.5.0b4",
                    "CodeURL": "https://github.com/thawirasm-j/MeegXer"}],
   "SourceDatasets": [{"URL": "bids:raw:"}],
   "DatasetLinks": {"raw": "../.."},
@@ -153,15 +161,25 @@ pipeline's; the raw `DatasetDOI` goes into the `bids:raw:` entry of
 (manifest, spec 0.2.12), each once, as text with its DOI link; references already
 listed are kept. Plugins and custom scripts in the pipeline get their own
 `GeneratedBy` entries (`Name`, `Version`, `Description`, and `Container` for a
-plugin image), after MeegXer's.
+plugin image), after MeegXer's. A custom script's `Description` starts "Custom
+script (unsandboxed)", a plugin's "Plugin"; the label is the same in Sterile
+mode, where the script runs in a container.
+`Container` is `{"Type": "docker", "Tag": IMAGE}`, also when Podman ran it (the
+image format is the same).
 
 ## Many recordings
 
-`meegxer run PIPELINE --bids RAW_ROOT [--subjects 01 02 …] [--task T] [--session S]
-[--run R]` runs the pipeline on every matching EEG recording, one after another,
-each with a fresh graph (models are fitted per recording). The pipeline input's
+`meegxer run PIPELINE --bids RAW_ROOT [--subjects 01,02] [--task T] [--ses S]
+[--run-label R] [--jobs N] [--overwrite] [--no-report] [--bids-out DIR]` runs the
+pipeline on every matching EEG recording, each with a fresh graph (models are
+fitted per recording). Each filter takes a comma-separated list or is repeated
+(`--subjects 01 --subjects 02`). `--jobs` runs that many recordings at once, each
+in its own process (`0`: one per CPU; default 1, one after another);
+`--bids-out` writes the derivatives elsewhere than `RAW_ROOT/derivatives/meegxer`. The pipeline input's
 Recording settings (channel renames, types, montage, bad channels) apply to every
 recording. A recording whose session file (`_meegxer.json`, written last) exists is
 skipped unless `--overwrite`, so rerunning the same command continues an
-interrupted run; a recording interrupted while being written is done again. A failing recording is reported and the
-others still run; the command exits with status 1 if any failed.
+interrupted run; a recording interrupted while being written is done again. A
+failing recording is reported and the others still run. The command exits with
+status 1 if any failed, else 2 if any stopped at a review strip not yet reviewed
+(listed last, status `unreviewed` in `qc.tsv`), else 0.
