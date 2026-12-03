@@ -19,6 +19,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   them. A plugin and MeegXer now check each other's spec version when they
   start, so an incompatible plugin is refused with a message naming the
   version to update to.
+- **A renamed setting no longer refuses a pipeline** (spec 0.2.24). A
+  pipeline that picks settings to show on a strip (advanced mode) loads even
+  when the strip no longer has one of them (renamed in a later version, say):
+  that name is dropped with a warning. It only chose what the strip shows.
 - **Fixed: a plugin that changes the channels lost their types and
   positions.** A plugin or custom script returning new channel info (one
   channel dropped, say) left every channel without its type, electrode

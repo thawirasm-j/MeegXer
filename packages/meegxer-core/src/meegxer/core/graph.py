@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -46,6 +47,10 @@ type NodeImpl = Source | Stage | Probe | Sink
 
 class GraphError(ValueError):
     """The pipeline is not a valid graph (ids, inputs, roles or port types)."""
+
+
+class StripParamsWarning(UserWarning):
+    """A strip parameter the node does not have was dropped (display only)."""
 
 
 def positions_message(missing: Mapping[str, list[str]]) -> str:
@@ -165,14 +170,28 @@ class Graph:
         return node
 
     @staticmethod
-    def _check_strip(impl: NodeImpl, names: Iterable[str]) -> tuple[str, ...]:
+    def _check_strip(
+        impl: NodeImpl, names: Iterable[str], *, drop_unknown: bool = True
+    ) -> tuple[str, ...]:
+        """The strip's parameters. Display only, so a name the node does not
+        have (renamed in a later version, say) is dropped with a warning
+        rather than refusing the pipeline (docs/SPEC_FREEZE.md, D3); an
+        explicit ``set_strip_params`` still refuses it."""
         chosen = tuple(names)
         known = {p.name for p in impl.manifest.params}
         unknown = [n for n in chosen if n not in known]
-        if unknown:
+        if unknown and not drop_unknown:
             raise GraphError(
                 f"{impl.manifest.name}: unknown strip parameter(s) {unknown}"
             )
+        if unknown:
+            warnings.warn(
+                f"{impl.manifest.name}: strip parameter(s) {unknown} dropped: "
+                "the node has no such parameter",
+                StripParamsWarning,
+                stacklevel=3,
+            )
+            chosen = tuple(n for n in chosen if n in known)
         if len(chosen) > 3 or len(set(chosen)) != len(chosen):
             raise GraphError("strip_params: up to 3 distinct parameters")
         return chosen
@@ -181,7 +200,7 @@ class Graph:
         """Choose the parameters a node's strip shows (display only)."""
         node = self._nodes[node_id]
         self._nodes[node_id] = dataclasses.replace(
-            node, strip_params=self._check_strip(node.impl, names)
+            node, strip_params=self._check_strip(node.impl, names, drop_unknown=False)
         )
 
     def _default_input(self, inputs: Iterable[Port]) -> str | None:
@@ -426,4 +445,5 @@ class Graph:
                              impl.manifest.inputs[0])  # fmt: skip
         for child in self.children(node_id):
             check_connection(impl.manifest.outputs[0], child.manifest.inputs[0])
-        self._nodes[node_id] = GraphNode(node_id, impl, old.input, old.strip_params)
+        strip = self._check_strip(impl, old.strip_params)
+        self._nodes[node_id] = GraphNode(node_id, impl, old.input, strip)

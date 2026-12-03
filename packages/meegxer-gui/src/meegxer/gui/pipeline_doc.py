@@ -797,8 +797,10 @@ class PipelineDoc:
     def shown_params(self, strip: StripNode, advanced: bool) -> list[str]:
         """Friendly mode: the crucial parameters. Advanced: up to 3 picked ones
         (the crucial ones until the user picks)."""
-        if advanced and strip.strip_params:
-            return list(strip.strip_params)
+        known = {p["name"] for p in self.manifest(strip)["params"]}
+        picked = [n for n in strip.strip_params if n in known]  # D3: drop unknown
+        if advanced and picked:
+            return picked
         return self.primary_params(strip)[: MAX_STRIP_PARAMS if advanced else None]
 
     def format_param(self, strip: StripNode, name: str) -> str:
