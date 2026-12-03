@@ -63,7 +63,7 @@ from typing import Any, BinaryIO, ClassVar
 import numpy as np
 
 SDK = "meegxer-python/0.1.0"
-SPEC_VERSION = "0.2.23"
+SPEC_VERSION = "0.2.24"  # the spec this SDK speaks (plugin-protocol.md, hello)
 MAGIC = b"MXP1"
 _DTYPES = {"float32", "float64", "int32", "int64", "uint8", "bool"}
 
@@ -255,6 +255,28 @@ def _rails_to_wire(
 # -- main loop ------------------------------------------------------------------
 
 
+def _series(version: str) -> tuple[int, ...] | None:
+    """The versions that speak to each other: 1.x from 1.0 on, each 0.x minor
+    before (spec/README.md)."""
+    parts = version.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return None
+    major, minor = int(parts[0]), int(parts[1])
+    return (major,) if major else (0, minor)
+
+
+def _refuse_host(host: object) -> str:
+    """Why this SDK cannot serve a host speaking spec ``host``, or "": a host
+    of an older series than the SDK's (a newer host still reads older
+    plugins, and decides itself)."""
+    theirs = _series(host) if isinstance(host, str) else None
+    mine = _series(SPEC_VERSION)
+    if theirs is None or mine is None or theirs >= mine:
+        return ""
+    return (f"this plugin speaks spec {SPEC_VERSION}, newer than the host's "
+            f"{host}: update MeegXer")  # fmt: skip
+
+
 def protocol_output() -> BinaryIO:
     """Where replies go: the descriptor ``MEEGXER_PROTOCOL_FD`` names, or stdout."""
     fd = os.environ.get("MEEGXER_PROTOCOL_FD", "").strip()
@@ -288,6 +310,12 @@ def run(
         kind = header.get("type")
         try:
             if kind == "hello":
+                refusal = _refuse_host(header.get("spec_version"))
+                if refusal:
+                    write_frame(out, {"type": "error", "id": rid,
+                                      "error": "unsupported_version",
+                                      "message": refusal}, {})  # fmt: skip
+                    return
                 write_frame(
                     out,
                     {

@@ -14,7 +14,7 @@ import numpy as np
 
 from meegxer.core.block import Block, Event, FeatureBlock, concat_blocks
 from meegxer.core.conformance import check_blockwise_equivalence
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import RailInput, output_blocks
 from meegxer.core.ports import PortType
 from meegxer.core.sources import SyntheticSource
@@ -129,7 +129,7 @@ def run_conformance(
         if reply.type != "error" or reply.header.get("error") != "bad_request":
             raise AssertionError(f"expected a bad_request error, got {reply.header}")
         if (
-            worker.raw_exchange({"type": "hello", "spec_version": "0.2.1"}).type
+            worker.raw_exchange({"type": "hello", "spec_version": SPEC_VERSION}).type
             != "hello"
         ):
             raise AssertionError("plugin did not keep running after a bad request")

@@ -130,3 +130,39 @@ def test_dead_worker_reports_crash() -> None:
         worker.start()
     with pytest.raises((PluginCrashed, PluginTimeout)):
         worker.request({"type": "transform"})
+
+
+def test_the_handshake_checks_the_spec_versions_both_ways(
+    plugin: Callable[..., LocalLauncher],
+) -> None:
+    """plugin-protocol.md, hello (spec 0.2.24): the host refuses a plugin that
+    speaks a newer series, naming it; the plugin refuses a host of an older
+    series than its own; the host records the version the plugin speaks."""
+    worker = PluginWorker(plugin("speaks", SPEAKS="1.0.0"), timeout=10)
+    with pytest.raises(PluginError, match=r"refused the handshake: .*1\.0\.0.*0\.2"):
+        worker.start()  # the SDK refuses the older host
+    lenient = plugin("speaks", SPEAKS="1.0.0", LENIENT="1")
+    worker = PluginWorker(lenient, timeout=10)
+    with pytest.raises(PluginError, match=r"plugin test\.speaks .*spec 1\.0\.0, newer"):
+        worker.start()  # the host refuses the newer plugin
+    assert not worker.alive
+
+    worker = PluginWorker(plugin("speaks", SPEAKS="0.2.18"), timeout=10)
+    worker.start()
+    assert worker.spec_version == "0.2.18"
+    refused = worker.raw_exchange({"type": "hello", "spec_version": "0.1.9"})
+    assert refused.type == "error"
+    assert refused.header["error"] == "unsupported_version"
+    assert "update MeegXer" in refused.header["message"]
+    worker.close()
+
+
+def test_a_field_newer_than_the_plugin_is_not_sent() -> None:
+    """Signal info's ``filters`` (0.2.19) goes only to plugins that speak it."""
+    from meegxer.core.block import SignalInfo
+    from meegxer.plugins.adapter import _info_dict
+
+    info = SignalInfo(("Fz",), 250.0, filters=(("highpass", 1.0, 0.0),))
+    assert "filters" not in _info_dict(info, "0.2.18")
+    assert _info_dict(info, "0.2.19")["filters"]
+    assert _info_dict(info)["filters"]  # the host's own version

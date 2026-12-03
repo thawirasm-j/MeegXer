@@ -47,7 +47,15 @@ function meegxer_plugin_run (manifest, fit_fn, transform_fn, flush_fn)
     try
       switch (header.type)
         case "hello"
-          mx_write_frame (struct ("type", "hello", "id", rid, "spec_version", "0.2.5",
+          refusal = mx_refuse_host (header);
+          if (! isempty (refusal))
+            mx_write_frame (struct ("type", "error", "id", rid,
+                                    "error", "unsupported_version",
+                                    "message", refusal), {});
+            return;
+          endif
+          mx_write_frame (struct ("type", "hello", "id", rid,
+                                  "spec_version", MX_SPEC_VERSION (),
                                   "manifest", manifest,
                                   "sdk", "meegxer-octave/0.1.0"), {});
         case "shutdown"
@@ -132,6 +140,48 @@ endfunction
 function key = mx_key (model_id)
   key = ["m", regexprep(model_id, "[^A-Za-z0-9]", "")];
   key = key(1:min (end, 60));
+endfunction
+
+function v = MX_SPEC_VERSION ()
+  v = "0.2.24";  # the spec this SDK speaks (plugin-protocol.md, hello)
+endfunction
+
+## The versions that speak to each other: 1.x from 1.0 on, each 0.x minor
+## before (spec/README.md); [] for a value that is not a version.
+function s = mx_series (version)
+  s = [];
+  if (! ischar (version))
+    return;
+  endif
+  parts = regexp (version, '^(\d+)\.(\d+)\.(\d+)$', "tokens", "once");
+  if (isempty (parts))
+    return;
+  endif
+  major = str2double (parts{1});
+  if (major > 0)
+    s = [major, 0];
+  else
+    s = [0, str2double(parts{2})];
+  endif
+endfunction
+
+## Why this SDK cannot serve the host, or "": a host of an older series than
+## the SDK's (a newer host still reads older plugins, and decides itself).
+function refusal = mx_refuse_host (header)
+  refusal = "";
+  if (! isfield (header, "spec_version"))
+    return;
+  endif
+  theirs = mx_series (header.spec_version);
+  mine = mx_series (MX_SPEC_VERSION ());
+  if (isempty (theirs))
+    return;
+  endif
+  older = theirs(1) < mine(1) || (theirs(1) == mine(1) && theirs(2) < mine(2));
+  if (older)
+    refusal = sprintf ("this plugin speaks spec %s, newer than the host's %s: update MeegXer",
+                       MX_SPEC_VERSION (), header.spec_version);
+  endif
 endfunction
 
 function info = mx_info (header)
