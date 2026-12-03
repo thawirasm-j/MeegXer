@@ -50,7 +50,12 @@ The header's `arrays` list describes the payload:
   dtype (use `float64` for filter state so block-wise processing stays exact).
 
 Limits the host checks before reading (a plugin is untrusted, rule 9). A frame
-breaking one is a protocol error, and the host stops the plugin:
+breaking one is a protocol error, and the host stops the plugin. The numbers
+here and in the result checks below (sizes, counts, times, restarts) are
+MeegXer's defaults, not spec rules: another host, or a later MeegXer, may set
+others, so a plugin should stay well inside them. The rules they bound (one
+descriptor per array, payloads inside the frame) are the spec's.
+
 
 - `H` at most 16 MiB, `P` at most 256 MiB;
 - each descriptor names its array once (a string). Its `shape` is a list of
@@ -147,7 +152,8 @@ received, including none; the host keeps the output aligned by sample index (CLA
 rule 8), so the delay never shifts it against other channels or probes. The host
 never hands such an empty result on (since 0.2.8): no node, plugin or built-in, is
 sent a `transform` with zero samples. Such a
-plugin should also declare `latency_samples` in its manifest.
+plugin may also declare `latency_samples` in its manifest (informational,
+deprecated at 1.0: the `sample_index` it reports already says the lag).
 
 Each event is `{"sample_index": int, "label": str, "duration": int, "payload": {...}}`.
 
@@ -250,49 +256,11 @@ Instead of the expected reply a plugin may answer
 | `plugin_error` | the plugin's own code failed on this request |
 | `unsupported_version` | (to `hello`) the host speaks an older spec series than the plugin; the plugin exits |
 
-## Sterile worker (internal)
+## Sterile worker
 
-Sterile mode (`docs/STERILE.md`) uses the same framing for MeegXer's own
-worker, which is not a plugin: both ends are the same MeegXer version (the
-`hello` reply's `manifest` is `{"name": "meegxer.sterile_worker", "version":
-V}` and the host refuses another `V`), so this part is internal and may change
-with any release.
-
-- `call` → `return`: `impl` (`module:qualname` of a MeegXer processor class),
-  `method` (`fit`, `fit_labelled`, `fit_rails`, `fit_features`, `transform`,
-  `transform_rails`, `transform_features`, `flush`, `describe_model`) and
-  `args`, a tree; `model_id` and `model_arg` name the argument that is the
-  model, loaded once with `load_model`. Reply `{"type": "return", "value":
-  TREE}`, or `{"type": "raised", "exception": NAME, "message": TEXT}` when the
-  node raised (the host raises the same kind of error).
-- `chain` → `return` (live runs): `calls`, a list of `transform` calls
-  (`impl`, `args` with the model left out, `model_id`, `channel_types`).
-  The first is a `call`'s `transform` (its error is `raised`); each next
-  one takes the block the one before returned as its first argument, and
-  runs only when that is a block with samples whose channels are all of
-  its `channel_types` (the chain stops there, and at a call that raises).
-  Reply `{"type": "return", "value": TREE, "ahead": [TREE, ...]}`: the
-  first call's value and those of the calls after it that ran, in order.
-  The host uses an `ahead` value only for the very call it answers.
-- Trees keep Python's types: `{"__a": NAME}` an array of the frame (any dtype:
-  others than the wire's travel as bytes with `dtype` and `shape`), `{"__f":
-  "nan"}` a non-finite float, `{"__t": [...]}` a tuple, `{"__d": {...}}` a
-  mapping, `{"__o": TYPE, "f": {...}}` one of MeegXer's block types (`Block`,
-  `FeatureBlock`, `SignalInfo`, `Event`, `EventBlock`, `Windows`,
-  `TransformResult`). Signal data keeps its dtype (float64), not float32.
-- A frame may be up to 64 GiB: offline, a whole recording travels in one
-  `transform`.
-- A custom script in Sterile mode runs in a container of the same image
-  (`python -m meegxer.plugins.sterile_script`). Before the plugin protocol
-  starts, the host sends one frame `{"type": "script", "name": NAME,
-  "folder": BOOL, "files": [{"name": PATH, "data": ARRAY, "sha256": HEX},
-  ...]}` with each file's bytes as a `uint8` array (at most 128 MiB in all):
-  one file (`NAME` is its file name), or every file of a script folder (`NAME`
-  is the folder's name, `PATH` a `/`-separated path inside it). The container
-  checks each file against its `sha256`, refuses a path that leaves the
-  folder, writes the files to its private `/tmp` and serves the file or folder
-  as `python -m meegxer.plugins.script FILE|FOLDER` does: the rest of the
-  stream is the plugin protocol above.
+Sterile mode reuses this framing for MeegXer's own worker, which is not a
+plugin. That use is internal, not part of this spec, and may change with any
+release: `docs/STERILE.md` (*The worker's protocol*) describes it.
 
 ## Conformance
 
@@ -301,3 +269,13 @@ contract: handshake, manifest validation, an unknown message type, fit (if
 required), acceptance test 1 (block-wise output with random block sizes equals one
 pass, with state carried by the host), recovery after the worker is killed mid-stream,
 and clean shutdown.
+
+To exercise a plugin, the suite follows conventions of its own, which are not
+protocol rules (a plugin without them still speaks the protocol):
+
+- a plugin that fits on labelled trials (`fit_events`) gets a trial every 2 s,
+  labelled in turn with the items of its `classes` parameter, if it has one
+  (default `left, right`);
+- a plugin that reads the epochs rail gets epochs from -0.2 to 0.5 s around an
+  event every second, labelled `go` and `stop` in turn, cut as the Epochs
+  strip cuts them.

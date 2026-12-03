@@ -179,6 +179,50 @@ there. A local
 plugin that is a program of its own (`meegxer-plugin add --local`) cannot run
 in the image: Sterile mode refuses it, saying so.
 
+## The worker's protocol
+
+The worker speaks the plugin protocol's framing (`spec/plugin-protocol.md`),
+but it is not a plugin: both ends are the same MeegXer version (the
+`hello` reply's `manifest` is `{"name": "meegxer.sterile_worker", "version":
+V}` and the host refuses another `V`), so this part is internal and may change
+with any release.
+
+- `call` → `return`: `impl` (`module:qualname` of a MeegXer processor class),
+  `method` (`fit`, `fit_labelled`, `fit_rails`, `fit_features`, `transform`,
+  `transform_rails`, `transform_features`, `flush`, `describe_model`) and
+  `args`, a tree; `model_id` and `model_arg` name the argument that is the
+  model, loaded once with `load_model`. Reply `{"type": "return", "value":
+  TREE}`, or `{"type": "raised", "exception": NAME, "message": TEXT}` when the
+  node raised (the host raises the same kind of error).
+- `chain` → `return` (live runs): `calls`, a list of `transform` calls
+  (`impl`, `args` with the model left out, `model_id`, `channel_types`).
+  The first is a `call`'s `transform` (its error is `raised`); each next
+  one takes the block the one before returned as its first argument, and
+  runs only when that is a block with samples whose channels are all of
+  its `channel_types` (the chain stops there, and at a call that raises).
+  Reply `{"type": "return", "value": TREE, "ahead": [TREE, ...]}`: the
+  first call's value and those of the calls after it that ran, in order.
+  The host uses an `ahead` value only for the very call it answers.
+- Trees keep Python's types: `{"__a": NAME}` an array of the frame (any dtype:
+  others than the wire's travel as bytes with `dtype` and `shape`), `{"__f":
+  "nan"}` a non-finite float, `{"__t": [...]}` a tuple, `{"__d": {...}}` a
+  mapping, `{"__o": TYPE, "f": {...}}` one of MeegXer's block types (`Block`,
+  `FeatureBlock`, `SignalInfo`, `Event`, `EventBlock`, `Windows`,
+  `TransformResult`). Signal data keeps its dtype (float64), not float32.
+- A frame may be up to 64 GiB: offline, a whole recording travels in one
+  `transform`.
+- A custom script in Sterile mode runs in a container of the same image
+  (`python -m meegxer.plugins.sterile_script`). Before the plugin protocol
+  starts, the host sends one frame `{"type": "script", "name": NAME,
+  "folder": BOOL, "files": [{"name": PATH, "data": ARRAY, "sha256": HEX},
+  ...]}` with each file's bytes as a `uint8` array (at most 128 MiB in all):
+  one file (`NAME` is its file name), or every file of a script folder (`NAME`
+  is the folder's name, `PATH` a `/`-separated path inside it). The container
+  checks each file against its `sha256`, refuses a path that leaves the
+  folder, writes the files to its private `/tmp` and serves the file or folder
+  as `python -m meegxer.plugins.script FILE|FOLDER` does: the rest of the
+  stream is the plugin protocol above.
+
 ## For developers
 
 The core reaches the Sterile code only through the `meegxer.isolation`

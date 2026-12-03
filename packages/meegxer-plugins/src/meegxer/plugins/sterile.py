@@ -4,7 +4,7 @@ One worker per run (a container with no network and a read-only filesystem;
 ``docs/STERILE.md``) holds every built-in processor of the pipeline. On the host
 each of them is replaced by a ``SterileProcessor``, a proxy that hands every
 call (fit, transform, flush, ...) to the worker over the plugin wire format
-(``spec/plugin-protocol.md`` → *Sterile worker*) and returns its answer. The
+(``docs/STERILE.md`` → *The worker's protocol*) and returns its answer. The
 schedulers, stages, rails, calibration and sessions are unchanged: they call
 the proxy as they would call the node, and the host keeps model and state, so
 a worker that dies is restarted and goes on where it stopped.
