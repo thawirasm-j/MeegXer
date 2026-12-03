@@ -34,7 +34,9 @@ define it.
     node that needs fitting, since 0.2.6, also without invalidating its model),
     `availability` (online | offline | both) and the per-parameter `advanced` flag
     (hidden in the UI's friendly mode). 0.2.2 added the per-parameter `primary` flag
-    (crucial parameters, shown on the node's strip in friendly mode).
+    (crucial parameters, shown on the node's strip in friendly mode); 0.2.24
+    the `display_only` flag (changes only how something is shown: left out of
+    the fingerprint models and the output cache depend on).
   - 0.2.8: the host never sends a node a block with zero samples; the empty
     result of a delaying node is not handed on (`plugin-protocol.md`).
   - `session.schema.json` and `session.md` (0.2.9, session format 1.0): the

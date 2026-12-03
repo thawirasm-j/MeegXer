@@ -111,6 +111,7 @@ def manifest_to_dict(manifest: Manifest) -> dict[str, Any]:
                 "description": p.description,
                 "advanced": p.advanced,
                 "primary": p.primary,
+                "display_only": p.display_only,
                 "step": p.step,
                 "path": p.path,
                 "extensions": list(p.extensions),

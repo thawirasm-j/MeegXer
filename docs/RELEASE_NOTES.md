@@ -19,6 +19,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   them. A plugin and MeegXer now check each other's spec version when they
   start, so an incompatible plugin is refused with a message naming the
   version to update to.
+- **A Review strip's display settings no longer ask for a refit** (spec
+  0.2.24). Changing the montage, filters, sensitivity or page the review
+  window opens with marked every fitted strip after it "needs refit" and ran
+  the rest of the pipeline again; these settings now only change the display.
+  A plugin can mark its own such settings `display_only` in its manifest.
 - **A renamed setting no longer refuses a pipeline** (spec 0.2.24). A
   pipeline that picks settings to show on a strip (advanced mode) loads even
   when the strip no longer has one of them (renamed in a later version, say):

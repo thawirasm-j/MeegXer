@@ -153,6 +153,7 @@ class ParamSpec:
     description: str = ""
     advanced: bool = False
     primary: bool = False
+    display_only: bool = False  # left out of fingerprints (0.2.24, D4)
     step: float | None = None
     path: str = ""  # "file", "folder" or "save": the string is a path (0.2.20)
     extensions: tuple[str, ...] = ()
@@ -265,6 +266,7 @@ class Manifest:
                 description=p.get("description", ""),
                 advanced=p.get("advanced", False),
                 primary=p.get("primary", False),
+                display_only=p.get("display_only", False),
                 step=p.get("step"),
                 path=p.get("path", ""),
                 extensions=tuple(p.get("extensions", ())),

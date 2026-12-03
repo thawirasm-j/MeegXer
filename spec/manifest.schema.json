@@ -237,6 +237,11 @@
           "description": "A crucial parameter: shown on the node's strip in the UI's friendly mode.",
           "type": "boolean",
           "default": false
+        },
+        "display_only": {
+          "description": "Changes only how something is shown (spec 0.2.24): left out of the fingerprint a fitted model and the output cache depend on, so changing it never marks a refit.",
+          "type": "boolean",
+          "default": false
         }
       },
       "oneOf": [
@@ -263,7 +268,8 @@
             "description": true,
             "unit": true,
             "advanced": true,
-            "primary": true
+            "primary": true,
+            "display_only": true
           },
           "patternProperties": {"^x-": true},
           "additionalProperties": false
@@ -291,7 +297,8 @@
             "description": true,
             "unit": true,
             "advanced": true,
-            "primary": true
+            "primary": true,
+            "display_only": true
           },
           "patternProperties": {"^x-": true},
           "additionalProperties": false
@@ -307,7 +314,8 @@
             "name": true,
             "description": true,
             "advanced": true,
-            "primary": true
+            "primary": true,
+            "display_only": true
           },
           "patternProperties": {"^x-": true},
           "additionalProperties": false
@@ -331,7 +339,8 @@
             "name": true,
             "description": true,
             "advanced": true,
-            "primary": true
+            "primary": true,
+            "display_only": true
           },
           "required": [
             "choices"
@@ -367,7 +376,8 @@
             "name": true,
             "description": true,
             "advanced": true,
-            "primary": true
+            "primary": true,
+            "display_only": true
           },
           "patternProperties": {"^x-": true},
           "additionalProperties": false
