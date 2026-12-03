@@ -24,7 +24,7 @@ import numpy as np
 from scipy import signal as sps
 
 from meegxer.core.block import Block, FeatureBlock, SignalInfo
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import Mode, Params, Processor, TransformResult
 from meegxer.core.serialization import State
 from meegxer.nodes.references import credits
@@ -68,7 +68,7 @@ def analysis_manifest(
                  dict(WINDOW_PARAMS[1], default=step)]  # fmt: skip
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": name,
             "version": "0.1.0",
             "type": "analysis",
@@ -544,7 +544,7 @@ class HilbertEnvelope(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.nodes.hilbert_envelope",
             "version": "0.2.0",
             "type": "stream",
@@ -651,7 +651,7 @@ class HilbertEnvelopeAnalytic(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.nodes.hilbert_envelope_analytic",
             "version": "0.1.0",
             "type": "stream",

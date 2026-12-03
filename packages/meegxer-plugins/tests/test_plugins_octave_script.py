@@ -15,6 +15,7 @@ import pytest
 
 from meegxer.core.batch import BatchScheduler
 from meegxer.core.graph import Graph
+from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.probes import MemoryProbe
 from meegxer.core.sources import SyntheticSource
 from meegxer.core.stage import Stage
@@ -70,6 +71,7 @@ def write(folder: Path, name: str, text: str) -> Path:
 
 def test_settings_come_from_the_help_block(tmp_path: Path) -> None:
     manifest = script_manifest(write(tmp_path, "lab_bandpass", BANDPASS))
+    assert manifest["spec_version"] == SPEC_VERSION  # the host's (spec/README.md)
     assert manifest["name"] == "script.lab_bandpass"
     assert (
         manifest["description"] == "Band-pass with EEGLAB's firfilt (pop_eegfiltnew)."

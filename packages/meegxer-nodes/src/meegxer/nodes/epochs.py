@@ -35,7 +35,7 @@ import numpy as np
 from mne.baseline import rescale
 
 from meegxer.core.block import CHANNEL_TYPES, Block, Event, FeatureBlock, concat_blocks
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import Mode, Params, Processor, RailInput, TransformResult
 from meegxer.core.serialization import State
@@ -53,7 +53,7 @@ class Epochs(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.20",
+            "spec_version": SPEC_VERSION,
             "name": "meegxer.nodes.epochs",
             "version": "0.2.0",
             "type": "stream",

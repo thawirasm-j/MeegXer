@@ -18,7 +18,7 @@ from typing import Any, ClassVar
 import numpy as np
 
 from meegxer.core.block import FeatureBlock
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink
 from meegxer.core.ports import PortTypeError
@@ -131,7 +131,7 @@ class EpochsWriter(Sink):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": EPOCHS_WRITER,
             "version": "0.1.0",
             "type": "stream",

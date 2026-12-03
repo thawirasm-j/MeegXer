@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block, Event, FeatureBlock
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import Params, Processor, RailInput, TransformResult
 from meegxer.core.references import credits
 from meegxer.core.serialization import State
@@ -88,7 +88,7 @@ class EpochReview(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.20",
+            "spec_version": SPEC_VERSION,
             "name": EPOCH_REVIEW_NODE,
             "version": "0.2.0",
             "type": "stream",

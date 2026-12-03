@@ -134,3 +134,12 @@ def test_a_session_s_version_governs_its_pipeline_s(registry: Registry) -> None:
         load_session(session, registry)
     del session["spec_version"]  # a session without one: the pipeline's governs
     load_session(session, registry)
+
+
+def test_every_built_in_carries_the_host_s_spec_version(registry: Registry) -> None:
+    """Built-ins ship with the host, so they are written for its version
+    (spec/README.md); the freeze restamps them all at once."""
+    stamps = {
+        name: registry.get(name).manifest.spec_version for name in registry.names()
+    }
+    assert stamps and {v for v in stamps.values()} == {SPEC_VERSION}, stamps

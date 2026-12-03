@@ -6,6 +6,11 @@ define it.
 
 - **Versioning:** semver, recorded in `VERSION`, independent of package versions.
   `0.x` means unstable: any minor bump may break compatibility.
+  A manifest's, pipeline's or session's `spec_version` is the spec version it
+  was written for: at least the version that added each field it uses. A
+  host reads it under one gate (0.2.24). MeegXer's built-in nodes, and the
+  manifests it makes for custom and Octave scripts, carry the host's own
+  version; a plugin's manifest carries the version its author wrote it for.
 - **Contents:**
   - `manifest.schema.json` (0.2.0): node manifest: identity (`name`, `version`),
     `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,

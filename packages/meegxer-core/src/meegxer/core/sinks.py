@@ -28,7 +28,7 @@ from typing import IO, Any, ClassVar, Literal
 import numpy as np
 
 from meegxer.core.block import Block, Event, FeatureBlock
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink
 from meegxer.core.ports import PortTypeError
@@ -47,7 +47,7 @@ def _sink_manifest(
 ) -> Manifest:
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": SPEC_VERSION,
             "name": name,
             "version": "0.1.0",
             "type": "stream",

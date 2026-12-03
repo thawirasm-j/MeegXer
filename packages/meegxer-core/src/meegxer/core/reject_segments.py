@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, ClassVar
 
 from meegxer.core.block import CHANNEL_TYPES, Block
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import Params, Processor, RailInput, TransformResult
 from meegxer.core.references import credits
 from meegxer.core.serialization import State
@@ -31,7 +31,7 @@ class RejectSegments(Processor):
 
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.20",
+            "spec_version": SPEC_VERSION,
             "name": REJECT_NODE,
             "version": "0.1.0",
             "type": "stream",

@@ -24,7 +24,7 @@ from meegxer.core.epochs_out import (
     channel_types,
     epochs_array,
 )
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import AnyBlock, Sink
 from meegxer.core.ports import PortTypeError
 from meegxer.core.sinks import BOUNDARY, make_raw
@@ -73,7 +73,7 @@ class RawInput(FileSource):
 
 def _output_manifest(name: str, input_type: str, what: str) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.0", "name": name, "version": "0.1.0",
+        "spec_version": SPEC_VERSION, "name": name, "version": "0.1.0",
         "type": "stream", "role": "sink", "availability": "offline",
         "description": f"{what} as an MNE object (meegxer.api.run)",
         "inputs": [{"name": "in", "type": input_type}], "outputs": [],

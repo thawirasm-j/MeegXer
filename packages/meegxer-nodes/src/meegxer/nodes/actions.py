@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any, ClassVar
 
 from meegxer.core.block import Event
-from meegxer.core.manifest import Manifest
+from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.node import ActionSink
 from meegxer.nodes.references import credits
 
@@ -97,7 +97,7 @@ class KeyboardSink(ActionSink):
     """Presses a key for each mapped event, only while armed by hand."""
 
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.23",
+        "spec_version": SPEC_VERSION,
         "name": "meegxer.nodes.keyboard",
         "version": "0.1.0",
         "type": "stream",
