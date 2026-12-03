@@ -38,7 +38,8 @@ are in. References are `file:line` at the audited commit.
 - **Hashes (D6):** `sha256:<hex>` everywhere; bare hex is read as deprecated
   (done, spec 0.2.24).
 - **Lists in strings (D8):** comma-separated strings at 1.0, their format
-  written down; JSON arrays can come in 1.x as an addition.
+  written down (`spec/README.md`); JSON arrays can come in 1.x as an
+  addition.
 
 ## B. Blockers: the freeze cannot be declared without these
 
@@ -232,7 +233,8 @@ Each with the recommendation first.
   the embedded pipeline's must equal it.
 - **D8. Lists as comma-separated strings** (`frequencies`, `keys`, `labels`,
   `reject`). *Recommended:* keep strings at 1.0 and write the format down;
-  JSON arrays can be added in 1.x. *Or:* allow arrays before the freeze. *Decided:* strings.
+  JSON arrays can be added in 1.x. *Or:* allow arrays before the freeze. *Decided:* strings;
+  the format is written in `spec/README.md` (0.2.24).
 - **D9. A plugin's reply `info`** (bug above). *Recommended:* the host carries
   types, positions and classes over by channel label; the wire unchanged.
 - **D10. The manifest's `image` field** (parsed, never used; the host takes

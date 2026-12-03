@@ -14,6 +14,13 @@ define it.
   Fields named `x-*` are free for anyone's use in any object the schemas
   define; readers ignore them. A field a later version adds is refused by an
   earlier reader, which names the newer version the file was written for.
+- **Lists in parameters** (written down at 0.2.24): a parameter that holds a
+  list (channel or event labels, frequencies, key maps, bands) is a `string`:
+  items separated by commas, the spaces around each item ignored, empty items
+  skipped (`"8, 10,12"` and `"8,10,12,"` are the same list). An item with
+  parts writes them `label=value` (a key map: `pred_left=left`) or
+  `name:low-high` (a band: `alpha:8-13`). JSON arrays may be accepted as well
+  in a 1.x minor; strings stay valid.
 - **Contents:**
   - `manifest.schema.json` (0.2.0): node manifest: identity (`name`, `version`),
     `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,
