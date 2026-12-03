@@ -22,6 +22,7 @@ import math
 import os
 import platform
 import re
+import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -39,6 +40,7 @@ from meegxer.core.graph import Graph, GraphError
 from meegxer.core.manifest import (
     SPEC_VERSION,
     SpecVersionError,
+    SpecVersionWarning,
     check_spec_version,
     newer_spec_hint,
 )
@@ -175,6 +177,22 @@ def sha256_file(path: Path) -> str:
     return "sha256:" + digest.hexdigest()
 
 
+def _code_hash(value: object) -> str:
+    """A provenance ``sha256`` as bare hex. Sessions write ``sha256:<hex>``,
+    like every other hash in them (spec 0.2.24, D6); bare hex, as written
+    before, is read with a deprecation warning."""
+    text = str(value)
+    if text.startswith("sha256:"):
+        return text.removeprefix("sha256:")
+    warnings.warn(
+        "a session's provenance sha256 as bare hex is deprecated (spec 0.2.24): "
+        "save the session again to write sha256:<hex>",
+        SpecVersionWarning,
+        stacklevel=4,
+    )
+    return text
+
+
 def environment() -> dict[str, Any]:
     packages = {}
     for name in PACKAGES:
@@ -219,6 +237,8 @@ def build_session(
         entry: dict[str, Any] = {"node": node.manifest.name,
                                  "version": node.manifest.version}  # fmt: skip
         provenance = impl_cls.provenance() if hasattr(impl_cls, "provenance") else {}
+        if provenance.get("sha256"):  # the algorithm named, as in every hash (D6)
+            provenance = {**provenance, "sha256": f"sha256:{provenance['sha256']}"}
         if provenance:
             entry["provenance"] = provenance
         if node.manifest.references:  # what to cite, so the session stands alone
@@ -363,6 +383,7 @@ def _check_nodes(
                 f"recorded {want} ({recorded['provenance'].get('image', '?')})"
             )
         code = recorded.get("provenance", {}).get("sha256")  # a local plugin's files
+        code = _code_hash(code) if code else code
         if code and installed.get("sha256") != code:
             problems.append(
                 "plugin code changed since the session was saved "

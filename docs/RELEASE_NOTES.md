@@ -19,6 +19,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   them. A plugin and MeegXer now check each other's spec version when they
   start, so an incompatible plugin is refused with a message naming the
   version to update to.
+- **Every hash in a session names its algorithm** (spec 0.2.24): a custom
+  script's or local plugin's code hash is saved as `sha256:<hex>`, like file
+  and model hashes. Sessions saved before still load, with a deprecation
+  warning until they are saved again.
 - **A Review strip's display settings no longer ask for a refit** (spec
   0.2.24). Changing the montage, filters, sensitivity or page the review
   window opens with marked every fitted strip after it "needs refit" and ran

@@ -1,3 +1,4 @@
+import copy
 from collections.abc import Callable
 from pathlib import Path
 
@@ -171,7 +172,7 @@ def test_fitted_plugin_round_trips_through_a_session(
     assert session["nodes"]["c"]["provenance"] == {
         "command": list(launcher.argv),
         "unsandboxed": True,
-        "sha256": origin_of(entry)["sha256"],  # of the plugin's code file
+        "sha256": "sha256:" + origin_of(entry)["sha256"],  # its code file (D6)
     }
     assert session["models"]["c"]["data"]  # readable JSON of the plugin's model
 
@@ -184,6 +185,17 @@ def test_fitted_plugin_round_trips_through_a_session(
     again = BatchScheduler().run(loaded.graph)
     assert again.fitted == [] and first.fitted == ["c"]
 
+    # saved before spec 0.2.24: bare hex, read with a deprecation warning (D6)
+    from meegxer.core.manifest import SpecVersionWarning
+
+    legacy = copy.deepcopy(session)
+    legacy["nodes"]["c"]["provenance"]["sha256"] = origin_of(entry)["sha256"]
+    with pytest.warns(SpecVersionWarning, match="bare hex is deprecated"):
+        older = load_session(legacy, registry)  # the same code: not refused
+    assert model_status(older.graph, offline_input_fingerprints(older.graph)) == {
+        "c": "reused"
+    }
+
     # the code changed since the session was saved: refused, like another image
     from meegxer.core.session import SessionError
 
@@ -194,7 +206,7 @@ def test_fitted_plugin_round_trips_through_a_session(
     other.add(changed)
     with pytest.raises(SessionError, match="plugin code changed"):
         load_session(session, other)
-    for g in (graph, loaded.graph):
+    for g in (graph, loaded.graph, older.graph):
         impl = g["c"].impl
         assert isinstance(impl, Stage)
         impl.processor.close()
