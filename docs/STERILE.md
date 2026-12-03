@@ -184,8 +184,9 @@ in the image: Sterile mode refuses it, saying so.
 The worker speaks the plugin protocol's framing (`spec/plugin-protocol.md`),
 but it is not a plugin: both ends are the same MeegXer version (the
 `hello` reply's `manifest` is `{"name": "meegxer.sterile_worker", "version":
-V}` and the host refuses another `V`), so this part is internal and may change
-with any release.
+V, "code": HASH}`, and the host refuses another `V`, or another `HASH`: a
+SHA-256 of MeegXer's code, so an image built before a change is refused), so
+this part is internal and may change with any release.
 
 - `call` → `return`: `impl` (`module:qualname` of a MeegXer processor class),
   `method` (`fit`, `fit_labelled`, `fit_rails`, `fit_features`, `transform`,

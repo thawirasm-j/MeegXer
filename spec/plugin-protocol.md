@@ -17,13 +17,23 @@ sees no difference.
 The host runs a plugin image as
 
 ```
-docker run --rm -i --network none --read-only --tmpfs /tmp \
-  --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g IMAGE
+docker run --rm -i --name NAME --network none --read-only --tmpfs /tmp:rw,size=64m \
+  --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g \
+  [--cpus N] [--cpuset-cpus CPUS] IMAGE
 ```
 
-(or the same with Podman). The plugin has no network, no devices and a read-only
-filesystem. All data arrives over stdin. Plugins never perform actions: they return
-blocks and Events, and trusted host-side sinks act on them.
+(or the same with Podman). A host may add `--cpus` (a CPU cap); in a live run
+MeegXer adds `--cpuset-cpus`, keeping the plugin off the CPU its own timing
+runs on. A container plugin has no network, no devices and a read-only filesystem
+(a 64 MB `/tmp` aside). All data arrives over stdin. Plugins never perform
+actions: they return blocks and Events, and trusted host-side sinks act on them.
+
+A plugin may also run **unsandboxed**, as a local process with the user's
+permissions (network and files included): a custom script, or a local command
+added with `meegxer-plugin add --local`. The protocol is the same; only the
+sandbox is missing, so a host runs one only after the user has accepted that
+risk (CLAUDE.md rule 9, `docs/CUSTOM_SCRIPTS.md`). The sentences above about
+network and files hold for container plugins only.
 
 ## Framing
 
@@ -103,10 +113,11 @@ There is one request in flight at a time.
 Request: `{"type": "hello", "id": 1, "spec_version": "0.2.24"}`: the spec
 version the host speaks.
 Reply: `{"type": "hello", "id": 1, "spec_version": "0.2.24", "manifest": {...},
-"sdk": "meegxer-python/0.1.0"}`: the spec version the plugin speaks (its SDK's;
+"sdk": "meegxer-python/0.2.24"}`: the spec version the plugin speaks (its SDK's;
 the manifest's own `spec_version` is the version the manifest was written for).
-The manifest follows `manifest.schema.json` with `role` `processor`. Names
-starting with `meegxer.` are reserved for built-ins.
+The manifest follows `manifest.schema.json` with `role` `processor` and a
+Signal main input; names starting with `meegxer.` are reserved for built-ins
+(`manifest.md`, *Plugins*). `sdk` names the SDK and the spec version it speaks.
 
 Versions (0.2.24) are checked both ways, by series (`README.md`: 1.x from 1.0
 on, each 0.x minor before). The host refuses a plugin that speaks a newer
@@ -122,7 +133,8 @@ them in a minor version.
 
 Request fields: `params`, `info`, `sample_index`, `timestamp`; array `data` (the
 calibration signal). Reply: `{"type": "model", "model": TREE}` plus the model's
-arrays. Only sent when the manifest has `requires_fit: true`.
+arrays; the model is an object (a tree whose top is a mapping). Only sent when
+the manifest has `requires_fit: true`.
 
 With `fit_events: true` in the manifest (0.2.16) the request also carries
 `events`: the events inside the calibration stretch, each
@@ -168,7 +180,8 @@ is an error naming the plugin:
   the fields above, a `label` of 1 to 256 characters without control
   characters (tabs, newlines), a `sample_index` within the input given, a
   `duration` ≥ 0, and a `payload` of up to 32 plain values (text up to 256
-  characters, finite numbers, true/false, null) by name;
+  characters, finite numbers, true/false, null) by name, each name up to 64
+  characters;
 - each stderr line is kept up to 4 KB;
 - in a live run, a result within 2 s of the request: a plugin that does not
   answer is stopped, not restarted, and the run passes the strip's input
@@ -229,16 +242,19 @@ or `{"type": "features", "windows": [...]}`. Events are always written through
 them from a dict result's `rails`.
 
 The host owns model and state; the plugin keeps nothing between blocks except the
-models it was given. A plugin that crashes or times out is restarted and continues
-with the state the host already holds.
+models it was given. A plugin that crashes is restarted (up to 3 times in a
+row) and continues with the state the host already holds; so is one that times
+out offline. In a live run a plugin that times out is stopped, not restarted
+(above).
 
 ### `flush` → `result` (0.2)
 
 Sent once at the end of a stream (offline runs, conformance), with the same fields as
-`transform` but no `data`, `sample_index` or `timestamp`. A plugin with look-ahead
+`transform` but no `data`, `sample_index`, `timestamp` or `rails`. A plugin with look-ahead
 replies with the samples it still holds (a `result` with `sample_index`); any other
 plugin replies with an empty `data` array, or with a `bad_request` error (0.1
-plugins), which the host treats as "nothing held".
+plugins, which do not know the message), which the host treats as "nothing
+held".
 
 ### `shutdown` → `ok`
 
@@ -247,14 +263,30 @@ The plugin replies and exits with status 0.
 ### Errors
 
 Instead of the expected reply a plugin may answer
-`{"type": "error", "id": N, "error": CODE, "message": "..."}`:
+`{"type": "error", "id": N, "error": CODE, "message": "..."}`. A frame the
+plugin cannot read (bad magic, a truncated header) ends it: the SDKs exit, and
+the host treats that as a crash.
 
 | Code | Meaning |
 |---|---|
-| `bad_request` | malformed frame or unknown message type; the plugin keeps running |
+| `bad_request` | a request the plugin does not know (an unknown message type); the plugin keeps running |
 | `unknown_model` | `model_id` not loaded; the host sends `load_model` and retries |
 | `plugin_error` | the plugin's own code failed on this request |
 | `unsupported_version` | (to `hello`) the host speaks an older spec series than the plugin; the plugin exits |
+
+## SDKs
+
+What each SDK in `packages/meegxer-plugins/sdk/` supports (a plugin written
+without an SDK can do all of the protocol):
+
+| | Python | Octave |
+|---|---|---|
+| `fit`, `transform`, `flush`, `load_model` | yes | yes |
+| `fit_events` (events in `fit`) | yes (`info["events"]`) | yes (`info.events`) |
+| rail inputs and outputs (`rails`) | yes | no |
+| feature results (`features`, an analysis plugin) | yes | no |
+| changed signal `info` in a result | yes | no |
+| `MEEGXER_PROTOCOL_FD` | yes | yes |
 
 ## Sterile worker
 

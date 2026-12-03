@@ -57,7 +57,7 @@ function meegxer_plugin_run (manifest, fit_fn, transform_fn, flush_fn)
           mx_write_frame (struct ("type", "hello", "id", rid,
                                   "spec_version", MX_SPEC_VERSION (),
                                   "manifest", manifest,
-                                  "sdk", "meegxer-octave/0.1.0"), {});
+                                  "sdk", ["meegxer-octave/" MX_SPEC_VERSION()]), {});
         case "shutdown"
           mx_write_frame (struct ("type", "ok", "id", rid), {});
           return;
