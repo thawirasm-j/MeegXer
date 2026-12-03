@@ -76,7 +76,11 @@
             "engine": {"type": ["string", "null"]},
             "command": {"type": "array", "items": {"type": "string"}},
             "unsandboxed": {"type": "boolean"},
-            "sha256": {"type": "string"},
+            "sha256": {
+              "description": "sha256:<hex> (spec 0.2.24); bare hex, as written before, is read as deprecated.",
+              "type": "string",
+              "pattern": "^(sha256:)?[0-9a-f]{64}$"
+            },
             "script": {"type": "string"},
             "octave_script": {"type": "string"},
             "eeglab": {"type": "string"},
