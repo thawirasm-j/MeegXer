@@ -498,3 +498,32 @@ def test_stop_offline_ends_a_run_waiting_at_a_review(
     status = wait_for(daemon, {"stopped", "error", "done"})
     assert status["state"] == "stopped" and status["error"] == ""
     assert not status["stopping"] and not file.exists()
+
+
+@pytest.mark.parametrize(
+    ("change", "refit"),
+    [({"montage": "laplacian"}, False), ({"highpass": "0.5", "page": "20"}, False),
+     ({"reject": "BAD,ARTIFACT"}, True)],
+)  # fmt: skip
+def test_display_presets_never_mark_downstream_models_for_refit(
+    change: dict[str, str], refit: bool
+) -> None:
+    """D4 (docs/SPEC_FREEZE.md): the presets the review window opens with are
+    ``display_only``: left out of the fingerprint the nodes after it, their
+    models and the output cache depend on. Other settings still count."""
+    from meegxer.core.batch import offline_input_fingerprints
+
+    def after_review(review: dict[str, str]) -> str:
+        data = {"spec_version": SPEC_VERSION, "nodes": [
+            {"id": "src", "node": "meegxer.core.synthetic",
+             "params": {"duration": 4.0, "n_channels": 2, "sfreq": 100.0}},
+            {"id": "rev", "node": "meegxer.core.review", "params": review},
+            {"id": "hp", "node": "meegxer.nodes.iir_filter"}]}  # fmt: skip
+        return offline_input_fingerprints(
+            Graph.from_dict(data, Registry.from_entry_points())
+        )["hp"]
+
+    assert (after_review({}) != after_review(change)) is refit
+    manifest = Registry.from_entry_points().get("meegxer.core.review").manifest
+    shown = {p.name for p in manifest.params if p.display_only}
+    assert shown == {"montage", "highpass", "lowpass", "notch", "sensitivity", "page"}

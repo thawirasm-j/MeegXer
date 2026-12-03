@@ -171,8 +171,11 @@ class Stage:
 
         A fitted node's live parameters act in ``transform`` only (manifest
         ``live_params``), so they are left out: changing one needs no refit.
+        Display-only parameters (``display_only``, D4) change only how
+        something is shown, so they are left out on every node.
         """
-        params = self.params
+        shown = {p.name for p in self.manifest.params if p.display_only}
+        params = {k: v for k, v in self.params.items() if k not in shown}
         if self.manifest.requires_fit:
             params = {
                 k: v for k, v in params.items() if k not in self.manifest.live_params

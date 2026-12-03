@@ -33,7 +33,8 @@ are in. References are `file:line` at the audited commit.
 - **`strip_params` (D3):** display only, so a name the node does not have is
   dropped with a warning instead of refusing the pipeline (done, spec 0.2.24).
 - **Display-only parameters (D4):** a manifest flag marks them; they are left
-  out of the model fingerprint, so changing one never marks a refit.
+  out of the model fingerprint, so changing one never marks a refit (done,
+  `display_only`, spec 0.2.24).
 - **Hashes (D6):** `sha256:<hex>` everywhere; bare hex is read as deprecated.
 - **Lists in strings (D8):** comma-separated strings at 1.0, their format
   written down; JSON arrays can come in 1.x as an addition.
@@ -217,7 +218,8 @@ Each with the recommendation first.
 - **D4. Review display presets are processing parameters** (`montage`,
   `highpass`, … in `params`, `review.py:320-326`), so changing one marks
   downstream models "needs refit". *Recommended:* a manifest flag for
-  display-only parameters, left out of the fingerprint. *Or:* keep. *Decided:* the flag.
+  display-only parameters, left out of the fingerprint. *Or:* keep. *Decided:* the flag; done
+  (`display_only`, spec 0.2.24).
 - **D5. Pass-through has three names** (`pass_uncalibrated`,
   `set_pass_uncalibrated`, `meegxer passthrough`). *Recommended:* keep the
   pipeline key (frozen); the CLI and RPC are internal and may keep theirs.

@@ -318,9 +318,11 @@ class ReviewStrip(Processor):
                 # the display the window opens with; the reviewer can change it
                 {"name": "montage", "type": "enum", "default": REVIEWER,
                  "choices": [REVIEWER, *MONTAGES], "advanced": True,
+                 "display_only": True,
                  "description": "Display montage to start with"},
                 *({"name": key, "type": "enum", "default": REVIEWER,
                    "choices": [REVIEWER, *values], "advanced": True,
+                   "display_only": True,
                    "description": f"Display {key} to start with "
                                   f"({PRESET_UNITS[key]})"}
                   for key, values in PRESET_CHOICES.items()),
