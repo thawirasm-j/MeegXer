@@ -124,6 +124,10 @@ def test_strip_shows_crucial_or_picked_params(doc: PipelineDoc) -> None:
     assert doc.shown_params(hp, advanced=True) == ["order", "phase"]
     assert doc.shown_params(hp, advanced=False) == ["kind", "low"]
     assert doc.format_param(hp, "low") == "1 Hz"
+    hp.strip_params = ["gone", "order"]  # renamed since (D3): dropped, not shown
+    assert doc.shown_params(hp, advanced=True) == ["order"]
+    hp.strip_params = ["gone"]
+    assert doc.shown_params(hp, advanced=True) == ["kind", "low"]
 
 
 def test_feature_strips_branch_off_untapped_and_build_a_graph(doc: PipelineDoc) -> None:

@@ -59,7 +59,7 @@
             "pattern": "^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
           },
           "strip_params": {
-            "description": "UI: parameters shown on the node's strip in advanced mode (up to 3). Display only; does not affect processing.",
+            "description": "UI: parameters shown on the node's strip in advanced mode (up to 3). Display only; does not affect processing. A name the node does not have is dropped with a warning (0.2.24).",
             "type": "array",
             "items": {
               "type": "string"

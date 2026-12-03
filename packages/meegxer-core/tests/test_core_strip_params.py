@@ -3,7 +3,7 @@
 import pytest
 
 from meegxer.core.control import manifest_to_dict
-from meegxer.core.graph import Graph, GraphError
+from meegxer.core.graph import Graph, GraphError, StripParamsWarning
 from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.registry import Registry
 from meegxer.core.sources import SyntheticSource
@@ -34,11 +34,23 @@ def test_strip_params_round_trip() -> None:
 
 
 @pytest.mark.parametrize(
-    "names", [["nope"], ["sfreq", "seed", "duration", "n_channels"], ["sfreq", "sfreq"]]
+    "names", [["sfreq", "seed", "duration", "n_channels"], ["sfreq", "sfreq"]]
 )
 def test_strip_params_are_checked(names: list[str]) -> None:
     with pytest.raises(GraphError):
         Graph.from_dict(pipeline(strip_params=names), Registry.from_entry_points())
+
+
+def test_an_unknown_strip_param_is_dropped_with_a_warning() -> None:
+    """D3 (docs/SPEC_FREEZE.md): display only, so a name the node does not
+    have (renamed later, say) never refuses the pipeline."""
+    registry = Registry.from_entry_points()
+    with pytest.warns(StripParamsWarning, match=r"\['nope'\] dropped"):
+        graph = Graph.from_dict(pipeline(strip_params=["sfreq", "nope"]), registry)
+    assert graph["src"].strip_params == ("sfreq",)
+    assert graph.to_dict()["nodes"][0]["strip_params"] == ["sfreq"]
+    with pytest.raises(GraphError, match="unknown strip parameter"):
+        graph.set_strip_params("src", ["nope"])  # an explicit choice: refused
 
 
 def test_memory_probe_keeps_a_bounded_history() -> None:

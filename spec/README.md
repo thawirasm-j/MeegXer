@@ -20,7 +20,8 @@ define it.
     enum, string with defaults and bounds), `latency_samples`, `requires_fit`, and
     `image` for external plugins. The core ships an identical copy for validation.
   - `pipeline.schema.json` (0.2.1: per-node `pass_uncalibrated`; 0.2.2: per-node
-    `strip_params`, display only; 0.2.3: `recording` on the source: channel
+    `strip_params`, display only (since 0.2.24 a name the node does not have
+    is dropped with a warning); 0.2.3: `recording` on the source: channel
     names, types, bad flags and positions, a montage, and events; 0.2.4:
     `channel_types` on processors, default EEG only; 0.2.7: an omitted `input`
     takes the nearest earlier node whose output type matches, so Features nodes

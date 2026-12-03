@@ -30,6 +30,13 @@ are in. References are `file:line` at the audited commit.
   pipeline's must be the same.
 - **A plugin's reply `info` (D9):** the host carries channel types, positions
   and classes over by label; the wire is unchanged.
+- **`strip_params` (D3):** display only, so a name the node does not have is
+  dropped with a warning instead of refusing the pipeline (done, spec 0.2.24).
+- **Display-only parameters (D4):** a manifest flag marks them; they are left
+  out of the model fingerprint, so changing one never marks a refit.
+- **Hashes (D6):** `sha256:<hex>` everywhere; bare hex is read as deprecated.
+- **Lists in strings (D8):** comma-separated strings at 1.0, their format
+  written down; JSON arrays can come in 1.x as an addition.
 
 ## B. Blockers: the freeze cannot be declared without these
 
@@ -206,23 +213,23 @@ Each with the recommendation first.
   several sources can come in 1.x as an addition. *Or:* leave it unstated.
 - **D3. `strip_params` (display only) can refuse a pipeline** when a node
   renames a parameter (`graph.py:161-171`). *Recommended:* drop unknown names
-  with a warning.
+  with a warning. *Decided:* so; done (spec 0.2.24).
 - **D4. Review display presets are processing parameters** (`montage`,
   `highpass`, … in `params`, `review.py:320-326`), so changing one marks
   downstream models "needs refit". *Recommended:* a manifest flag for
-  display-only parameters, left out of the fingerprint. *Or:* keep.
+  display-only parameters, left out of the fingerprint. *Or:* keep. *Decided:* the flag.
 - **D5. Pass-through has three names** (`pass_uncalibrated`,
   `set_pass_uncalibrated`, `meegxer passthrough`). *Recommended:* keep the
   pipeline key (frozen); the CLI and RPC are internal and may keep theirs.
 - **D6. Hash format.** Provenance `sha256` is bare hex, file and model hashes
   are `sha256:<hex>`. *Recommended:* `sha256:<hex>` everywhere; bare hex read
-  as deprecated.
+  as deprecated. *Decided:* so.
 - **D7. Two version fields in a session** (top-level `spec_version`, optional
   and unchecked, and the pipeline's). *Recommended:* the session's governs;
   the embedded pipeline's must equal it.
 - **D8. Lists as comma-separated strings** (`frequencies`, `keys`, `labels`,
   `reject`). *Recommended:* keep strings at 1.0 and write the format down;
-  JSON arrays can be added in 1.x. *Or:* allow arrays before the freeze.
+  JSON arrays can be added in 1.x. *Or:* allow arrays before the freeze. *Decided:* strings.
 - **D9. A plugin's reply `info`** (bug above). *Recommended:* the host carries
   types, positions and classes over by channel label; the wire unchanged.
 - **D10. The manifest's `image` field** (parsed, never used; the host takes
