@@ -89,6 +89,12 @@ def test_explicit_fan_out_and_round_trip() -> None:
         (pipeline(dict(SRC, input="x")), "<root>|input|source"),
         ({"spec_version": "0.2.0", "nodes": []}, "nodes"),
         ({"spec_version": "9.0.0", "nodes": [SRC]}, "spec 9.0.0, newer"),
+        # fields by role (spec/pipeline.md)
+        (pipeline(SRC, {"node": "meegxer.core.probe", "pass_uncalibrated": True}),
+         "processors only"),
+        (pipeline(SRC, {"node": "meegxer.core.probe", "channel_types": ["eog"]}),
+         "processors only"),
+        (pipeline(SRC, {"node": "test.pass", "recording": {}}), "applies to sources"),
     ],
 )  # fmt: skip
 def test_invalid_pipelines_rejected(data: dict[str, Any], match: str) -> None:

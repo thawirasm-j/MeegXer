@@ -171,13 +171,16 @@ Manifest:
 
 Pipeline:
 - `pipeline.schema.json:5` says "Spec version 0.2.10"; `spec/README.md:14-22`
-  stops at 0.2.7 and gives the old default for `input`.
+  stops at 0.2.7 and gives the old default for `input`. *Schema fixed;* the
+  README with its rewrite.
 - `pass_uncalibrated`, `channel_types`, `recording` are allowed on any node by
   the schema, refused on the wrong role by the code (`graph.py:219-257`); the
   `channel_types` default is the node's manifest default since 0.2.15, not EEG
-  (`:74, :89`).
+  (`:74, :89`). *Fixed:* `spec/pipeline.md` and the schema; `recording` on a
+  processor was in fact ignored, not refused: now refused.
 - The one-source-first rule is in the code only (`graph.py:133-149`): see D2.
-- Probes are host-managed (the GUI's taps): say so.
+  *Fixed:* `spec/pipeline.md`.
+- Probes are host-managed (the GUI's taps): say so. *Fixed:* `spec/pipeline.md`.
 
 Session:
 - `session.schema.json:5`, `session.md:1, 37, 41` say 0.2.9.
