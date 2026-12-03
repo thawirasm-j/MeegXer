@@ -16,7 +16,8 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   whose pipeline names another spec version than the session is refused.
 - **Room for extensions** (spec 0.2.24): pipelines, sessions and manifests
   may carry fields named `x-*` anywhere, for your own tools; MeegXer ignores
-  them. A plugin and MeegXer now check each other's spec version when they
+  them. Any other field it does not know is refused, now also in a
+  session's provenance, environment and references. A plugin and MeegXer now check each other's spec version when they
   start, so an incompatible plugin is refused with a message naming the
   version to update to.
 - **Every hash in a session names its algorithm** (spec 0.2.24): a custom

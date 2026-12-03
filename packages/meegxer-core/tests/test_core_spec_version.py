@@ -169,3 +169,30 @@ def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
         Graph.from_dict(pipeline(SPEC_VERSION, colour="red"), registry)
     with pytest.raises(SessionError, match="lab"):
         load_session({**session, "lab": 1}, registry)
+
+
+def test_provenance_environment_and_references_are_closed() -> None:
+    """D18 (docs/SPEC_FREEZE.md): the session's last open objects take the
+    fields the spec names and ``x-*``; any other field is refused."""
+    import jsonschema
+
+    from meegxer.core.session import session_schema
+
+    validator = jsonschema.Draft202012Validator(session_schema())
+    provenance = {"image": "lab/gain:1", "x-built-by": "ci"}
+    reference = {"citation": "A. Author (2020)", "x-note": "ok"}
+    environment = {"python": "3.14.0", "x-host": "lab-pc"}
+    node = {"node": "lab.gain", "version": "1.0.0", "provenance": provenance,
+            "references": [reference]}  # fmt: skip
+    session = {"meegxer_session": "1.0", "spec_version": SPEC_VERSION,
+               "pipeline": pipeline(SPEC_VERSION), "nodes": {"gain": node},
+               "environment": environment}  # fmt: skip
+    assert list(validator.iter_errors(session)) == []
+    for where, extra in (
+        (provenance, "builder"),
+        (reference, "pages"),
+        (environment, "hostname"),
+    ):
+        where[extra] = "x"
+        assert [e.message for e in validator.iter_errors(session)], extra
+        del where[extra]
