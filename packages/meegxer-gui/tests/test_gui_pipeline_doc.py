@@ -385,7 +385,7 @@ def test_rail_ports_draw_their_rails_and_readers() -> None:
     base = [manifest_to_dict(registry.get(n).manifest) for n in registry.names()]
 
     def node(name: str, inputs: list[Any], outputs: list[Any]) -> dict[str, Any]:
-        return {"spec_version": "0.2.17", "name": name, "version": "0.1.0",
+        return {"spec_version": "1.0.0", "name": name, "version": "0.1.0",
                 "type": "stream", "role": "processor", "params": [],
                 "inputs": [{"name": "in", "type": "signal"}, *inputs],
                 "outputs": [{"name": "out", "type": "signal"}, *outputs]}  # fmt: skip

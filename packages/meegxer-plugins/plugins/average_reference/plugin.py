@@ -11,7 +11,7 @@ from meegxer_plugin import Plugin, run
 
 class AverageReference(Plugin):
     manifest: ClassVar[dict] = {
-        "spec_version": "0.2.1",
+        "spec_version": "1.0.0",
         "name": "examples.average_reference",
         "version": "0.1.0",
         "type": "stream",

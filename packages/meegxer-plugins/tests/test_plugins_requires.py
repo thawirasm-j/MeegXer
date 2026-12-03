@@ -109,7 +109,7 @@ def test_added_scripts_record_what_they_need(tmp_path: Path) -> None:
               "params": {"duration": 1.0, "n_channels": 2, "sfreq": 100.0}}  # fmt: skip
     graph = Graph.from_dict(
         {
-            "spec_version": "0.2.9",
+            "spec_version": "1.0.0",
             "nodes": [source, {"id": "s", "node": "script.lab_ok"}],
         },
         registry,

@@ -141,7 +141,7 @@ def main() -> int:
     try:
         client.call("ping")
         client.call("load_pipeline", pipeline={
-            "spec_version": "0.2.0",
+            "spec_version": "1.0.0",
             "nodes": [
                 {"id": "input", "node": "meegxer.core.lsl_in",
                  "params": {"stream_name": gen_name, "timeout": 30.0}},

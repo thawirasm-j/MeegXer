@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/thawirasm-j/MeegXer/spec/manifest.schema.json",
+  "$id": "https://raw.githubusercontent.com/thawirasm-j/MeegXer/spec-v1.0.0/spec/manifest.schema.json",
   "title": "MeegXer node manifest",
   "description": "Declares a node: identity, role, ports, parameters and fit requirements. Rules the schema cannot express are in manifest.md; spec_version names the version a manifest was written for.",
   "type": "object",

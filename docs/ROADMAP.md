@@ -178,7 +178,8 @@ reference.
 
 1. **Spec freeze 1.0:** pipeline, session and plugin specs at 1.0 with JSON Schema;
    the deprecation policy written down. Decisions and the audit of each spec
-   against the code: `docs/SPEC_FREEZE.md` (2026-12-02).
+   against the code: `docs/SPEC_FREEZE.md` (2026-12-02). *Done:* spec 1.0.0
+   (manifest, pipeline, session, plugin protocol, BIDS derivatives).
 2. **Validation report** (generated in CI, published in the docs; feeds the
    paper): each built-in against its reference with stated tolerances. Filters
    against MNE and EEGLAB (`pop_eegfiltnew`); re-referencing and CSD against the

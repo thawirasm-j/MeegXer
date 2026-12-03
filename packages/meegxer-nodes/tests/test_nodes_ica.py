@@ -197,7 +197,7 @@ def test_a_spectrum_reads_the_components(tmp_path: Path) -> None:
     from meegxer.core.graph import Graph
     from meegxer.core.registry import Registry
 
-    spec = {"spec_version": "0.2.18", "nodes": [
+    spec = {"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 20.0, "n_channels": 8, "sfreq": 100.0},
          "recording": {"montage": "colin27_1020"}},

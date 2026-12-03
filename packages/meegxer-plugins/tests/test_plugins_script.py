@@ -111,7 +111,7 @@ def test_a_script_strip_runs_offline_after_consent(
     assert cli_main(["add", "--script", str(script), "--accept-risk"]) == 0
     assert "local, unsandboxed" in capsys.readouterr().out
 
-    pipeline = {"spec_version": "0.2.9", "nodes": [
+    pipeline = {"spec_version": "1.0.0", "nodes": [
         {"id": "input", "node": "meegxer.core.synthetic",
          "params": {"duration": 4.0, "n_channels": 3, "sfreq": 200.0}},
         {"id": "bp", "node": "script.bandpass", "params": {"high": 30.0}},
@@ -299,7 +299,7 @@ def test_a_script_fits_on_labelled_trials(tmp_path: Path) -> None:
                       "3.0\t0\tright\n4.5\t0\tleft\n")  # fmt: skip
     cls = script_class(path)
     registry = Registry([*Registry.from_entry_points().as_mapping().values(), cls])
-    graph = Graph.from_dict({"spec_version": "0.2.16", "nodes": [
+    graph = Graph.from_dict({"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 6.0, "n_channels": 3, "sfreq": 200.0},
          "recording": {"events": {"file": str(events)}}},

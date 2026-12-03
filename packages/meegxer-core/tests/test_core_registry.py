@@ -16,7 +16,7 @@ def test_old_builtin_names_resolve_to_the_new_ones() -> None:
 
 
 def test_a_pipeline_saved_with_old_names_still_builds() -> None:
-    saved = {"spec_version": "0.2.0", "nodes": [
+    saved = {"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic", "params": {"duration": 1.0}},
         {"id": "hp", "node": "meegxer.sterile.iir_filter",
          "params": {"kind": "highpass", "low": 1.0}},

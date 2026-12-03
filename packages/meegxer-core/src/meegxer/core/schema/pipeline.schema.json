@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/thawirasm-j/MeegXer/spec/pipeline.schema.json",
+  "$id": "https://raw.githubusercontent.com/thawirasm-j/MeegXer/spec-v1.0.0/spec/pipeline.schema.json",
   "title": "MeegXer pipeline",
   "description": "A processing graph as an ordered node list. Each node's input must name an earlier node, so the graph is acyclic by construction. When input is omitted it defaults to the nearest earlier source or processor whose output port type matches the node's input (since 0.2.7), so a plain list is a linear chain from which Features nodes branch off. Rules the schema cannot express (one source, first; which fields go on which role; probes) are in pipeline.md.",
   "type": "object",

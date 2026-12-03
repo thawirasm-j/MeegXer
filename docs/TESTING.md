@@ -166,7 +166,7 @@ continues. Use the checkout from part A (`git pull` first), so commands run as
 Save as `clean.json` (set the notch to your mains frequency, 50 or 60 Hz):
 
 ```json
-{"spec_version": "0.2.10", "nodes": [
+{"spec_version": "1.0.0", "nodes": [
   {"id": "input", "node": "meegxer.core.synthetic"},
   {"id": "hp", "node": "meegxer.nodes.iir_filter", "params": {"kind": "highpass", "low": 1.0}},
   {"id": "notch", "node": "meegxer.nodes.notch", "params": {"freq": 50.0}},

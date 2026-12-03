@@ -255,7 +255,7 @@ def test_fir_envelope_is_the_same_block_by_block() -> None:
 
 def test_batch_pipeline_writes_band_power_rows(tmp_path: Path) -> None:
     out = tmp_path / "bands.tsv"
-    graph = Graph.from_dict({"spec_version": "0.2.7", "nodes": [
+    graph = Graph.from_dict({"spec_version": "1.0.0", "nodes": [
         {"node": "meegxer.core.synthetic",
          "params": {"duration": 10, "n_channels": 2, "sfreq": 250}},
         {"node": "meegxer.nodes.iir_filter", "params": {"kind": "highpass",

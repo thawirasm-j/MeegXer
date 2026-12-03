@@ -20,7 +20,7 @@ import jsonschema
 
 from meegxer.core.ports import EVENTS_RAIL, Port, PortType
 
-SPEC_VERSION = "0.2.24"
+SPEC_VERSION = "1.0.0"
 
 #: Older spec series a newer MeegXer still reads, with a warning, until 2.0
 #: (the deprecation policy, ``spec/README.md``): 0.2.x under 1.x.
@@ -253,6 +253,14 @@ class Manifest:
             location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
             hint = newer_spec_hint(found)
             raise ManifestError(f"{location}: {exc.message}{hint}") from exc
+        if "latency_samples" in data:  # D11 (docs/SPEC_FREEZE.md)
+            warnings.warn(
+                f"{what}: latency_samples is deprecated since spec 1.0 and "
+                "removed in 2.0; it is informational (each block's "
+                "sample_index reports any lag), so leave it out",
+                SpecVersionWarning,
+                stacklevel=2,
+            )
 
         params = tuple(
             ParamSpec(

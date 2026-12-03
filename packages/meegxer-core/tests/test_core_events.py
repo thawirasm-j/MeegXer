@@ -25,7 +25,7 @@ from meegxer.core.stage import Stage
 
 def manifest(name: str, **extra: object) -> Manifest:
     data: dict[str, object] = {
-        "spec_version": "0.2.16", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}], "params": [],
     }  # fmt: skip
@@ -113,7 +113,7 @@ def synthetic(tmp_path: Path, seconds: float, onsets: list[float]) -> dict[str, 
 
 def graph_of(nodes: list[dict[str, Any]], *impls: tuple[str, Processor]) -> Graph:
     """A chain from a pipeline's source dict plus test processors by id."""
-    graph = Graph.from_dict({"spec_version": "0.2.16", "nodes": nodes},
+    graph = Graph.from_dict({"spec_version": "1.0.0", "nodes": nodes},
                             Registry.from_entry_points())  # fmt: skip
     for node_id, impl in impls:
         graph.add(Stage(impl), id=node_id)

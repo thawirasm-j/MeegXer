@@ -7,6 +7,16 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
+  pipeline, the session file, the plugin protocol and the BIDS-derivatives
+  layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,
+  sessions and plugins written for 0.2.x still load, with a deprecation
+  warning until they are saved again (sessions: run them again with
+  `--session`); MeegXer now saves them for 1.0.0. A plugin built with the
+  0.2 SDK keeps working; rebuild it with the new SDK to drop the warning. A
+  manifest that declares `latency_samples` is told it is deprecated (it was
+  only ever informational). After updating, build the Sterile and Octave
+  images again (`meegxer sterile build`, `meegxer-plugin octave build`).
 - **Files for a newer spec are refused clearly** (spec 0.2.24). A pipeline,
   session or plugin manifest written for a spec this MeegXer does not read yet
   (1.0, say) is refused with a message naming that version and saying to update

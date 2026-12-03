@@ -12,7 +12,7 @@ runner = CliRunner()
 
 
 def write_json(path: Path, nodes: list[dict[str, object]]) -> Path:
-    path.write_text(json.dumps({"spec_version": "0.2.0", "nodes": nodes}))
+    path.write_text(json.dumps({"spec_version": "1.0.0", "nodes": nodes}))
     return path
 
 
@@ -111,7 +111,7 @@ def test_recover_writes_a_crashed_runs_recording(tmp_path: Path) -> None:
 
 def test_export_writes_the_pipeline_as_a_script(tmp_path: Path) -> None:
     pipe = tmp_path / "clean.json"
-    pipe.write_text(json.dumps({"spec_version": "0.2.23", "nodes": [
+    pipe.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "input", "node": "meegxer.core.file"},
         {"id": "hp", "node": "meegxer.nodes.iir_filter", "params": {"low": 1.0}},
     ]}))  # fmt: skip
@@ -126,7 +126,7 @@ def test_export_writes_the_pipeline_as_a_script(tmp_path: Path) -> None:
 
 def test_export_standalone_writes_mne_code(tmp_path: Path) -> None:
     pipe = tmp_path / "clean.json"
-    pipe.write_text(json.dumps({"spec_version": "0.2.23", "nodes": [
+    pipe.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "input", "node": "meegxer.core.file"},
         {"id": "hp", "node": "meegxer.nodes.iir_filter", "params": {"low": 1.0}},
     ]}))  # fmt: skip
@@ -135,7 +135,7 @@ def test_export_standalone_writes_mne_code(tmp_path: Path) -> None:
     text = (tmp_path / "clean_mne.py").read_text()
     assert "signal.butter(" in text and "from meegxer" not in text
     ica = tmp_path / "ica.json"
-    ica.write_text(json.dumps({"spec_version": "0.2.23", "nodes": [
+    ica.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "input", "node": "meegxer.core.file"},
         {"id": "e1", "node": "meegxer.nodes.eog_regression"},
     ]}))  # fmt: skip

@@ -19,7 +19,7 @@ from meegxer.core.stage import Stage
 
 def manifest(name: str, **extra: object) -> Manifest:
     data: dict[str, object] = {
-        "spec_version": "0.2.0", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],
         "params": [{"name": "k", "type": "float", "default": 1.0},
@@ -266,7 +266,7 @@ def test_a_live_writer_records_the_events_rail(tmp_path: object) -> None:
     events.write_text("onset\tduration\ttrial_type\n0.5\t0\tgo\n1.25\t0\tstop\n")
     out = {}
     for mode in ("live", "batch"):
-        spec = {"spec_version": "0.2.23", "nodes": [
+        spec = {"spec_version": "1.0.0", "nodes": [
             {"id": "src", "node": "meegxer.core.synthetic",
              "params": {"duration": 2.0, "n_channels": 2, "sfreq": 100.0},
              "recording": {"events": {"file": str(events)}}},

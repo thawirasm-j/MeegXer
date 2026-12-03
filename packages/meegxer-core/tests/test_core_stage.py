@@ -31,7 +31,7 @@ def manifest(
 ) -> Manifest:
     return Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": "1.0.0",
             "name": f"test.{name}",
             "version": "0.1.0",
             "type": "stream" if output == "signal" else "analysis",
@@ -279,7 +279,7 @@ def test_fit_on_processor_without_fit_is_refused() -> None:
 class LiveSmooth(Smooth):
     manifest: ClassVar[Manifest] = Manifest.from_dict(
         {
-            "spec_version": "0.2.0",
+            "spec_version": "1.0.0",
             "name": "test.live_smooth",
             "version": "0.1.0",
             "type": "stream",
@@ -310,7 +310,7 @@ def test_live_params_of_a_fitted_node_need_no_refit() -> None:
     class ScaledDemean(Demean):
         manifest = Manifest.from_dict(
             {
-                "spec_version": "0.2.0",
+                "spec_version": "1.0.0",
                 "name": "test.sdemean",
                 "version": "0.1.0",
                 "type": "stream",

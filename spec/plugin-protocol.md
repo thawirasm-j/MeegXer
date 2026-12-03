@@ -1,4 +1,9 @@
-# MeegXer plugin protocol (`meegxer.plugin/0.2`, spec 0.2.x, unstable)
+# MeegXer plugin protocol (spec 1.x)
+
+Frozen at spec 1.0: until 2.0 it changes only by additions (`README.md`). Before
+1.0 the protocol had versions of its own (`meegxer.plugin/0.1`, `0.2`; a
+"(0.2)" below marks what 0.2 added); since 1.0 it follows the spec version,
+which `hello` carries.
 
 How the MeegXer host talks to an external processing plugin (CLAUDE.md rules 9 and
 11). The protocol is language-neutral: the Python and Octave SDKs implement it, they
@@ -110,16 +115,16 @@ There is one request in flight at a time.
 
 ### `hello` → `hello`
 
-Request: `{"type": "hello", "id": 1, "spec_version": "0.2.24"}`: the spec
+Request: `{"type": "hello", "id": 1, "spec_version": "1.0.0"}`: the spec
 version the host speaks.
-Reply: `{"type": "hello", "id": 1, "spec_version": "0.2.24", "manifest": {...},
-"sdk": "meegxer-python/0.2.24"}`: the spec version the plugin speaks (its SDK's;
+Reply: `{"type": "hello", "id": 1, "spec_version": "1.0.0", "manifest": {...},
+"sdk": "meegxer-python/1.0.0"}`: the spec version the plugin speaks (its SDK's;
 the manifest's own `spec_version` is the version the manifest was written for).
 The manifest follows `manifest.schema.json` with `role` `processor` and a
 Signal main input; names starting with `meegxer.` are reserved for built-ins
 (`manifest.md`, *Plugins*). `sdk` names the SDK and the spec version it speaks.
 
-Versions (0.2.24) are checked both ways, by series (`README.md`: 1.x from 1.0
+Versions are checked both ways (0.2.24), by series (`README.md`: 1.x from 1.0
 on, each 0.x minor before). The host refuses a plugin that speaks a newer
 series, naming it, and serves one of an older series it still reads (0.2.x
 under 1.x) with a deprecation warning. The plugin answers `unsupported_version`

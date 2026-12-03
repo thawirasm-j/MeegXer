@@ -14,7 +14,7 @@ from meegxer.core.node import Params, Processor, TransformResult
 from meegxer.core.serialization import State
 
 MANIFEST = Manifest.from_dict({
-    "spec_version": "0.2.0", "name": "test.ema", "version": "0.1.0", "type": "stream",
+    "spec_version": "1.0.0", "name": "test.ema", "version": "0.1.0", "type": "stream",
     "inputs": [{"name": "in", "type": "signal"}],
     "outputs": [{"name": "out", "type": "signal"}],
 })  # fmt: skip
@@ -94,7 +94,7 @@ def test_random_block_sizes() -> None:
 def test_offline_processors_are_out_of_scope() -> None:
     class Offline(Ema):
         manifest: ClassVar[Manifest] = Manifest.from_dict({
-            "spec_version": "0.2.0", "name": "test.offline", "version": "0.1.0",
+            "spec_version": "1.0.0", "name": "test.offline", "version": "0.1.0",
             "type": "stream", "availability": "offline",
             "inputs": [{"name": "in", "type": "signal"}],
             "outputs": [{"name": "out", "type": "signal"}],
@@ -109,7 +109,7 @@ class WindowMeans(Processor):
     missing value, as a feature node reports e.g. an absent spectral peak)."""
 
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.means", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.means", "version": "0.1.0",
         "type": "analysis", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "features"}],
     })  # fmt: skip

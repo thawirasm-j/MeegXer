@@ -19,7 +19,7 @@ from meegxer.core.stage import Stage
 
 def manifest(name: str, *, requires_fit: bool = False) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.0", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],
         "params": [{"name": "k", "type": "float", "default": 2.0}],
@@ -215,7 +215,7 @@ class WholeOnly(Scale):
     """Offline-only: records how many blocks it was given."""
 
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.whole", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.whole", "version": "0.1.0",
         "type": "stream", "availability": "offline",
         "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],
@@ -232,7 +232,7 @@ class WholeOnly(Scale):
 
 class LiveOnly(Scale):
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.live", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.live", "version": "0.1.0",
         "type": "stream", "availability": "online",
         "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],

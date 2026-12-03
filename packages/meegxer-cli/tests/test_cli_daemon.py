@@ -30,7 +30,7 @@ def cli(*args: str) -> str:
 
 def test_drive_the_daemon_from_the_cli(control: str, tmp_path: Path) -> None:
     pipeline = tmp_path / "live.json"
-    pipeline.write_text(json.dumps({"spec_version": "0.2.0", "nodes": [
+    pipeline.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 4, "sfreq": 200}},
         {"id": "hp", "node": "meegxer.nodes.iir_filter",
@@ -86,7 +86,7 @@ def test_arm_the_keyboard_for_the_run(
     fake = staticmethod(lambda esc: (pressed.append, lambda: None))
     monkeypatch.setattr(KeyboardSink, "keyboard", fake)
     pipeline = tmp_path / "keys.json"
-    pipeline.write_text(json.dumps({"spec_version": "0.2.23", "nodes": [
+    pipeline.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 2, "sfreq": 100}},
         {"id": "keys", "node": "meegxer.nodes.keyboard"},
@@ -113,7 +113,7 @@ def test_a_keyboard_map_that_types_text_is_confirmed(
     quiet = staticmethod(lambda esc: (lambda k: None, lambda: None))
     monkeypatch.setattr(KeyboardSink, "keyboard", quiet)
     pipeline = tmp_path / "text.json"
-    pipeline.write_text(json.dumps({"spec_version": "0.2.23", "nodes": [
+    pipeline.write_text(json.dumps({"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 2, "sfreq": 100}},
         {"id": "keys", "node": "meegxer.nodes.keyboard",

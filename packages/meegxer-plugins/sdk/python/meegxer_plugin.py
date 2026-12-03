@@ -1,4 +1,4 @@
-"""MeegXer plugin SDK for Python (protocol meegxer.plugin/0.2, spec 0.2.x).
+"""MeegXer plugin SDK for Python (spec 1.x).
 
 A single-file, numpy-only implementation of spec/plugin-protocol.md for use inside
 plugin images. Copy this file into your image and write::
@@ -8,7 +8,7 @@ plugin images. Copy this file into your image and write::
 
     class Gain(Plugin):
         manifest = {
-            "spec_version": "0.2.24", "name": "lab.gain", "version": "0.1.0",
+            "spec_version": "1.0.0", "name": "lab.gain", "version": "0.1.0",
             "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
             "outputs": [{"name": "out", "type": "signal"}],
             "params": [{"name": "k", "type": "float", "default": 2.0}],
@@ -62,7 +62,7 @@ from typing import Any, BinaryIO, ClassVar
 
 import numpy as np
 
-SPEC_VERSION = "0.2.24"  # the spec this SDK speaks (plugin-protocol.md, hello)
+SPEC_VERSION = "1.0.0"  # the spec this SDK speaks (plugin-protocol.md, hello)
 SDK = f"meegxer-python/{SPEC_VERSION}"
 MAGIC = b"MXP1"
 _DTYPES = {"float32", "float64", "int32", "int64", "uint8", "bool"}

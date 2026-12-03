@@ -19,7 +19,7 @@ from meegxer.core.stage import Stage
 
 class Passthrough(Processor):
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.pass", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.pass", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],
         "params": [{"name": "k", "type": "float", "default": 1.0}],
@@ -37,7 +37,7 @@ REGISTRY = Registry(
 
 
 def pipeline(*nodes: dict[str, Any]) -> dict[str, Any]:
-    return {"spec_version": "0.2.0", "nodes": list(nodes)}
+    return {"spec_version": "1.0.0", "nodes": list(nodes)}
 
 
 SRC = {"node": "meegxer.core.synthetic", "params": {"duration": 1}}
@@ -87,7 +87,7 @@ def test_explicit_fan_out_and_round_trip() -> None:
         (pipeline(SRC, {"id": "p", "node": "meegxer.core.probe"},
                   {"node": "test.pass", "input": "p"}), "no output"),
         (pipeline(dict(SRC, input="x")), "<root>|input|source"),
-        ({"spec_version": "0.2.0", "nodes": []}, "nodes"),
+        ({"spec_version": "1.0.0", "nodes": []}, "nodes"),
         ({"spec_version": "9.0.0", "nodes": [SRC]}, "spec 9.0.0, newer"),
         # fields by role (spec/pipeline.md)
         (pipeline(SRC, {"node": "meegxer.core.probe", "pass_uncalibrated": True}),

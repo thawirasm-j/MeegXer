@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from meegxer.core.block import Block, SignalInfo
+from meegxer.core.manifest import SpecVersionWarning
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.plugins.adapter import plugin_class, probe_manifest
 from meegxer.plugins.worker import (
@@ -138,17 +139,18 @@ def test_the_handshake_checks_the_spec_versions_both_ways(
     """plugin-protocol.md, hello (spec 0.2.24): the host refuses a plugin that
     speaks a newer series, naming it; the plugin refuses a host of an older
     series than its own; the host records the version the plugin speaks."""
-    worker = PluginWorker(plugin("speaks", SPEAKS="1.0.0"), timeout=10)
-    with pytest.raises(PluginError, match=r"refused the handshake: .*1\.0\.0.*0\.2"):
+    worker = PluginWorker(plugin("speaks", SPEAKS="2.0.0"), timeout=10)
+    with pytest.raises(PluginError, match=r"refused the handshake: .*2\.0\.0.*1\.0\.0"):
         worker.start()  # the SDK refuses the older host
-    lenient = plugin("speaks", SPEAKS="1.0.0", LENIENT="1")
+    lenient = plugin("speaks", SPEAKS="2.0.0", LENIENT="1")
     worker = PluginWorker(lenient, timeout=10)
-    with pytest.raises(PluginError, match=r"plugin test\.speaks .*spec 1\.0\.0, newer"):
+    with pytest.raises(PluginError, match=r"plugin test\.speaks .*spec 2\.0\.0, newer"):
         worker.start()  # the host refuses the newer plugin
     assert not worker.alive
 
     worker = PluginWorker(plugin("speaks", SPEAKS="0.2.18"), timeout=10)
-    worker.start()
+    with pytest.warns(SpecVersionWarning, match=r"0\.2\.18, deprecated"):
+        worker.start()  # an older series still read (0.2.x under 1.x)
     assert worker.spec_version == "0.2.18"
     refused = worker.raw_exchange({"type": "hello", "spec_version": "0.1.9"})
     assert refused.type == "error"

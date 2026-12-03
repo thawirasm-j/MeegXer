@@ -231,7 +231,7 @@ def test_a_pipeline_uses_the_nodes_own_channel_types_unless_told() -> None:
         {"id": "eog", "node": "meegxer.nodes.eog_regression", "params": {}},
         {"id": "hp", "node": "meegxer.nodes.fir_filter", "params": {}},
     ]
-    pipeline = {"spec_version": "0.2.9", "nodes": nodes}
+    pipeline = {"spec_version": "1.0.0", "nodes": nodes}
     graph = Graph.from_dict(pipeline, registry)
     eog, hp = graph["eog"].impl, graph["hp"].impl
     assert isinstance(eog, StageType) and isinstance(hp, StageType)
