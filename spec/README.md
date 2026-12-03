@@ -5,10 +5,20 @@ Language-neutral definition of how MeegXer talks to processing nodes and clients
 define it.
 
 - **Versioning:** semver, recorded in `VERSION`, independent of package versions.
-  `0.x` means unstable: any minor bump may break compatibility.
+  **1.0 froze** the manifest, the pipeline, the session, the plugin protocol
+  and the BIDS-derivatives layout: until 2.0 they change only by additions (a
+  1.x minor adds fields, values or messages; it never removes or changes one).
+  The control API and the display protocol stay internal (they ship with the
+  daemon and the GUI) and may change with any release.
+- **Deprecation:** from 1.0 a field, value or message may be deprecated in a
+  minor version: still accepted, with a warning naming what replaces it, and
+  removed only in 2.0. Files written for any 1.x, and for 0.2.x, load through
+  1.x (0.2.x with a deprecation warning: save it again to write it for 1.x);
+  older 0.x files are refused. Deprecated at 1.0: the manifest's
+  `latency_samples`, a session's bare-hex `sha256`, the 0.2.x series.
   A manifest's, pipeline's or session's `spec_version` is the spec version it
   was written for: at least the version that added each field it uses. A
-  host reads it under one gate (0.2.24). MeegXer's built-in nodes, and the
+  host reads it under one gate (0.2.24): one series, `1.x`. MeegXer's built-in nodes, and the
   manifests it makes for custom and Octave scripts, carry the host's own
   version; a plugin's manifest carries the version its author wrote it for.
   Fields named `x-*` are free for anyone's use in any object the schemas
@@ -134,5 +144,8 @@ that added each field it uses.
   name dropped with a warning; `recording` refused on a processor; session
   code hashes written `sha256:<hex>`; the list format written down; plugin
   SDK ids carry the spec version (`meegxer-python/0.2.24`).
-
-Still 0.x: expect breaking changes until v1.
+- **1.0.0** (the freeze): the specs above are stable; nothing else changed
+  from 0.2.24. The schemas' `$id`s are versioned
+  (`…/spec-v1.0.0/spec/manifest.schema.json`), built-ins and SDKs speak
+  1.0.0, and a manifest that declares `latency_samples` is warned that it is
+  deprecated.

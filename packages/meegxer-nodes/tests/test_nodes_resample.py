@@ -83,7 +83,7 @@ def test_a_rate_change_must_cover_every_channel() -> None:
 
 def _manifest(name: str, **extra: object) -> Manifest:
     data: dict[str, object] = {
-        "spec_version": "0.2.16", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}], "params": [],
     }  # fmt: skip
@@ -138,7 +138,7 @@ def test_events_keep_their_time_across_a_rate_change(tmp_path: Path) -> None:
         "params": {"duration": 3.0, "n_channels": 2, "sfreq": 100.0},
         "recording": {"events": {"file": str(events)}},
     }  # fmt: skip
-    graph = Graph.from_dict({"spec_version": "0.2.16", "nodes": [source]},
+    graph = Graph.from_dict({"spec_version": "1.0.0", "nodes": [source]},
                             Registry.from_entry_points())  # fmt: skip
     graph.add(Stage(Detector()), id="before")  # beats at 0, 1, 2 s (100 Hz)
     graph.add(Stage(Resample(), {"sfreq": 50.0}), id="rs")

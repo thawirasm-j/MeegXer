@@ -101,7 +101,7 @@ class Marker(Processor):
     """Emits 'pred_left' at every 25th sample: a classifier's stand-in."""
 
     manifest = Manifest.from_dict({
-        "spec_version": "0.2.23", "name": "test.marker", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.marker", "version": "0.1.0",
         "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}], "params": [],
     })  # fmt: skip
@@ -153,7 +153,7 @@ def test_a_batch_run_never_presses(keyboard: FakeKeyboard, tmp_path: Path) -> No
 
 
 def test_it_loads_from_a_pipeline_unarmed() -> None:
-    spec = {"spec_version": "0.2.23", "nodes": [
+    spec = {"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic"},
         {"id": "keys", "node": "meegxer.nodes.keyboard",
          "params": {"keys": "pred_left=a"}},

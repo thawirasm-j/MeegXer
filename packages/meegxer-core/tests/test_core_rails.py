@@ -32,7 +32,7 @@ def manifest(
     name: str, inputs: list[Any], outputs: list[Any], **extra: Any
 ) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.17", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "inputs": inputs, "outputs": outputs,
         "params": [{"name": "k", "type": "float", "default": 2.0}], **extra,
     })  # fmt: skip
@@ -407,7 +407,7 @@ def test_an_input_starts_the_rail_its_file_carries() -> None:
 
 
 def test_a_sources_extra_output_names_its_rail() -> None:
-    source = {"spec_version": "0.2.17", "name": "test.carrier",
+    source = {"spec_version": "1.0.0", "name": "test.carrier",
               "version": "0.1.0", "type": "stream", "role": "source",
               "inputs": [], "params": []}  # fmt: skip
     carries = Manifest.from_dict({**source, "outputs": [

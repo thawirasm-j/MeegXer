@@ -1,5 +1,5 @@
 {
-  "spec_version": "0.2.20",
+  "spec_version": "1.0.0",
   "nodes": [
     {"id": "input", "node": "meegxer.core.bids"},
     {"id": "filter", "node": "meegxer.nodes.fir_filter",

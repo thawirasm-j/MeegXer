@@ -218,7 +218,7 @@ events both ways). From Python, the whole chain is one script:
 from meegxer.api import run
 
 PIPELINE = {
-    "spec_version": "0.2.23",
+    "spec_version": "1.0.0",
     "nodes": [
         {"id": "input", "node": "meegxer.core.file"},
         {"id": "mne", "node": "script.my_mne"},  # my_mne.py, added

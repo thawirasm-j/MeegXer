@@ -1,4 +1,4 @@
-# BIDS-derivatives output (spec 0.2.x, unstable)
+# BIDS-derivatives output (spec 1.x)
 
 How MeegXer writes processed recordings into a BIDS **derivatives** dataset
 ([BIDS derivatives](https://bids-specification.readthedocs.io/en/stable/derivatives/introduction.html)),

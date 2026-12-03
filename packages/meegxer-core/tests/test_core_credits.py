@@ -14,7 +14,7 @@ from meegxer.core.session import build_session
 
 DOI = re.compile(r"^10\.[0-9]{4,9}/\S+$")
 BASE: dict[str, Any] = {
-    "spec_version": "0.2.12", "name": "lab.x", "version": "0.1.0", "type": "stream",
+    "spec_version": "1.0.0", "name": "lab.x", "version": "0.1.0", "type": "stream",
     "inputs": [{"name": "in", "type": "signal"}],
     "outputs": [{"name": "out", "type": "signal"}],
 }  # fmt: skip
@@ -86,7 +86,7 @@ def test_origin_tells_custom_and_plugin_code_from_built_ins() -> None:
 
 def test_sessions_record_what_each_node_cites() -> None:
     graph = Graph.from_dict(
-        {"spec_version": "0.2.12", "nodes": [
+        {"spec_version": "1.0.0", "nodes": [
             {"id": "input", "node": "meegxer.core.synthetic",
              "params": {"duration": 1.0}},
             {"id": "hp", "node": "meegxer.nodes.iir_filter"},

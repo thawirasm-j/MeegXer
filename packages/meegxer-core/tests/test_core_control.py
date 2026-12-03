@@ -21,7 +21,7 @@ from meegxer.core.control import (
 )
 
 PIPELINE: dict[str, Any] = {
-    "spec_version": "0.2.0",
+    "spec_version": "1.0.0",
     "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 4, "sfreq": 200}},
@@ -141,7 +141,7 @@ def test_warm_up_preloads_every_node_and_survives_failures() -> None:
     def node(name: str, fails: bool = False) -> type[Processor]:
         class Node(Processor):
             manifest = Manifest.from_dict({
-                "spec_version": "0.2.0", "name": name, "version": "0.1.0",
+                "spec_version": "1.0.0", "name": name, "version": "0.1.0",
                 "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
                 "outputs": [{"name": "out", "type": "signal"}], "params": [],
             })  # fmt: skip

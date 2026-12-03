@@ -34,7 +34,7 @@ class WindowMean(Processor):
     """Mean of each channel over non-overlapping windows of n samples."""
 
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.window_mean", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.window_mean", "version": "0.1.0",
         "type": "analysis", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "features"}],
         "params": [{"name": "n", "type": "int", "default": 50}],

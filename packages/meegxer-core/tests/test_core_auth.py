@@ -14,7 +14,7 @@ from meegxer.core.control import ControlClient, Daemon
 from meegxer.core.display import DisplaySubscriber
 
 PIPELINE = {
-    "spec_version": "0.2.0",
+    "spec_version": "1.0.0",
     "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 4, "sfreq": 200}},

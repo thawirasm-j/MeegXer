@@ -20,7 +20,7 @@ from meegxer_plugin import Plugin, run
 
 def manifest(name, requires_fit=False, params=()):
     return {{
-        "spec_version": "0.2.1", "name": name, "version": "0.1.0", "type": "stream",
+        "spec_version": "1.0.0", "name": name, "version": "0.1.0", "type": "stream",
         "requires_fit": requires_fit,
         "inputs": [{{"name": "in", "type": "signal"}}],
         "outputs": [{{"name": "out", "type": "signal"}}],
@@ -46,7 +46,7 @@ run(Speaks())
     "railed": """
 class Railed(Plugin):
     manifest = {
-        "spec_version": "0.2.17", "name": "test.railed", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.railed", "version": "0.1.0",
         "type": "stream", "params": [],
         "inputs": [{"name": "in", "type": "signal"},
                    {"name": "mix", "type": "signal", "rail": "mixed"},
@@ -148,7 +148,7 @@ while True:
     h = msg.header
     rid = h.get("id")
     if h["type"] == "hello":
-        write_message(out, {"type": "hello", "id": rid, "spec_version": "0.2.1",
+        write_message(out, {"type": "hello", "id": rid, "spec_version": "1.0.0",
                             "manifest": MANIFEST, "sdk": "hostile"})
         continue
     if h["type"] == "shutdown":

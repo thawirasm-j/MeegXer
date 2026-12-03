@@ -17,7 +17,7 @@ from meegxer.core.ports import PortType
 REPO = Path(__file__).resolve().parents[3]
 
 VALID: dict[str, Any] = {
-    "spec_version": "0.2.0",
+    "spec_version": "1.0.0",
     "name": "meegxer.nodes.iir_bandpass",
     "version": "1.0.0",
     "type": "stream",
@@ -35,7 +35,6 @@ VALID: dict[str, Any] = {
         },
         {"name": "label", "type": "string", "default": "bp"},
     ],
-    "latency_samples": 12,
 }
 
 
@@ -58,7 +57,7 @@ def test_package_schema_matches_spec() -> None:
 
 def test_valid_manifest_loads() -> None:
     m = Manifest.from_dict(VALID)
-    assert m.kind == "stream" and m.latency_samples == 12 and not m.requires_fit
+    assert m.kind == "stream" and m.latency_samples == 0 and not m.requires_fit
     assert m.inputs[0].type is PortType.SIGNAL
     assert [p.name for p in m.params] == [
         "low",
@@ -76,7 +75,7 @@ def test_valid_manifest_loads() -> None:
         {k: v for k, v in VALID.items() if k != "name"},
         with_changes(name="Bad Name"),
         with_changes(version="1.0"),
-        with_changes(spec_version="1.0.0"),
+        with_changes(spec_version="2.0.0"),
         with_changes(type="realtime"),
         with_changes(inputs=[]),
         with_changes(outputs=[{"name": "out", "type": "audio"}]),

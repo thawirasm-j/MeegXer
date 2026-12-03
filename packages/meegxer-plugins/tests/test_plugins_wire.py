@@ -94,7 +94,7 @@ def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> Non
         "import os\n"
         "from meegxer_plugin import Plugin, run\n"
         "class Noisy(Plugin):\n"
-        "    manifest = {'spec_version': '0.2.23', 'name': 'lab.noisy',\n"
+        "    manifest = {'spec_version': '1.0.0', 'name': 'lab.noisy',\n"
         "                'version': '0.1.0', 'type': 'stream', 'role': 'processor',\n"
         "                'inputs': [{'name': 'in', 'type': 'signal'}],\n"
         "                'outputs': [{'name': 'out', 'type': 'signal'}],\n"
@@ -107,7 +107,7 @@ def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> Non
     env = {**os.environ, "PYTHONPATH": str(SDK.parent), "MEEGXER_PROTOCOL_FD": "3"}
     done = subprocess.run(
         ["sh", "-c", command],
-        input=encode({"type": "hello", "id": 1, "spec_version": "0.2.23"}, {})
+        input=encode({"type": "hello", "id": 1, "spec_version": "1.0.0"}, {})
         + encode({"type": "shutdown", "id": 2}, {}),
         capture_output=True, env=env, timeout=60, check=True,
     )  # fmt: skip

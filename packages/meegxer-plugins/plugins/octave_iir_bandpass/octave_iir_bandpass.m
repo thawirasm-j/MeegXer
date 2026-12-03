@@ -7,7 +7,7 @@
 function octave_iir_bandpass ()
   pkg load signal;
   manifest = struct (
-    "spec_version", "0.2.1",
+    "spec_version", "1.0.0",
     "name", "examples.octave_iir_bandpass",
     "version", "0.1.0",
     "type", "stream",

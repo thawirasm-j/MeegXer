@@ -25,7 +25,7 @@ from meegxer.core.stage import Stage, signal_fingerprint
 
 def manifest(name: str, requires_fit: bool) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.0", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "stream", "requires_fit": requires_fit,
         "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "signal"}],
@@ -84,7 +84,7 @@ def test_pass_uncalibrated_only_for_nodes_that_need_fitting() -> None:
 
 def test_pipeline_file_round_trips_the_flag() -> None:
     registry = Registry([SyntheticSource, Center, Double, MemoryProbe])
-    data = {"spec_version": "0.2.1", "nodes": [
+    data = {"spec_version": "1.0.0", "nodes": [
         {"node": "meegxer.core.synthetic", "params": {"duration": 1}},
         {"id": "c", "node": "test.center", "pass_uncalibrated": True},
         {"id": "d", "node": "test.double"},
@@ -96,7 +96,7 @@ def test_pipeline_file_round_trips_the_flag() -> None:
     assert dumped["nodes"][1]["pass_uncalibrated"] is True
     assert "pass_uncalibrated" not in dumped["nodes"][2]
     not_fitted = {"node": "test.double", "pass_uncalibrated": True}
-    bad = {"spec_version": "0.2.1", "nodes": [data["nodes"][0], not_fitted]}
+    bad = {"spec_version": "1.0.0", "nodes": [data["nodes"][0], not_fitted]}
     with pytest.raises(GraphError, match="does not need calibration"):
         Graph.from_dict(bad, registry)
 
@@ -188,7 +188,7 @@ def node(status: dict[str, object], node_id: str) -> dict[str, object]:
 def test_daemon_keeps_models_across_restart_until_cleared(
     daemon: ControlClient,
 ) -> None:
-    daemon.call("load_pipeline", pipeline={"spec_version": "0.2.1", "nodes": [
+    daemon.call("load_pipeline", pipeline={"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 0, "n_channels": 2, "sfreq": 200}},
         {"id": "center", "node": "test.center"},

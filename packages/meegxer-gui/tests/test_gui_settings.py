@@ -368,7 +368,7 @@ def test_the_last_pipeline_is_reopened_and_dialogs_start_there(
     from PySide6.QtWidgets import QFileDialog
 
     control, _ = daemon
-    pipeline = {"spec_version": "0.2.9", "nodes": [
+    pipeline = {"spec_version": "1.0.0", "nodes": [
         {"id": "input", "node": "meegxer.core.synthetic", "params": {}},
         {"id": "notch", "node": "meegxer.nodes.notch", "params": {}},
     ]}  # fmt: skip

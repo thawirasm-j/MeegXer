@@ -28,7 +28,7 @@ from meegxer.plugins.worker import UNSANDBOXED_ENV
 
 NAME = "lab.trap"
 MANIFEST = {
-    "spec_version": "0.2.1", "name": NAME, "version": "0.1.0", "type": "stream",
+    "spec_version": "1.0.0", "name": NAME, "version": "0.1.0", "type": "stream",
     "inputs": [{"name": "in", "type": "signal"}],
     "outputs": [{"name": "out", "type": "signal"}], "params": [],
 }  # fmt: skip

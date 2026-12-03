@@ -18,7 +18,7 @@
 function eeglab_asr ()
   pkg load signal;
   manifest = struct (
-    "spec_version", "0.2.5",
+    "spec_version", "1.0.0",
     "name", "eeglab.asr",
     "version", "0.1.0",
     "type", "stream",

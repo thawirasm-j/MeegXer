@@ -263,7 +263,7 @@ def test_live_run_goes_on_when_the_outlet_layout_changes() -> None:
         """Drops the last channel from sample 500 on (a layout change)."""
 
         manifest: ClassVar[Manifest] = Manifest.from_dict({
-            "spec_version": "0.2.0", "name": "test.drop_after", "version": "0.1.0",
+            "spec_version": "1.0.0", "name": "test.drop_after", "version": "0.1.0",
             "type": "stream", "inputs": [{"name": "in", "type": "signal"}],
             "outputs": [{"name": "out", "type": "signal"}], "params": [],
         })  # fmt: skip

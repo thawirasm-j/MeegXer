@@ -104,14 +104,14 @@ def test_reserved_names_and_bad_manifests_rejected(
         plugin_class(probe_manifest(launcher), launcher)
     with pytest.raises(PluginError, match="processors"):
         sink = {
-            "spec_version": "0.2.1", "name": "lab.sink", "version": "0.1.0",
+            "spec_version": "1.0.0", "name": "lab.sink", "version": "0.1.0",
             "type": "stream", "role": "sink", "outputs": [],
             "inputs": [{"name": "in", "type": "signal"}],
         }  # fmt: skip
         plugin_class(sink, launcher)
     with pytest.raises(PluginError, match="Signal input"):  # spec 0.2.23
         classifier = {
-            "spec_version": "0.2.23", "name": "lab.classify", "version": "0.1.0",
+            "spec_version": "1.0.0", "name": "lab.classify", "version": "0.1.0",
             "type": "analysis", "inputs": [{"name": "in", "type": "features"}],
             "outputs": [{"name": "out", "type": "features"}],
         }  # fmt: skip
@@ -163,7 +163,7 @@ def test_fitted_plugin_round_trips_through_a_session(
     source = {"id": "input", "node": "meegxer.core.synthetic",
               "params": {"duration": 2.0, "n_channels": 3, "sfreq": 100.0}}  # fmt: skip
     pipeline = {
-        "spec_version": "0.2.9",
+        "spec_version": "1.0.0",
         "nodes": [source, {"id": "c", "node": "test.center"}],
     }
     graph = Graph.from_dict(pipeline, registry)

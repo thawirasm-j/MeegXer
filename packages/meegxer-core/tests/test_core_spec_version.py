@@ -1,5 +1,5 @@
 """The spec version gate (spec 0.2.24, ``docs/SPEC_FREEZE.md`` B1): one rule for
-manifests, pipelines and sessions."""
+manifests, pipelines and sessions; and the freeze (spec 1.0.0)."""
 
 import re
 import warnings
@@ -38,9 +38,10 @@ def registry() -> Registry:
     return Registry.from_entry_points()
 
 
-@pytest.mark.parametrize("found", ["0.2.0", "0.2.23", SPEC_VERSION, "0.2.99"])
+@pytest.mark.parametrize("found", ["1.0.0", "1.3.2", SPEC_VERSION, "1.99.0"])
 def test_the_same_series_is_read_without_a_warning(found: str) -> None:
     assert check_spec_version(found, "the pipeline") is None
+    assert check_spec_version("0.2.0", "the pipeline", reader="0.2.24") is None
 
 
 @pytest.mark.parametrize("found", ["0.2.0", "0.2.24"])
@@ -72,46 +73,62 @@ def test_a_value_that_is_not_a_version_is_left_to_the_schema() -> None:
     assert check_spec_version("0.2", "the pipeline") is None
     assert check_spec_version(None, "the pipeline") is None
     with pytest.raises(ManifestError, match="spec_version"):
-        Manifest.from_dict(manifest("0.2"))
+        Manifest.from_dict(manifest("1.0"))
 
 
 def test_manifests_pipelines_and_sessions_refuse_a_newer_series(
     registry: Registry,
 ) -> None:
     with pytest.raises(
-        ManifestError, match=r"manifest lab\.gain was written for spec 1"
+        ManifestError, match=r"manifest lab\.gain was written for spec 2"
     ):
-        Manifest.from_dict(manifest("1.0.0"))
-    with pytest.raises(GraphError, match=r"the pipeline was written for spec 1\.0\.0"):
-        Graph.from_dict(pipeline("1.0.0"), registry)
-    with pytest.raises(GraphError, match="newer"):  # not "does not match pattern"
+        Manifest.from_dict(manifest("2.0.0"))
+    with pytest.raises(GraphError, match=r"the pipeline was written for spec 2\.0\.0"):
         Graph.from_dict(pipeline("2.0.0"), registry)
-    session = {"meegxer_session": "1.0", "spec_version": "1.2.0",
-               "pipeline": pipeline("1.2.0")}  # fmt: skip
-    with pytest.raises(SessionError, match=r"the session was written for spec 1\.2\.0"):
+    with pytest.raises(GraphError, match="newer"):  # not "does not match pattern"
+        Graph.from_dict(pipeline("3.1.0"), registry)
+    session = {"meegxer_session": "1.0", "spec_version": "2.2.0",
+               "pipeline": pipeline("2.2.0")}  # fmt: skip
+    with pytest.raises(SessionError, match=r"the session was written for spec 2\.2\.0"):
         load_session(session, registry)
 
 
 def test_a_schema_error_in_a_newer_file_names_its_version(registry: Registry) -> None:
     """A field this MeegXer does not know yet, in a file for a later version of
     the same series: the error says the file is newer."""
-    with pytest.raises(ManifestError, match=r"written for spec 0\.2\.99, newer"):
-        Manifest.from_dict(manifest("0.2.99", later_field=True))
-    with pytest.raises(GraphError, match=r"written for spec 0\.2\.99, newer"):
-        Graph.from_dict(pipeline("0.2.99", later_field=True), registry)
-    with pytest.raises(ManifestError) as error:  # an older file: no such note
-        Manifest.from_dict(manifest("0.2.0", later_field=True))
+    with pytest.raises(ManifestError, match=r"written for spec 1\.99\.0, newer"):
+        Manifest.from_dict(manifest("1.99.0", later_field=True))
+    with pytest.raises(GraphError, match=r"written for spec 1\.99\.0, newer"):
+        Graph.from_dict(pipeline("1.99.0", later_field=True), registry)
+    with pytest.raises(ManifestError) as error:  # the current file: no such note
+        Manifest.from_dict(manifest(SPEC_VERSION, later_field=True))
     assert "newer" not in str(error.value)
 
 
-def test_the_current_and_older_versions_in_the_series_load_quietly(
+def test_the_current_version_loads_quietly_and_0_2_with_a_warning(
     registry: Registry,
 ) -> None:
+    """The freeze (spec 1.0.0): files written for 0.2.x still load, deprecated
+    until 2.0 (docs/SPEC_FREEZE.md, the deprecation policy)."""
+    assert SPEC_VERSION == "1.0.0"
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        Manifest.from_dict(manifest("0.2.0"))
-        Graph.from_dict(pipeline("0.2.5"), registry)
+        Manifest.from_dict(manifest(SPEC_VERSION))
         Graph.from_dict(pipeline(SPEC_VERSION), registry)
+    with pytest.warns(SpecVersionWarning, match=r"spec 0\.2\.0, deprecated since 1\.x"):
+        Manifest.from_dict(manifest("0.2.0"))
+    with pytest.warns(SpecVersionWarning, match=r"spec 0\.2\.5, deprecated"):
+        graph = Graph.from_dict(pipeline("0.2.5"), registry)
+    assert graph.to_dict()["spec_version"] == SPEC_VERSION  # saved again: 1.x
+    with pytest.raises(ManifestError, match="no longer reads"):
+        Manifest.from_dict(manifest("0.1.0"))
+
+
+def test_latency_samples_is_deprecated() -> None:
+    """D11 (docs/SPEC_FREEZE.md): informational, deprecated at 1.0."""
+    with pytest.warns(SpecVersionWarning, match="latency_samples is deprecated"):
+        found = Manifest.from_dict(manifest(SPEC_VERSION, latency_samples=4))
+    assert found.latency_samples == 4  # still read until 2.0
 
 
 def test_the_schemas_accept_0_2_and_1_x_only() -> None:
@@ -133,7 +150,8 @@ def test_a_session_s_version_governs_its_pipeline_s(registry: Registry) -> None:
     with pytest.raises(SessionError, match="must be the same"):
         load_session(session, registry)
     del session["spec_version"]  # a session without one: the pipeline's governs
-    load_session(session, registry)
+    with pytest.warns(SpecVersionWarning, match="deprecated"):
+        load_session(session, registry)
 
 
 def test_every_built_in_carries_the_host_s_spec_version(registry: Registry) -> None:
@@ -150,7 +168,7 @@ def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
 ) -> None:
     """D1 (docs/SPEC_FREEZE.md, B4): ``x-*`` is an extension space in every
     object the schemas close; any other unknown field is still refused."""
-    data = manifest("0.2.0", **{"x-lab": {"owner": "me"}})
+    data = manifest(SPEC_VERSION, **{"x-lab": {"owner": "me"}})
     data["inputs"][0]["x-note"] = "raw EEG"
     data["params"] = [{"name": "gain", "type": "float", "default": 1.0, "x-ui": 3}]
     assert Manifest.from_dict(data).params[0].name == "gain"
@@ -164,7 +182,7 @@ def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
     load_session(session, registry)
 
     with pytest.raises(ManifestError, match="lab"):
-        Manifest.from_dict(manifest("0.2.0", lab=1))
+        Manifest.from_dict(manifest(SPEC_VERSION, lab=1))
     with pytest.raises(GraphError, match="colour"):
         Graph.from_dict(pipeline(SPEC_VERSION, colour="red"), registry)
     with pytest.raises(SessionError, match="lab"):

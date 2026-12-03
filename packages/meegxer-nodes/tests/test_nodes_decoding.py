@@ -111,7 +111,7 @@ def test_a_batch_run_fits_on_the_recordings_events(tmp_path: Path) -> None:
     rows = [f"{4.0 * k + 1.0}\t0\t{'left' if k % 2 == 0 else 'right'}"
             for k in range(6)]  # fmt: skip
     events.write_text("onset\tduration\ttrial_type\n" + "\n".join(rows) + "\n")
-    spec = {"spec_version": "0.2.16", "nodes": [
+    spec = {"spec_version": "1.0.0", "nodes": [
         {"id": "src", "node": "meegxer.core.synthetic",
          "params": {"duration": 30.0, "n_channels": 6, "sfreq": 100.0},
          "recording": {"events": {"file": str(events)}}},
@@ -146,7 +146,7 @@ def test_live_calibration_from_a_played_recording_matches_batch(
     events.write_text("onset\tduration\ttrial_type\n" + "\n".join(rows) + "\n")
 
     def graph() -> Graph:
-        spec = {"spec_version": "0.2.16", "nodes": [
+        spec = {"spec_version": "1.0.0", "nodes": [
             {"id": "src", "node": "meegxer.core.synthetic",
              "params": {"duration": 6.0, "n_channels": 6, "sfreq": 100.0},
              "recording": {"events": {"file": str(events)}}},

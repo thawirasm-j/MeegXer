@@ -24,7 +24,7 @@ from meegxer.core.stage import Stage
 
 def analysis(name: str) -> Manifest:
     return Manifest.from_dict({
-        "spec_version": "0.2.0", "name": f"test.{name}", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": f"test.{name}", "version": "0.1.0",
         "type": "analysis", "inputs": [{"name": "in", "type": "signal"}],
         "outputs": [{"name": "out", "type": "features"}],
         "params": [{"name": "n", "type": "int", "default": 50}],
@@ -70,7 +70,7 @@ class SplitDependent(WindowMean):
 
 class FeatureCollector(Sink):
     manifest: ClassVar[Manifest] = Manifest.from_dict({
-        "spec_version": "0.2.0", "name": "test.collect", "version": "0.1.0",
+        "spec_version": "1.0.0", "name": "test.collect", "version": "0.1.0",
         "type": "stream", "role": "sink",
         "inputs": [{"name": "in", "type": "features"}], "outputs": [], "params": [],
     })  # fmt: skip

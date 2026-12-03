@@ -37,11 +37,11 @@ Recommended file name: `NAME.meegxer.json` (plain JSON; any `.json` file with a
 ```json
 {
   "meegxer_session": "1.0",
-  "spec_version": "0.2.24",
+  "spec_version": "1.0.0",
   "name": "sub-01 rest, ICA cleaned",
   "description": "Highpass 1 Hz, notch, ICA/ICLabel.",
 
-  "pipeline": {"spec_version": "0.2.24", "nodes": [
+  "pipeline": {"spec_version": "1.0.0", "nodes": [
     {"id": "input", "node": "meegxer.core.file", "params": {"path": "sub-01_rest.set"}},
     {"id": "hp", "node": "meegxer.nodes.iir_filter",
      "params": {"kind": "highpass", "low": 1.0}},

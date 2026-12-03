@@ -2,9 +2,14 @@
 
 What freezing the specs at 1.0 takes: the decisions made, then an audit of each
 spec against the code (2026-12-02, at 0.5.0b4), sorted into what blocks the
-freeze, bugs, text to fix, and decisions still open. Nothing is frozen yet; the
-freeze itself is a later PR, once the open decisions are taken and the fixes
-are in. References are `file:line` at the audited commit.
+freeze, bugs, text to fix, and decisions still open. References are
+`file:line` at the audited commit.
+
+**Frozen at spec 1.0.0** (step 4 below): every item here is fixed or decided.
+The schemas' `$id`s name the `spec-v1.0.0` tag
+(`https://raw.githubusercontent.com/thawirasm-j/MeegXer/spec-v1.0.0/spec/…`),
+so they resolve once that tag is pushed (the maintainer's to push; the spec's
+tags are kept apart from the package releases').
 
 ## Decisions (2026-12-02)
 
@@ -300,3 +305,5 @@ Each with the recommendation first.
 4. The freeze: `VERSION` 1.0.0, the schemas' patterns and `$id`s, the
    deprecation policy in `spec/README.md`, every built-in and SDK restamped,
    and a manifest declaring `latency_samples` warned as deprecated (D11).
+   *Done:* templates, the reference plugin, docs and tests restamped too; a
+   test reads a 0.2.x file only where reading one is the point.
