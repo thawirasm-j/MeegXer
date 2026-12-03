@@ -129,3 +129,6 @@ def test_the_sdks_speak_the_host_s_spec_version() -> None:
     octave = SDK.parents[1] / "octave" / "meegxer_plugin_run.m"
     found = re.search(r'^  v = "([0-9.]+)";', octave.read_text(), re.M)
     assert found and found.group(1) == SPEC_VERSION
+    # the SDK id the hello reply carries names that version too
+    assert f"meegxer-python/{SPEC_VERSION}" == _sdk.SDK
+    assert '"meegxer-octave/" MX_SPEC_VERSION()' in octave.read_text()

@@ -147,6 +147,13 @@ files (the plugin SDK and the runner, `meegxer/plugins/octave/`), so an image
 built from other code (another MeegXer version, an edited checkout) is refused
 with what to do: build it again.
 
+The image runs a script through the plugin protocol (`spec/plugin-protocol.md`),
+with one frame of MeegXer's own first: before `hello`, the host sends `{"type":
+"script"}` with the script's `name`, its `manifest` (from its help block), the
+EEGLAB `plugins` it declares and its `files` (each with a SHA-256). That frame is
+internal to MeegXer's runner and may change with any release; a plugin image
+never receives it.
+
 ## EEGLAB plugins
 
 A script that needs an EEGLAB plugin beyond firfilt and ICLabel says so in

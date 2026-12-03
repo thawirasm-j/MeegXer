@@ -200,24 +200,27 @@ Session:
 Plugin protocol:
 - `hello` examples say "0.2.1" (`:91-92`), as do conformance
   (`conformance.py:132`) and the SDK docstring; SDK ids are still
-  `meegxer-python/0.1.0`, `meegxer-octave/0.1.0`.
+  `meegxer-python/0.1.0`, `meegxer-octave/0.1.0`. *Fixed:* the SDK ids carry
+  the spec version (`meegxer-python/0.2.24`).
 - Sandbox (`:17-26`): the code adds `--name`, a 64 MB `/tmp`, `--cpus`, live
   `--cpuset-cpus` (`worker.py:119-145`); unsandboxed local plugins and scripts
   (`LocalLauncher`, `MEEGXER_ALLOW_UNSANDBOXED`) are not mentioned, so "the
-  plugin has no network" reads as always true.
+  plugin has no network" reads as always true. *Fixed.*
 - Restarts: `:205-207` says a crashed or timed-out plugin is restarted; `:147`
-  and `adapter.py:504` say a live timeout is not.
+  and `adapter.py:504` say a live timeout is not. *Fixed.*
 - Framing errors are fatal in both SDKs (`meegxer_plugin.py:271`,
   `meegxer_plugin_run.m:172`), not answered with `bad_request` (`:228`).
+  *Fixed:* the spec says a frame the plugin cannot read ends it.
 - Unwritten rules: the `model` reply is an object, event payload keys at most
   64 characters, `flush` carries no `rails`, a 0.1 plugin's refused `flush` is
-  recognised by its message (`adapter.py:113, 352, 383, 385`).
+  recognised by its message (`adapter.py:113, 352, 383, 385`). *Fixed.*
 - The Octave SDK has no rails, no features results and no reply `info`: a
-  table of what each SDK supports.
+  table of what each SDK supports. *Fixed:* `plugin-protocol.md` (*SDKs*).
 - The Octave script frame adds `manifest` and `plugins`
   (`octave_script.py:272`); the Sterile `hello` adds `code`
-  (`sterile.py:256`).
-- Plugins take Signal input only (`adapter.py:544`): say so.
+  (`sterile.py:256`). *Fixed:* both internal, in `docs/OCTAVE.md` and
+  `docs/STERILE.md`.
+- Plugins take Signal input only (`adapter.py:544`): say so. *Fixed.*
 
 BIDS derivatives:
 - `bids-derivatives.md:1` says 0.2.12 (content is 0.2.19); the example
