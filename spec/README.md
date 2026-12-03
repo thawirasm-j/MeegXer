@@ -11,6 +11,9 @@ define it.
   host reads it under one gate (0.2.24). MeegXer's built-in nodes, and the
   manifests it makes for custom and Octave scripts, carry the host's own
   version; a plugin's manifest carries the version its author wrote it for.
+  Fields named `x-*` are free for anyone's use in any object the schemas
+  define; readers ignore them. A field a later version adds is refused by an
+  earlier reader, which names the newer version the file was written for.
 - **Contents:**
   - `manifest.schema.json` (0.2.0): node manifest: identity (`name`, `version`),
     `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,
@@ -52,6 +55,12 @@ define it.
     version in the series names that version. Saving writes the current
     version, so a re-saved file is upgraded. A session's `spec_version`
     governs: its pipeline's must be the same.
+    Every object the schemas close (a manifest, its ports and parameters; a
+    pipeline and its nodes; a session and its sections) also takes fields
+    named `x-*`: an extension space that readers ignore (MeegXer does not
+    write them back). Any other unknown field is refused. In the plugin
+    handshake, `hello`'s `spec_version` is the version each side speaks, and
+    each checks the other's (`plugin-protocol.md`).
   - 0.2.23: an analysis processor's main input may be Features: a classifier
     reading a feature strip (the LDA strip reads CSP's windows). Its fit gets
     the windows that ended in the calibration stretch, and the events inside

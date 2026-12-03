@@ -143,3 +143,29 @@ def test_every_built_in_carries_the_host_s_spec_version(registry: Registry) -> N
         name: registry.get(name).manifest.spec_version for name in registry.names()
     }
     assert stamps and {v for v in stamps.values()} == {SPEC_VERSION}, stamps
+
+
+def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
+    registry: Registry,
+) -> None:
+    """D1 (docs/SPEC_FREEZE.md, B4): ``x-*`` is an extension space in every
+    object the schemas close; any other unknown field is still refused."""
+    data = manifest("0.2.0", **{"x-lab": {"owner": "me"}})
+    data["inputs"][0]["x-note"] = "raw EEG"
+    data["params"] = [{"name": "gain", "type": "float", "default": 1.0, "x-ui": 3}]
+    assert Manifest.from_dict(data).params[0].name == "gain"
+
+    nodes = [{"id": "input", "node": "meegxer.core.file", "x-colour": "red",
+              "params": {"path": "rec.fif"}}]  # fmt: skip
+    graph = Graph.from_dict(pipeline(SPEC_VERSION, nodes=nodes, **{"x-a": 1}), registry)
+    assert "x-colour" not in graph.to_dict()["nodes"][0]  # ignored: not written back
+    session = {"meegxer_session": "1.0", "spec_version": SPEC_VERSION,
+               "pipeline": pipeline(SPEC_VERSION), "x-lab": "kept out"}  # fmt: skip
+    load_session(session, registry)
+
+    with pytest.raises(ManifestError, match="lab"):
+        Manifest.from_dict(manifest("0.2.0", lab=1))
+    with pytest.raises(GraphError, match="colour"):
+        Graph.from_dict(pipeline(SPEC_VERSION, colour="red"), registry)
+    with pytest.raises(SessionError, match="lab"):
+        load_session({**session, "lab": 1}, registry)
