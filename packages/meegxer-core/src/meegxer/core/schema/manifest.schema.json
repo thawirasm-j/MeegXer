@@ -38,7 +38,7 @@
       ]
     },
     "role": {
-      "description": "Node role (CLAUDE.md rule 6).",
+      "description": "Node role (CLAUDE.md rule 6). A plugin is a processor; source, probe and sink are built-in only (the host's trusted I/O).",
       "enum": [
         "source",
         "processor",
@@ -60,11 +60,12 @@
       "type": "string"
     },
     "image": {
-      "description": "Container image reference. Present only for external plugins.",
+      "description": "Container image reference. Present only for external plugins. Informational: the image the author built the plugin as; a host takes the image it runs from its own records (the command line, its plugin index) and never acts on this field.",
       "type": "string",
       "minLength": 1
     },
     "inputs": {
+      "description": "The first is the main input (the chain); the others read rails. A plugin's main input is a Signal port: a Features main input (e.g. a classifier reading a feature strip, spec 0.2.23) is built-in only.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/port"
@@ -86,7 +87,7 @@
       "default": []
     },
     "latency_samples": {
-      "description": "Group delay the node adds, in samples.",
+      "description": "Group delay the node adds, in samples. Informational: a host may show it; alignment uses each block's sample_index, which already reports any lag. Deprecated at 1.0, removed in 2.0.",
       "type": "integer",
       "minimum": 0,
       "default": 0
@@ -116,14 +117,14 @@
       "default": []
     },
     "channel_types": {
-      "description": "Channel types the node processes unless the pipeline says otherwise (spec 0.2.15); the others pass through it. Default: eeg. A node that needs, e.g., the EOG channels declares [\"eeg\", \"eog\"].",
+      "description": "Channel types the node processes unless the pipeline says otherwise (spec 0.2.15); the others pass through it. Default: eeg. A node that needs, e.g., the EOG channels declares [\"eeg\", \"eog\"]. The list of types is closed at 1.0; more types may be added in a 1.x minor.",
       "type": "array",
       "items": {"enum": ["eeg", "eog", "emg", "ecg", "resp", "stim", "misc"]},
       "minItems": 1,
       "uniqueItems": true
     },
     "category": {
-      "description": "Where the node is listed within its group (spec 0.2.15), e.g. filters, reference, events, artifacts, rate, time-frequency (preprocessing); epochs; spectral, time-frequency, connectivity, complexity, decoding (feature extraction); files, bids, streams, actions (outputs). A hint for hosts: they may group several under one heading; a node without one is listed under Other.",
+      "description": "Where the node is listed within its group (spec 0.2.15), e.g. filters, reference, events, artifacts, rate, time-frequency (preprocessing); epochs; spectral, time-frequency, connectivity, complexity, decoding (feature extraction); files, bids, streams, actions (outputs). Advisory, a hint for hosts: they may group several under one heading or ignore it; a node without one is listed under Other.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
       "maxLength": 32
@@ -229,12 +230,12 @@
           "type": "string"
         },
         "advanced": {
-          "description": "Shown only in the UI's advanced mode; friendly mode uses the default.",
+          "description": "Advisory, a UI hint: shown only in the UI's advanced mode; friendly mode uses the default. Another host may ignore it.",
           "type": "boolean",
           "default": false
         },
         "primary": {
-          "description": "A crucial parameter: shown on the node's strip in the UI's friendly mode.",
+          "description": "Advisory, a UI hint: a crucial parameter, shown on the node's strip in the UI's friendly mode. Another host may ignore it.",
           "type": "boolean",
           "default": false
         },

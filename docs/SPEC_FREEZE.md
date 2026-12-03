@@ -254,18 +254,18 @@ Each with the recommendation first.
 - **D9. A plugin's reply `info`** (bug above). *Recommended:* the host carries
   types, positions and classes over by channel label; the wire unchanged.
 - **D10. The manifest's `image` field** (parsed, never used; the host takes
-  the image from the command line or the index). *Recommended:* informational. *Decided:* as recommended.
+  the image from the command line or the index). *Recommended:* informational. *Decided:* as recommended. Done: the schema says so (spec 0.2.24).
 - **D11. `latency_samples`** (no node declares one; results' `sample_index`
-  already reports lag). *Recommended:* informational, deprecated at 1.0. *Decided:* as recommended.
+  already reports lag). *Recommended:* informational, deprecated at 1.0. *Decided:* as recommended. Done: the schema says so; the warning comes with the freeze.
 - **D12. Names.** The node's `type` (stream/analysis) beside the port `type`
   (the code says `kind`); rail ports named after their rail; the epochs rail on
   a `features` port. *Recommended:* keep (renaming is churn; after 1.0 it waits
   for 2.0). *Decided:* as recommended.
 - **D13. MeegXer-only fields.** `advanced`, `primary` (UI hints), `category`'s
   menu groups, Features main inputs and non-processor roles (built-ins only).
-  *Recommended:* mark them advisory or built-in only in the schema. *Decided:* as recommended.
+  *Recommended:* mark them advisory or built-in only in the schema. *Decided:* as recommended. Done: the schema and `spec/README.md` say so (spec 0.2.24).
 - **D14. `channel_types`' closed list** (eeg, eog, emg, ecg, resp, stim, misc).
-  *Recommended:* keep at 1.0; more types are an addition. *Decided:* as recommended.
+  *Recommended:* keep at 1.0; more types are an addition. *Decided:* as recommended. Done: the schema says so.
 - **D15. The Sterile worker on the plugin protocol** (same magic and messages,
   its own tree encoding, 64 GiB frames). *Recommended:* move it to
   `docs/STERILE.md` and leave it out of the freeze (internal, as the control
@@ -286,4 +286,5 @@ Each with the recommendation first.
    the handshake, unknown fields).
 3. The text fixes (T), spec by spec, with the remaining decisions.
 4. The freeze: `VERSION` 1.0.0, the schemas' patterns and `$id`s, the
-   deprecation policy in `spec/README.md`, every built-in and SDK restamped.
+   deprecation policy in `spec/README.md`, every built-in and SDK restamped,
+   and a manifest declaring `latency_samples` warned as deprecated (D11).
