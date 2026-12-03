@@ -30,121 +30,109 @@ define it.
   sinks and a Features main input are MeegXer's own nodes. `channel_types`'
   list of types is closed at 1.0; more may come in a 1.x minor. The schema
   says the same field by field.
-- **Contents:**
-  - `manifest.schema.json` (0.2.0): node manifest: identity (`name`, `version`),
-    `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,
-    enum, string with defaults and bounds), `latency_samples`, `requires_fit`, and
-    `image` for external plugins. The core ships an identical copy for validation.
-    `manifest.md`: the rules the schema cannot express (ports per role, rails,
-    parameters, what a plugin may be, reserved names).
-  - `pipeline.schema.json` (0.2.1: per-node `pass_uncalibrated`; 0.2.2: per-node
-    `strip_params`, display only (since 0.2.24 a name the node does not have
-    is dropped with a warning); 0.2.3: `recording` on the source: channel
-    names, types, bad flags and positions, a montage, and events; 0.2.4:
-    `channel_types` on processors, default EEG only; 0.2.7: an omitted `input`
-    takes the nearest earlier node whose output type matches, so Features nodes
-    branch off a linear chain): a processing graph as an
-    ordered node list;
-    each node's `input` names an earlier node (acyclic by construction) and defaults
-    to the nearest earlier source or processor, so a plain list is a linear chain.
-    `pipeline.md`: the rules the schema cannot express (one source, first;
-    fields by role; probes).
-  - 0.2.0 also added manifest `role` (source | processor | probe | sink),
-    `live_params` (parameters that change without resetting streaming state; on a
-    node that needs fitting, since 0.2.6, also without invalidating its model),
-    `availability` (online | offline | both) and the per-parameter `advanced` flag
-    (hidden in the UI's friendly mode). 0.2.2 added the per-parameter `primary` flag
-    (crucial parameters, shown on the node's strip in friendly mode); 0.2.24
-    the `display_only` flag (changes only how something is shown: left out of
-    the fingerprint models and the output cache depend on).
-  - 0.2.8: the host never sends a node a block with zero samples; the empty
-    result of a delaying node is not handed on (`plugin-protocol.md`).
-  - `session.schema.json` and `session.md` (0.2.9, session format 1.0): the
-    session file, the unit of reproducibility: a pipeline plus node versions and
-    provenance (external plugins: image, image ID, registry digests), fitted
-    models as readable JSON, input/output file hashes and the environment.
-  - `bids-derivatives.md` (0.2.12): the BIDS-derivatives layout MeegXer writes
-    (`meegxer.core.bids_writer`, `meegxer.core.bids_features`,
-    `meegxer.core.bids_epochs`): `desc-` outputs with sidecars,
-    `dataset_description.json` with `GeneratedBy`, and the run's session file
-    next to each recording. 0.2.11: epochs (`_epo.fif`) and their ERPs
-    (`_ave.fif`). 0.2.12: QC reports (`_report.html`, `qc.tsv`, `qc.html`).
-  - 0.2.24: one version gate for manifests, pipelines and sessions. A file
-    for this series (0.2.x now, 1.x from 1.0) is read; a file for a newer
-    series is refused, naming the version it needs; once MeegXer is 1.x, a
-    0.2.x file still loads, with a deprecation warning, until 2.0 (the
-    deprecation policy, `../docs/SPEC_FREEZE.md`). The schemas' `spec_version`
-    patterns accept 0.2.x and 1.x. A schema error in a file written for a newer
-    version in the series names that version. Saving writes the current
-    version, so a re-saved file is upgraded. A session's `spec_version`
-    governs: its pipeline's must be the same.
-    Every object the schemas close (a manifest, its ports and parameters; a
-    pipeline and its nodes; a session and its sections) also takes fields
-    named `x-*`: an extension space that readers ignore (MeegXer does not
-    write them back). Any other unknown field is refused. In the plugin
-    handshake, `hello`'s `spec_version` is the version each side speaks, and
-    each checks the other's (`plugin-protocol.md`).
-  - 0.2.23: an analysis processor's main input may be Features: a classifier
-    reading a feature strip (the LDA strip reads CSP's windows). Its fit gets
-    the windows that ended in the calibration stretch, and the events inside
-    it; its transform the windows each stretch of input completes. Plugins
-    still take Signal input.
-  - 0.2.22: Signal port spaces are checked: an output and an input that both
-    name a `space` connect only when it is the same (a `component` rail, the
-    ICs, cannot feed an input that takes `sensor` space, e.g. re-reference or
-    an ICA). A port that names none connects to any. Hosts offer only
-    matching rails.
-  - 0.2.21: a source may have extra outputs, each naming a rail its input
-    carries (the File input's `ics`: an EEGLAB file's components; its
-    `epochs`: an epochs file's epochs); only outputs, and still none for
-    probes and sinks.
-  - 0.2.20: a string parameter may say it is a path: `path` is `file` (a file
-    to read), `folder` or `save` (a file to write), with optional `extensions`
-    (`[".set"]`) for the dialog's filter. Hosts offer a Browse button with the
-    matching dialog; the value stays a plain string.
-  - 0.2.19: feature units. A feature window may carry `unit` (the unit of every
-    value, ASCII: `V^2/Hz`, `dB`; `"1"` is dimensionless) or, when the values
-    along one dimension differ in unit, `unit_dim` and `units` (one per entry);
-    both omitted means not stated (`plugin-protocol.md`). Feature tables write
-    the units into their JSON sidecar (`bids-derivatives.md`). Signal info may
-    carry `filters`, the filters the stream has been through (`[kind, low,
-    high]`), so a 1/f fit can leave their bands out.
-  - 0.2.18: a node's `input` may name a rail output of an earlier node,
-    `"id:port"` (e.g. `"ica1:ics"`: a spectrum of the components). Signal info
-    may carry per-channel `ch_classes` and `ch_scores` (e.g. ICLabel's most
-    likely class of each component and its probability).
-  - 0.2.17: rail ports. A port may carry `rail` (the rail an extra port, not the
-    first, reads or writes; `events` is the Events rail) and a Signal port
-    `space` (`sensor`, `component`, `source`). `fit` and `transform` requests
-    carry `rails` for the extra inputs; results carry `rails` for the extra
-    outputs (`plugin-protocol.md`).
-  - 0.2.16: optional manifest `fit_events`: the node learns from labelled
-    trials; its `fit` request carries the calibration's `events` (absolute sample
-    indices), and hosts refuse to fit it without any. Needs `requires_fit`.
-  - 0.2.15: optional manifest `category`: where a node is listed within its
-    group (e.g. `filters`, `spectral`, `files`); hosts group their node menus by
-    it, built-ins and plugins alike. Optional `channel_types`: the channel types
-    the node processes unless the pipeline names others (default `["eeg"]`).
-  - 0.2.14: feature results: an analysis plugin's `result` carries `features`
-    (window, dims, coords, optional timestamp and an array per completed window)
-    instead of `data`.
-  - 0.2.13: optional parameter `step` (float and int parameters): how much one
-    step (arrow key, wheel) changes the value in a UI. Hosts choose one when it
-    is absent.
-  - 0.2.12: manifest `authors`, `references` (each `citation` with an optional
-    `doi` or `url`) and `license`, for credit; hosts show them and gather the
-    references into session and BIDS provenance. Optional; nothing is refused for
-    leaving them out.
-  - 0.2.11: manifest `requires_positions`: the node needs an electrode position
-    for every good channel it processes (ICA's ICLabel). Hosts check the input
-    (after its `recording` overrides) before running and refuse to start without
-    them, naming the node and channels; a live stream is checked once it is open.
-  - `control-api.md`: JSON-RPC 2.0 methods between the daemon and clients.
-  - `display-protocol.md`: decimated min/max envelope frames on the display stream.
-  - `plugin-protocol.md` (`meegxer.plugin/0.2`): framed stdin/stdout protocol for
-    containerized plugins (handshake, fit, load_model, transform, flush, shutdown,
-    errors), with host-owned model and state. 0.2 (spec 0.2.5): results carry the
-    `sample_index` of their first sample, so output may lag its input (look-ahead),
-    plus the end-of-stream `flush` message and `MEEGXER_PROTOCOL_FD`.
+
+## Contents
+
+| File | What it defines |
+|---|---|
+| `manifest.schema.json`, `manifest.md` | a node's manifest; `manifest.md` gives the rules the schema cannot express (ports per role, rails, parameters, what a plugin may be, reserved names) |
+| `pipeline.schema.json`, `pipeline.md` | a pipeline: an ordered node list; `pipeline.md` gives the rules beyond the schema (one source, first; inputs; fields by role; probes) |
+| `session.schema.json`, `session.md` | the session file (format 1.0), the unit of reproducibility: the pipeline as it ran, node versions and provenance, fitted models as readable JSON, input and output hashes, the environment |
+| `plugin-protocol.md` | the framed stdin/stdout protocol (`meegxer.plugin/0.2`) between a host and a plugin, with host-owned model and state |
+| `bids-derivatives.md` | the BIDS-derivatives layout MeegXer writes, with provenance |
+| `control-api.md` | JSON-RPC 2.0 methods between the daemon and its clients (not frozen at 1.0) |
+| `display-protocol.md` | decimated min/max envelope frames on the display stream (not frozen at 1.0) |
+
+The core ships identical copies of the three schemas for validation.
+
+## Fields
+
+**Manifest:** `spec_version`, `name`, `version`, `type` (`stream` | `analysis`),
+`inputs`, `outputs` (required); `role` (`source` | `processor` | `probe` |
+`sink`), `availability` (`online` | `offline` | `both`), `description`,
+`image`, `params`, `latency_samples`, `requires_fit`, `requires_positions`,
+`fit_events`, `live_params`, `channel_types`, `category`, `authors`,
+`references`, `license`.
+A **port:** `name`, `type` (`signal` | `features` | `events`), `rail`, `space`
+(`sensor` | `component` | `source`, Signal only).
+A **parameter:** `name`, `type` (`float` | `int` | `bool` | `enum` | `string`),
+`default`, `description`, `advanced`, `primary`, `display_only`; by type
+`min`, `max`, `step`, `unit` (float, int), `choices` (enum), `path` and
+`extensions` (string).
+
+**Pipeline:** `spec_version`, `nodes` (required); `name`, `description`. A
+**node:** `node` (required), `id`, `params`, `input`, `strip_params`,
+`pass_uncalibrated`, `channel_types`, `recording`.
+
+**Session:** `meegxer_session`, `pipeline` (required); `spec_version`, `name`,
+`description`, `nodes`, `models`, `inputs`, `outputs`, `environment`
+(`session.md`).
+
+## Changes
+
+Each version below adds to the one before; a file uses at least the version
+that added each field it uses.
+
+- **0.1.0:** the manifest (identity, `type`, typed ports, `params`,
+  `latency_samples`, `requires_fit`, `image`); then the pipeline, the control
+  API and the plugin protocol `meegxer.plugin/0.1`.
+- **0.2.0:** manifest `role`, `live_params` (parameters that change without
+  resetting streaming state), `availability`, and the parameter flag
+  `advanced` (hidden in the UI's friendly mode).
+- **0.2.1:** pipeline `pass_uncalibrated` (per node).
+- **0.2.2:** pipeline `strip_params` (per node, display only); the parameter
+  flag `primary` (shown on the node's strip in friendly mode).
+- **0.2.3:** pipeline `recording` on the source: channel names, types, bad
+  flags and positions, a montage, and events.
+- **0.2.4:** pipeline `channel_types` on processors.
+- **0.2.5:** plugin protocol `meegxer.plugin/0.2`: results carry the
+  `sample_index` of their first sample (output may lag its input), the
+  end-of-stream `flush`, and `MEEGXER_PROTOCOL_FD`.
+- **0.2.6:** `live_params` on a node that needs fitting change without
+  invalidating its model.
+- **0.2.7:** an omitted `input` takes the nearest earlier source or processor
+  whose output type matches, so Features nodes branch off a linear chain.
+- **0.2.8:** the host never sends a node a block with zero samples; the empty
+  result of a delaying node is not handed on.
+- **0.2.9:** the session file (`session.schema.json`, `session.md`).
+- **0.2.10:** BIDS-derivatives output (`bids-derivatives.md`).
+- **0.2.11:** epochs (`_epo.fif`) and their ERPs (`_ave.fif`) in BIDS
+  derivatives; manifest `requires_positions` (the node needs a position for
+  every good channel it processes; hosts check before running).
+- **0.2.12:** QC reports (`_report.html`, `qc.tsv`, `qc.html`); manifest
+  `authors`, `references` (a `citation` with an optional `doi` or `url`) and
+  `license`, gathered into session and BIDS provenance.
+- **0.2.13:** parameter `step` (float, int): one step's change in a UI.
+- **0.2.14:** feature results: an analysis plugin's `result` carries
+  `features` instead of `data`.
+- **0.2.15:** manifest `category` (where a node is listed within its group)
+  and `channel_types` (the types it processes unless the pipeline names
+  others; default `["eeg"]`); the pipeline's `channel_types` default becomes
+  the node's.
+- **0.2.16:** manifest `fit_events`: the node learns from labelled trials; its
+  `fit` gets the calibration's events. Needs `requires_fit`.
+- **0.2.17:** rail ports: a further port names its `rail`, a Signal port its
+  `space`; `fit` and `transform` carry `rails` in and out.
+- **0.2.18:** an `input` may name a rail output, `"id:port"` (`"ica1:ics"`);
+  Signal info may carry `ch_classes` and `ch_scores`.
+- **0.2.19:** feature units (`unit`, or `unit_dim` and `units`), written into
+  feature tables' sidecars; Signal info may carry `filters`.
+- **0.2.20:** a string parameter may be a `path` (`file`, `folder`, `save`),
+  with `extensions`; hosts offer a Browse button.
+- **0.2.21:** a source may have further outputs, each naming a rail its input
+  carries (an EEGLAB file's `ics`, an epochs file's `epochs`).
+- **0.2.22:** Signal port spaces are checked: two ports that both name a
+  `space` connect only when it is the same.
+- **0.2.23:** an analysis processor's main input may be Features (a classifier
+  reading a feature strip); plugins still take Signal input.
+- **0.2.24** (the freeze candidate): one version gate for manifests,
+  pipelines and sessions (a file for a newer series is refused, naming the
+  version it needs; a 0.2.x file loads under 1.x with a deprecation warning
+  until 2.0); the plugin handshake checks versions both ways; `x-*` fields in
+  every closed object, including a session's provenance, environment and
+  references; the parameter flag `display_only`; an unknown `strip_params`
+  name dropped with a warning; `recording` refused on a processor; session
+  code hashes written `sha256:<hex>`; the list format written down; plugin
+  SDK ids carry the spec version (`meegxer-python/0.2.24`).
 
 Still 0.x: expect breaking changes until v1.

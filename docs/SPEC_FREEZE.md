@@ -143,7 +143,7 @@ are in. References are `file:line` at the audited commit.
 Manifest:
 - `manifest.schema.json:5` says "Spec version 0.2.0"; `spec/README.md:10-13`
   summarises the 0.2.0 fields only; the changelog bullets run out of order.
-  Rewrite as the current field list plus an ordered changelog.
+  Rewrite as the current field list plus an ordered changelog. *Fixed.*
 - `type` (`:33`): "stream … at the same rate" (Resample is a stream and changes
   the rate); "probes and sinks use stream" (the ERP and feature probes are
   `analysis`). *Fixed.*
@@ -171,8 +171,7 @@ Manifest:
 
 Pipeline:
 - `pipeline.schema.json:5` says "Spec version 0.2.10"; `spec/README.md:14-22`
-  stops at 0.2.7 and gives the old default for `input`. *Schema fixed;* the
-  README with its rewrite.
+  stops at 0.2.7 and gives the old default for `input`. *Fixed.*
 - `pass_uncalibrated`, `channel_types`, `recording` are allowed on any node by
   the schema, refused on the wrong role by the code (`graph.py:219-257`); the
   `channel_types` default is the node's manifest default since 0.2.15, not EEG
@@ -191,8 +190,7 @@ Session:
 - `session.md:154` says a differing `spec_version` is refused: nothing compares
   it (B1). *Fixed* with B1.
 - Provenance keys `engine`, Octave `script`, and `references` are not in
-  `session.md`'s table; `spec/README.md` has no bullet after 0.2.9. *Fixed* in
-  the table; the README with its rewrite.
+  `session.md`'s table; `spec/README.md` has no bullet after 0.2.9. *Fixed.*
 - A session passed to the API as a dict resolves relative paths against the
   current folder (`api/__init__.py:138`): document it. *Fixed:* `session.md`
   (*Paths*).
