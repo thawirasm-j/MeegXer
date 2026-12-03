@@ -12,7 +12,11 @@
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$"
     },
-    "spec_version": {"type": "string", "pattern": "^0\\.2\\.[0-9]+$"},
+    "spec_version": {
+      "description": "The spec version the session was written for. It governs: the pipeline's must be the same.",
+      "type": "string",
+      "pattern": "^(0\\.2|1\\.[0-9]+)\\.[0-9]+$"
+    },
     "name": {"type": "string"},
     "description": {"type": "string"},
     "pipeline": {

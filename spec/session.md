@@ -152,7 +152,8 @@ or events file is left out on loading, with a warning.
 
 | Item | If it differs from what is installed or found |
 |---|---|
-| `meegxer_session` major version, `spec_version` | Refused. |
+| `meegxer_session` major version | Refused. |
+| `spec_version` (the session's governs; its pipeline's must be the same) | A newer series than this MeegXer reads (or an older one it no longer reads) is refused; an older series still read (0.2.x under 1.x) loads with a deprecation warning (`README.md`, 0.2.24). |
 | A node is not installed | Refused, naming the node (for a plugin: `meegxer-plugin add IMAGE` with the recorded image). |
 | A built-in recorded under its pre-0.2.1 name (`meegxer.sterile.*`) | Loads as the same node under its current name (`meegxer.nodes.*`); models are reused. |
 | Node `version`, plugin `image_id`, local plugin `sha256` (the script changed) | Refused by default. With the override (`--allow-version-mismatch`), that node's model is dropped, so it needs refitting. |

@@ -21,6 +21,15 @@ are in. References are `file:line` at the audited commit.
   deprecated in a minor release: it is still accepted, with a warning naming
   its replacement, and removed only in 2.0. Pipelines, sessions and plugins
   written for any 1.x (and for 0.2.x, see B1) load through 1.x.
+- **Unknown fields (D1):** fields named `x-*` are allowed and ignored
+  everywhere, an extension space; any other unknown field is refused, with a
+  message naming the newer spec version it needs (B4).
+- **One source, first (D2):** written into the 1.0 spec; several sources can
+  come in 1.x as an addition.
+- **A session's two versions (D7):** the session's `spec_version` governs; its
+  pipeline's must be the same.
+- **A plugin's reply `info` (D9):** the host carries channel types, positions
+  and classes over by label; the wire is unchanged.
 
 ## B. Blockers: the freeze cannot be declared without these
 
@@ -35,6 +44,9 @@ are in. References are `file:line` at the audited commit.
   1.x, refuses a newer major with a clear message; the patterns widened to
   match; tests for each case. Writing restamps the current version
   (`graph.py:273`), so a re-saved file is upgraded: say so.
+  *Resolved* (spec 0.2.24): `meegxer.core.manifest.check_spec_version`,
+  used by manifests, pipelines and sessions; the patterns accept 0.2.x and
+  1.x; a session's version governs its pipeline's (D7).
 - **B2. What a manifest's `spec_version` means.** 43 built-ins declare "0.2.0",
   4 "0.2.20", 2 "0.2.23", while using fields up to 0.2.23
   (`nodes/_manifest.py:27`, `probes.py`, `sources.py`, `lsl.py`); scripts write

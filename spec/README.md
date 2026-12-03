@@ -38,6 +38,15 @@ define it.
     `dataset_description.json` with `GeneratedBy`, and the run's session file
     next to each recording. 0.2.11: epochs (`_epo.fif`) and their ERPs
     (`_ave.fif`). 0.2.12: QC reports (`_report.html`, `qc.tsv`, `qc.html`).
+  - 0.2.24: one version gate for manifests, pipelines and sessions. A file
+    for this series (0.2.x now, 1.x from 1.0) is read; a file for a newer
+    series is refused, naming the version it needs; once MeegXer is 1.x, a
+    0.2.x file still loads, with a deprecation warning, until 2.0 (the
+    deprecation policy, `../docs/SPEC_FREEZE.md`). The schemas' `spec_version`
+    patterns accept 0.2.x and 1.x. A schema error in a file written for a newer
+    version in the series names that version. Saving writes the current
+    version, so a re-saved file is upgraded. A session's `spec_version`
+    governs: its pipeline's must be the same.
   - 0.2.23: an analysis processor's main input may be Features: a classifier
     reading a feature strip (the LDA strip reads CSP's windows). Its fit gets
     the windows that ended in the calibration stretch, and the events inside

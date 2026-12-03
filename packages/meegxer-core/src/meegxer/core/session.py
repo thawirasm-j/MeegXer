@@ -36,7 +36,12 @@ import numpy as np
 from meegxer.core.block import SignalInfo
 from meegxer.core.epoch_review import EPOCH_REVIEW_NODE, EpochReview
 from meegxer.core.graph import Graph, GraphError
-from meegxer.core.manifest import SPEC_VERSION
+from meegxer.core.manifest import (
+    SPEC_VERSION,
+    SpecVersionError,
+    check_spec_version,
+    newer_spec_hint,
+)
 from meegxer.core.node import Sink, Source
 from meegxer.core.registry import Registry, UnknownNodeError, canonical_name
 from meegxer.core.review import REVIEW_NODE, ReviewStrip
@@ -284,11 +289,23 @@ def load_session(
 ) -> LoadedSession:
     """The session's pipeline as a graph with its models installed (paths as
     given: :func:`read_session` resolves them against the file)."""
+    found = session.get("spec_version")
+    try:  # the pipeline gives the deprecation warning, if any
+        check_spec_version(found, "the session")
+    except SpecVersionError as exc:
+        raise SessionError(str(exc)) from exc
     try:
         jsonschema.validate(dict(session), session_schema())
     except jsonschema.ValidationError as exc:
         location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
-        raise SessionError(f"session {location}: {exc.message}") from exc
+        hint = newer_spec_hint(found)
+        raise SessionError(f"session {location}: {exc.message}{hint}") from exc
+    inner = session["pipeline"].get("spec_version")
+    if found is not None and inner != found:  # the session's version governs
+        raise SessionError(
+            f"the session is for spec {found} but its pipeline for {inner}: "
+            "they must be the same"
+        )
     major = str(session["meegxer_session"]).split(".")[0]
     if major != SESSION_FORMAT.split(".")[0]:
         raise SessionError(

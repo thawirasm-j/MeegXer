@@ -21,7 +21,14 @@ from typing import Any
 import jsonschema
 
 from meegxer.core.block import SignalInfo
-from meegxer.core.manifest import SPEC_VERSION, Manifest, ParamValue
+from meegxer.core.manifest import (
+    SPEC_VERSION,
+    Manifest,
+    ParamValue,
+    SpecVersionError,
+    gate_spec_version,
+    newer_spec_hint,
+)
 from meegxer.core.node import NodeRole, Probe, Processor, Sink, Source
 from meegxer.core.ports import EVENTS_RAIL, Port, check_connection
 from meegxer.core.recording import (
@@ -205,11 +212,17 @@ class Graph:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any], registry: Registry) -> Graph:
+        found = data.get("spec_version")
+        try:
+            gate_spec_version(found, "the pipeline")
+        except SpecVersionError as exc:
+            raise GraphError(str(exc)) from exc
         try:
             jsonschema.validate(dict(data), pipeline_schema())
         except jsonschema.ValidationError as exc:
             location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
-            raise GraphError(f"{location}: {exc.message}") from exc
+            hint = newer_spec_hint(found)
+            raise GraphError(f"{location}: {exc.message}{hint}") from exc
         graph = cls()
         for entry in data["nodes"]:
             node_cls = registry.get(entry["node"])
