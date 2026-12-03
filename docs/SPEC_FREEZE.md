@@ -269,12 +269,12 @@ Each with the recommendation first.
 - **D15. The Sterile worker on the plugin protocol** (same magic and messages,
   its own tree encoding, 64 GiB frames). *Recommended:* move it to
   `docs/STERILE.md` and leave it out of the freeze (internal, as the control
-  API). *Decided:* as recommended.
+  API). *Decided:* as recommended. Done: in `docs/STERILE.md` (*The worker's protocol*).
 - **D16. Operational limits written as rules** (2 s live, 10 s offline, 3
-  restarts, frame sizes). *Recommended:* host defaults, not part of the spec. *Decided:* as recommended.
+  restarts, frame sizes). *Recommended:* host defaults, not part of the spec. *Decided:* as recommended. Done: `plugin-protocol.md` says so.
 - **D17. Conformance's conventions** (a `classes` parameter, the go/stop test
   epochs). *Recommended:* document them as the conformance suite's, not the
-  protocol's. *Decided:* as recommended.
+  protocol's. *Decided:* as recommended. Done: `plugin-protocol.md` (*Conformance*) lists them as the suite's.
 - **D18. The provenance object is the only open one** in the session schema.
   *Recommended:* closed, with `x-*` (D1). *Decided:* so; done (spec 0.2.24),
   with the environment and each reference, which were open too.
