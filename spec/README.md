@@ -47,6 +47,8 @@ define it.
     ordered node list;
     each node's `input` names an earlier node (acyclic by construction) and defaults
     to the nearest earlier source or processor, so a plain list is a linear chain.
+    `pipeline.md`: the rules the schema cannot express (one source, first;
+    fields by role; probes).
   - 0.2.0 also added manifest `role` (source | processor | probe | sink),
     `live_params` (parameters that change without resetting streaming state; on a
     node that needs fitting, since 0.2.6, also without invalidating its model),

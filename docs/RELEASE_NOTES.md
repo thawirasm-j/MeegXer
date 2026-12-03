@@ -29,6 +29,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   window opens with marked every fitted strip after it "needs refit" and ran
   the rest of the pipeline again; these settings now only change the display.
   A plugin can mark its own such settings `display_only` in its manifest.
+- **Fixed: a `recording` block on a processor was ignored.** A pipeline file
+  that put channel or event settings on a processing strip instead of the
+  input loaded as if they were not there; it is now refused, naming the
+  strip, as the spec says (`spec/pipeline.md`).
 - **A renamed setting no longer refuses a pipeline** (spec 0.2.24). A
   pipeline that picks settings to show on a strip (advanced mode) loads even
   when the strip no longer has one of them (renamed in a later version, say):

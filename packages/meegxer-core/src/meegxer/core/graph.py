@@ -249,6 +249,8 @@ class Graph:
             impl: NodeImpl
             passthrough = bool(entry.get("pass_uncalibrated", False))
             if issubclass(node_cls, Processor):
+                if "recording" in entry:  # never read on a processor: refused
+                    raise GraphError(f"{entry['node']}: recording applies to sources")
                 try:
                     impl = Stage(
                         node_cls(),
