@@ -183,16 +183,19 @@ Pipeline:
 - Probes are host-managed (the GUI's taps): say so. *Fixed:* `spec/pipeline.md`.
 
 Session:
-- `session.schema.json:5`, `session.md:1, 37, 41` say 0.2.9.
+- `session.schema.json:5`, `session.md:1, 37, 41` say 0.2.9. *Fixed.*
 - "The pipeline is embedded unchanged" (`session.md:18`, schema `:19`): it is
   normalised (`session.py:204`: defaults filled in, `input`s explicit, legacy
-  names updated, version restamped, `name`/`description` dropped).
+  names updated, version restamped, `name`/`description` dropped). *Fixed:*
+  `session.md` principle 1 and the schema say how it is written.
 - `session.md:154` says a differing `spec_version` is refused: nothing compares
-  it (B1).
+  it (B1). *Fixed* with B1.
 - Provenance keys `engine`, Octave `script`, and `references` are not in
-  `session.md`'s table; `spec/README.md` has no bullet after 0.2.9.
+  `session.md`'s table; `spec/README.md` has no bullet after 0.2.9. *Fixed* in
+  the table; the README with its rewrite.
 - A session passed to the API as a dict resolves relative paths against the
-  current folder (`api/__init__.py:138`): document it.
+  current folder (`api/__init__.py:138`): document it. *Fixed:* `session.md`
+  (*Paths*).
 
 Plugin protocol:
 - `hello` examples say "0.2.1" (`:91-92`), as do conformance

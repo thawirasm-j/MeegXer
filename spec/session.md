@@ -1,4 +1,4 @@
-# MeegXer session file (format 1.0, spec 0.2.9, unstable)
+# MeegXer session file (format 1.0)
 
 A session file is one JSON document holding everything needed to repeat a run: the
 pipeline, the exact node versions and where each node came from (built-in, or the
@@ -15,9 +15,12 @@ Recommended file name: `NAME.meegxer.json` (plain JSON; any `.json` file with a
 
 ## Principles
 
-1. **The pipeline is embedded unchanged.** `pipeline` is a pipeline document
+1. **The pipeline is embedded.** `pipeline` is a pipeline document
    ([`pipeline.schema.json`](pipeline.schema.json)). A session is that pipeline plus
    optional sections, so writing one by hand starts from a pipeline you already have.
+   MeegXer writes it as it ran: every parameter with its value (defaults filled
+   in), every `input` explicit, old node names updated, at the current
+   `spec_version`; the pipeline's `name` and `description` are the session's.
 2. **Only `meegxer_session` and `pipeline` are required.** A missing section is not
    pinned: no `models` means nodes calibrate as usual, no `inputs` means input files
    are not checked, and so on.
@@ -34,11 +37,11 @@ Recommended file name: `NAME.meegxer.json` (plain JSON; any `.json` file with a
 ```json
 {
   "meegxer_session": "1.0",
-  "spec_version": "0.2.9",
+  "spec_version": "0.2.24",
   "name": "sub-01 rest, ICA cleaned",
   "description": "Highpass 1 Hz, notch, ICA/ICLabel.",
 
-  "pipeline": {"spec_version": "0.2.9", "nodes": [
+  "pipeline": {"spec_version": "0.2.24", "nodes": [
     {"id": "input", "node": "meegxer.core.file", "params": {"path": "sub-01_rest.set"}},
     {"id": "hp", "node": "meegxer.nodes.iir_filter",
      "params": {"kind": "highpass", "low": 1.0}},
@@ -82,8 +85,8 @@ Recommended file name: `NAME.meegxer.json` (plain JSON; any `.json` file with a
 | Section | Holds |
 |---|---|
 | `meegxer_session` | Format version, `major.minor`. Readers accept their own major version. |
-| `pipeline` | The pipeline document, unchanged. |
-| `nodes` | Per node id: manifest `node` name, `version`, and `provenance` for external plugins: `image`, `image_id` (the local image ID the host recorded at `meegxer-plugin add`), `repo_digests` (registry digests, when the engine reports them), or, for a local plugin (unsandboxed: a custom script or a local command), `command`, `unsandboxed`, `sha256` (`sha256:<hex>` since 0.2.24, bare hex before and read as deprecated: one hash over its code files, in name order: the script file, or every file of a script folder by its path in it, hidden files and `__pycache__` left out) `script` (the script's file name, or its folder's name); an Octave script (`docs/OCTAVE.md`) records `octave_script` (its file; the name only when shared), `sha256`, `image`, `eeglab` (the EEGLAB version) and `eeglab_plugins` (the EEGLAB plugins it declares, name → commit) and `requires` (the extra packages the script declares, `REQUIRES`, each with the version installed when the session was saved). A review strip or a Review epochs strip (`docs/REVIEW.md`) also has `review`: `reviewer` (the name given when the run started), `reviewed` (when, ISO 8601 UTC) and `upstream` (the fingerprint of the input the review was made on); the marks stay in the review's sidecar. |
+| `pipeline` | The pipeline document, as it ran (principle 1). |
+| `nodes` | Per node id: manifest `node` name, `version`, and `provenance` for external plugins: `image`, `image_id` (the local image ID the host recorded at `meegxer-plugin add`), `repo_digests` (registry digests, when the engine reports them), `engine` (`docker` or `podman`), or, for a local plugin (unsandboxed: a custom script or a local command), `command`, `unsandboxed`, `sha256` (`sha256:<hex>` since 0.2.24, bare hex before and read as deprecated: one hash over its code files, in name order: the script file, or every file of a script folder by its path in it, hidden files and `__pycache__` left out) `script` (the script's file name, or its folder's name); an Octave script (`docs/OCTAVE.md`) records `octave_script` (its file; the name only when shared), `script` (its file name), `sha256`, `image`, `eeglab` (the EEGLAB version) and `eeglab_plugins` (the EEGLAB plugins it declares, name → commit) and `requires` (the extra packages the script declares, `REQUIRES`, each with the version installed when the session was saved). A review strip or a Review epochs strip (`docs/REVIEW.md`) also has `review`: `reviewer` (the name given when the run started), `reviewed` (when, ISO 8601 UTC) and `upstream` (the fingerprint of the input the review was made on); the marks stay in the review's sidecar. Every node may also have `references` (spec 0.2.12): what to cite, from its manifest, so the session stands alone. |
 | `models` | Per node id, for nodes that need calibration: `data` (the model exactly as the node returned it), `fitted_on` (the channels it was fitted on), `fingerprint`, `content_hash`. External plugins' models use the same form: the host owns them (plugin protocol), so they are stored like any other. |
 | `inputs` | Per source node id: the files read, with hashes. |
 | `outputs` | The files the run wrote, with hashes. |
@@ -115,7 +118,9 @@ Paths in `pipeline` parameters whose manifest marks them with `path` (spec 0.2.2
 for a node the reader does not have, the parameters named `path`, `root` or `ica`),
 in a source's `recording` (montage and events files), and in `inputs`/`outputs` are
 relative to the session file's folder unless absolute. MeegXer writes paths inside that folder as relative
-paths, so a session folder can be moved or zipped as a whole.
+paths, so a session folder can be moved or zipped as a whole. A session given
+as data, with no file (a dict passed to `meegxer.api.run`), has no folder: its
+relative paths are read against the current folder.
 
 ### Sharing
 

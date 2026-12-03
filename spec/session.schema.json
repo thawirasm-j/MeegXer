@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/thawirasm-j/MeegXer/spec/session.schema.json",
   "title": "MeegXer session",
-  "description": "Everything needed to repeat a run: the pipeline (validated separately against pipeline.schema.json), the node versions and provenance, fitted models, input and output hashes and the software environment. Only meegxer_session and pipeline are required; a missing section is simply not pinned. Paths are relative to the session file unless absolute. See session.md. Session format 1.0, spec version 0.2.9 (unstable).",
+  "description": "Everything needed to repeat a run: the pipeline (validated separately against pipeline.schema.json), the node versions and provenance, fitted models, input and output hashes and the software environment. Only meegxer_session and pipeline are required; a missing section is simply not pinned. Paths are relative to the session file unless absolute. See session.md. Session format 1.0.",
   "type": "object",
   "patternProperties": {"^x-": true},
   "additionalProperties": false,
@@ -21,7 +21,7 @@
     "name": {"type": "string"},
     "description": {"type": "string"},
     "pipeline": {
-      "description": "A pipeline document, unchanged (pipeline.schema.json).",
+      "description": "A pipeline document (pipeline.schema.json), as it ran: defaults filled in, inputs explicit, at the current spec_version (session.md, principle 1).",
       "type": "object"
     },
     "nodes": {
