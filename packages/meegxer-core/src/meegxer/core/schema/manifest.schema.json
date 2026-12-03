@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/thawirasm-j/MeegXer/spec/manifest.schema.json",
   "title": "MeegXer node manifest",
-  "description": "Declares a node: identity, role, ports, parameters and fit requirements. Spec version 0.2.0 (unstable).",
+  "description": "Declares a node: identity, role, ports, parameters and fit requirements. Rules the schema cannot express are in manifest.md; spec_version names the version a manifest was written for.",
   "type": "object",
   "patternProperties": {"^x-": true},
   "additionalProperties": false,
@@ -31,7 +31,7 @@
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
     },
     "type": {
-      "description": "stream: block in, block out at the same rate. analysis: windowed input to Features/Events at a lower rate. Sources, probes and sinks use stream.",
+      "description": "stream: Signal in, Signal out, block by block (it may change the rate, as a resampler does). analysis: windows of its input to Features (a spectrum, a classifier) or Events. Sources and sinks use stream; a probe uses stream, or analysis when it shows windows (the ERP and feature probes).",
       "enum": [
         "stream",
         "analysis"
@@ -118,6 +118,7 @@
     },
     "channel_types": {
       "description": "Channel types the node processes unless the pipeline says otherwise (spec 0.2.15); the others pass through it. Default: eeg. A node that needs, e.g., the EOG channels declares [\"eeg\", \"eog\"]. The list of types is closed at 1.0; more types may be added in a 1.x minor.",
+      "default": ["eeg"],
       "type": "array",
       "items": {"enum": ["eeg", "eog", "emg", "ecg", "resp", "stim", "misc"]},
       "minItems": 1,
@@ -171,8 +172,9 @@
           "pattern": "^10\\.[0-9]{4,9}/\\S+$"
         },
         "url": {
+          "description": "A web address for the reference (not checked).",
           "type": "string",
-          "format": "uri"
+          "minLength": 1
         }
       }
     },
@@ -199,7 +201,7 @@
         "rail": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "The rail an extra port (not the first) reads or writes: 'events' (the Events rail, read by an Events input) or a rail a node's extra output writes, e.g. 'ics' (spec 0.2.17). The first input and output are the main ports and name no rail."
+          "description": "The rail an extra port (not the first) reads or writes: 'events' (the Events rail, read by an Events input) or a rail a node's extra output writes: 'ics' (an ICA's components), 'epochs' (the Epochs strip's epochs), or another name (spec 0.2.17). A source's extra outputs name a rail its input carries (spec 0.2.21). The first input and output are the main ports and name no rail. Hosts interpret 'events', 'epochs' and 'ics'."
         },
         "space": {
           "enum": [
@@ -227,6 +229,7 @@
           "type": "string"
         },
         "unit": {
+          "description": "The value's unit, for float and int parameters only.",
           "type": "string"
         },
         "advanced": {
@@ -380,6 +383,7 @@
             "primary": true,
             "display_only": true
           },
+          "dependentRequired": {"extensions": ["path"]},
           "patternProperties": {"^x-": true},
           "additionalProperties": false
         }

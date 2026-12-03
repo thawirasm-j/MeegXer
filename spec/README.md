@@ -35,6 +35,8 @@ define it.
     `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,
     enum, string with defaults and bounds), `latency_samples`, `requires_fit`, and
     `image` for external plugins. The core ships an identical copy for validation.
+    `manifest.md`: the rules the schema cannot express (ports per role, rails,
+    parameters, what a plugin may be, reserved names).
   - `pipeline.schema.json` (0.2.1: per-node `pass_uncalibrated`; 0.2.2: per-node
     `strip_params`, display only (since 0.2.24 a name the node does not have
     is dropped with a warning); 0.2.3: `recording` on the source: channel
