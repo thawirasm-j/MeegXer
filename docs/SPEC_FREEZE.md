@@ -224,14 +224,14 @@ Plugin protocol:
 
 BIDS derivatives:
 - `bids-derivatives.md:1` says 0.2.12 (content is 0.2.19); the example
-  `"Version": "0.1.0a6"`.
+  `"Version": "0.1.0a6"`. *Fixed.*
 - The `--bids` command line (`:160-167`): `--ses`, `--run-label`,
   `--subjects` comma-separated or repeated, `--jobs`, exit status 2 for
-  unreviewed recordings.
+  unreviewed recordings. *Fixed.*
 - Written but not described: the `acq-` entity (`bids_out.py:46`), `boundary`
   rows in `_events.tsv` (`:343`), the `n/a` defaults in `_eeg.json` (`:461`);
   `Container.Type` is "docker" with Podman too (`:213`), and custom scripts are
-  labelled "(unsandboxed)" in Sterile mode (`:209`).
+  labelled "(unsandboxed)" in Sterile mode (`:209`). *Fixed:* all described.
 
 ## D. Decisions still open (the maintainer's)
 
