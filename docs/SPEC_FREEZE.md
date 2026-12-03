@@ -40,6 +40,22 @@ are in. References are `file:line` at the audited commit.
 - **Lists in strings (D8):** comma-separated strings at 1.0, their format
   written down (`spec/README.md`); JSON arrays can come in 1.x as an
   addition.
+- **Pass-through (D5):** the pipeline key `pass_uncalibrated` is frozen; the
+  CLI and the RPC are internal and keep their names.
+- **The manifest's `image` (D10):** informational; the host never acts on it.
+- **`latency_samples` (D11):** informational, deprecated at 1.0.
+- **Names (D12):** kept; a rename after 1.0 waits for 2.0.
+- **MeegXer-only fields (D13):** marked advisory (UI hints) or built-in only
+  in the schema.
+- **`channel_types` (D14):** the closed list is kept at 1.0; more types are
+  an addition.
+- **The Sterile worker (D15):** internal, described in `docs/STERILE.md`, left
+  out of the freeze.
+- **Operational limits (D16):** host defaults, not spec rules.
+- **Conformance conventions (D17):** the suite's, not the protocol's.
+- **Closed session objects (D18):** provenance, and also the environment and
+  each reference (found open too), take the named fields and `x-*` (done,
+  spec 0.2.24).
 
 ## B. Blockers: the freeze cannot be declared without these
 
@@ -224,7 +240,7 @@ Each with the recommendation first.
   (`display_only`, spec 0.2.24).
 - **D5. Pass-through has three names** (`pass_uncalibrated`,
   `set_pass_uncalibrated`, `meegxer passthrough`). *Recommended:* keep the
-  pipeline key (frozen); the CLI and RPC are internal and may keep theirs.
+  pipeline key (frozen); the CLI and RPC are internal and may keep theirs. *Decided:* as recommended.
 - **D6. Hash format.** Provenance `sha256` is bare hex, file and model hashes
   are `sha256:<hex>`. *Recommended:* `sha256:<hex>` everywhere; bare hex read
   as deprecated. *Decided:* so; done (spec 0.2.24).
@@ -238,29 +254,30 @@ Each with the recommendation first.
 - **D9. A plugin's reply `info`** (bug above). *Recommended:* the host carries
   types, positions and classes over by channel label; the wire unchanged.
 - **D10. The manifest's `image` field** (parsed, never used; the host takes
-  the image from the command line or the index). *Recommended:* informational.
+  the image from the command line or the index). *Recommended:* informational. *Decided:* as recommended.
 - **D11. `latency_samples`** (no node declares one; results' `sample_index`
-  already reports lag). *Recommended:* informational, deprecated at 1.0.
+  already reports lag). *Recommended:* informational, deprecated at 1.0. *Decided:* as recommended.
 - **D12. Names.** The node's `type` (stream/analysis) beside the port `type`
   (the code says `kind`); rail ports named after their rail; the epochs rail on
   a `features` port. *Recommended:* keep (renaming is churn; after 1.0 it waits
-  for 2.0).
+  for 2.0). *Decided:* as recommended.
 - **D13. MeegXer-only fields.** `advanced`, `primary` (UI hints), `category`'s
   menu groups, Features main inputs and non-processor roles (built-ins only).
-  *Recommended:* mark them advisory or built-in only in the schema.
+  *Recommended:* mark them advisory or built-in only in the schema. *Decided:* as recommended.
 - **D14. `channel_types`' closed list** (eeg, eog, emg, ecg, resp, stim, misc).
-  *Recommended:* keep at 1.0; more types are an addition.
+  *Recommended:* keep at 1.0; more types are an addition. *Decided:* as recommended.
 - **D15. The Sterile worker on the plugin protocol** (same magic and messages,
   its own tree encoding, 64 GiB frames). *Recommended:* move it to
   `docs/STERILE.md` and leave it out of the freeze (internal, as the control
-  API).
+  API). *Decided:* as recommended.
 - **D16. Operational limits written as rules** (2 s live, 10 s offline, 3
-  restarts, frame sizes). *Recommended:* host defaults, not part of the spec.
+  restarts, frame sizes). *Recommended:* host defaults, not part of the spec. *Decided:* as recommended.
 - **D17. Conformance's conventions** (a `classes` parameter, the go/stop test
   epochs). *Recommended:* document them as the conformance suite's, not the
-  protocol's.
+  protocol's. *Decided:* as recommended.
 - **D18. The provenance object is the only open one** in the session schema.
-  *Recommended:* closed, with `x-*` (D1).
+  *Recommended:* closed, with `x-*` (D1). *Decided:* so; done (spec 0.2.24),
+  with the environment and each reference, which were open too.
 
 ## Order of work
 

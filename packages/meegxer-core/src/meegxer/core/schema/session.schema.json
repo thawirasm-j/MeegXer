@@ -67,8 +67,10 @@
         "node": {"type": "string"},
         "version": {"type": "string"},
         "provenance": {
-          "description": "Where the implementation comes from. External plugins: image, image_id, repo_digests; local plugins and custom scripts: command, unsandboxed, sha256 (of their code files), script and requires (a script's extra packages and their versions). Empty or absent for built-in nodes.",
+          "description": "Where the implementation comes from. External plugins: image, image_id, repo_digests; local plugins and custom scripts: command, unsandboxed, sha256 (of their code files), script and requires (a script's extra packages and their versions). Empty or absent for built-in nodes. Closed (spec 0.2.24): another field is refused; x-* fields are free.",
           "type": "object",
+          "patternProperties": {"^x-": true},
+          "additionalProperties": false,
           "properties": {
             "image": {"type": "string"},
             "image_id": {"type": "string"},
@@ -113,6 +115,8 @@
           "items": {
             "type": "object",
             "required": ["citation"],
+            "patternProperties": {"^x-": true},
+            "additionalProperties": false,
             "properties": {
               "citation": {"type": "string"},
               "doi": {"type": "string"},
@@ -165,6 +169,8 @@
     },
     "environment": {
       "type": "object",
+      "patternProperties": {"^x-": true},
+      "additionalProperties": false,
       "properties": {
         "created": {"type": "string"},
         "meegxer": {"type": "string"},
