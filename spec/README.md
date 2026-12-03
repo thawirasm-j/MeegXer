@@ -21,6 +21,15 @@ define it.
   parts writes them `label=value` (a key map: `pred_left=left`) or
   `name:low-high` (a band: `alpha:8-13`). JSON arrays may be accepted as well
   in a 1.x minor; strings stay valid.
+- **What a host must honour.** Some manifest fields are advisory: `advanced`,
+  `primary` and `category` are UI hints another host may ignore; `image` and
+  `latency_samples` are informational (the host runs the image its own
+  records name, and each block's `sample_index` reports any lag;
+  `latency_samples` is deprecated at 1.0, removed in 2.0). Some are built-in
+  only: a plugin is a processor whose main input is Signal; sources, probes,
+  sinks and a Features main input are MeegXer's own nodes. `channel_types`'
+  list of types is closed at 1.0; more may come in a 1.x minor. The schema
+  says the same field by field.
 - **Contents:**
   - `manifest.schema.json` (0.2.0): node manifest: identity (`name`, `version`),
     `type` (stream | analysis), typed `inputs`/`outputs`, `params` (float, int, bool,
