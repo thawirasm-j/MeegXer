@@ -15,7 +15,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   built-in strip with a numerical method is in it: the notch filter, causal
   FIR, re-referencing, EOG regression, the three detectors and filter-bank
   CCA are now compared too (against SciPy, MNE, and Chen et al.'s FBCCA
-  recipe).
+  recipe), and the zero-phase FIR filter against EEGLAB's `pop_eegfiltnew`
+  (the same method, Widmann et al. 2015; the report shows where the two
+  programs' default transition bands differ: band-pass and band-stop).
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,

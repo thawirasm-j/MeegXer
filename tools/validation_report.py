@@ -150,8 +150,8 @@ def render(records: list[dict[str, Any]], commit: str = "") -> str:
     if stored:
         out += ["## Stored references", "",
                 "Results of EEGLAB and GNU Octave, made once by "
-                "`tools/make_m6_*.py` and kept in `tests/data/` (normal CI needs "
-                "no Octave):", ""]  # fmt: skip
+                "`tools/make_m*_references.py` and kept in `tests/data/` "
+                "(normal CI needs no Octave):", ""]  # fmt: skip
         for name, notes in stored.items():
             out.append(f"- `{name}`" + (": " + "; ".join(notes) if notes else ""))
         out.append("")

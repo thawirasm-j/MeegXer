@@ -16,7 +16,7 @@ or the bound).
 
 ## Summary
 
-- 68 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
+- 74 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
 
 ## Comparisons
 
@@ -114,6 +114,12 @@ or the bound).
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
+| highpass | EEGLAB pop_eegfiltnew (firfilt), default transition bands | m6 EEG, 8 ch, 128 Hz, 30 s; highpass 1 Hz; one filter length from each end; atol 0.1% of max \|reference\| | max \|MeegXer - reference\| | 8.8e-08 | 0.00048 | rtol=0, atol=1.81764e-07 | pass |
+| lowpass | EEGLAB pop_eegfiltnew (firfilt), default transition bands | m6 EEG, 8 ch, 128 Hz, 30 s; lowpass 30 Hz; one filter length from each end; atol 0.5% of max \|reference\| | max \|MeegXer - reference\| | 6.5e-07 | 0.0031 | rtol=0, atol=1.0572e-06 | pass |
+| highpass response | EEGLAB pop_eegfiltnew (firfilt), default transition bands | highpass 1 Hz at 128 Hz; 0, 1-64 Hz (both pass or stop) | max \|\|H\| - \|H_EEGLAB\|\| | 0.00021 |  | ≤ 0.01 | pass |
+| lowpass response | EEGLAB pop_eegfiltnew (firfilt), default transition bands | lowpass 30 Hz at 128 Hz; 0-30, 37.5-64 Hz (both pass or stop) | max \|\|H\| - \|H_EEGLAB\|\| | 0.0024 |  | ≤ 0.01 | pass |
+| bandpass response | EEGLAB pop_eegfiltnew (firfilt), default transition bands | bandpass 1-30 Hz at 128 Hz; 0, 1-30, 37.5-64 Hz (both pass or stop) | max \|\|H\| - \|H_EEGLAB\|\| | 0.0049 |  | ≤ 0.01 | pass |
+| bandstop response | EEGLAB pop_eegfiltnew (firfilt), default transition bands | bandstop 15-25 Hz at 128 Hz; 0-15, 25-64 Hz (both pass or stop) | max \|\|H\| - \|H_EEGLAB\|\| | 0.0044 |  | ≤ 0.01 | pass |
 | output | mne.filter.filter_data (firwin, zero phase) | 10 Hz sine, 4 ch, 250 Hz, 8 s; lowpass 30 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-07, atol=0 | pass |
 
 ### `meegxer.nodes.hilbert_envelope`
@@ -240,13 +246,14 @@ or the bound).
 
 ## Environment
 
-- Rendered 2026-12-04 11:48 UTC; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-04 12:50 UTC from commit `3927b07b745d`; Python 3.14.6 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references
 
-Results of EEGLAB and GNU Octave, made once by `tools/make_m6_*.py` and kept in `tests/data/` (normal CI needs no Octave):
+Results of EEGLAB and GNU Octave, made once by `tools/make_m*_references.py` and kept in `tests/data/` (normal CI needs no Octave):
 
+- `m12_ref_filters.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; firfilt ff8227f85816364e5cd26d9d22665091be4ead17; settings: highpass: pop_eegfiltnew(EEG, 1.0, [], [], 0); lowpass: pop_eegfiltnew(EEG, [], 30.0, [], 0); bandpass: pop_eegfiltnew(EEG, 1.0, 30.0, [], 0); bandstop: pop_eegfiltnew(EEG, 15.0, 25.0, [], 1)
 - `m6_ref_asr.npz`: clean_rawdata_commit: 85eab7d22f00f1ed36392c96eb0774752d62bd11; settings: clean_asr(EEG, 20, 0.5, [], 0.66, 0.075, [-3.5 5.5], 1); Octave
 - `m6_ref_features.npz`: settings: window 2.0 s, step 1.0 s, segment 1.0 s, hamming, overlap 0.5; alpha 8-13 Hz butter(4) filtfilt
 - `m6_ref_ica.npz`: commits: eeglab 8ac485f654d6bbb1a6acb8dc9ef3f2eaf3d409ba; ICLabel c32472c2b87f6c27a91530568fc331363533b55f; firfilt ff8227f85816364e5cd26d9d22665091be4ead17
