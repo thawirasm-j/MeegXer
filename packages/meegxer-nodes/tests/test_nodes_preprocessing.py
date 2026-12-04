@@ -83,6 +83,33 @@ def test_fir_phase_auto_is_causal_live_and_zero_phase_offline() -> None:
         fir.for_mode({"phase": "zero"}, "online")
 
 
+@pytest.mark.parametrize(
+    "params",
+    [{"kind": "highpass", "low": 1.0}, {"kind": "lowpass", "high": 30.0},
+     {"kind": "bandpass", "low": 1.0, "high": 40.0}],
+)  # fmt: skip
+def test_causal_fir_matches_mne_past_the_filter_length(
+    params: dict[str, object], validation: Recorder
+) -> None:
+    """MNE's minimum-phase FIR (``filter_data``, phase ``minimum``): the same
+    output once the filter has seen only real samples; before that MNE pads the
+    start (reflected) and MeegXer starts from steady state."""
+    x = np.random.default_rng(4).standard_normal((4, int(8 * SFREQ))) * 1e-5
+    b = Block(x, SignalInfo(("A", "B", "C", "D"), SFREQ), 0, 0.0)
+    y = run(FIRFilter(), b, phase="causal", **params).data
+    low = params.get("low") if params["kind"] != "lowpass" else None
+    high = params.get("high") if params["kind"] != "highpass" else None
+    mne_args = {"method": "fir", "phase": "minimum", "fir_design": "firwin",
+                "verbose": "error"}  # fmt: skip
+    n = len(mne.filter.create_filter(None, SFREQ, low, high, **mne_args))
+    expected = mne.filter.filter_data(x, SFREQ, low, high, **mne_args)
+    validation.compare(y[:, n:], expected[:, n:], node="meegxer.nodes.fir_filter",
+                       reference="mne.filter.filter_data (firwin, minimum phase)",
+                       data=f"noise, 4 ch, 250 Hz, 8 s, after the {n} taps; "
+                            + ", ".join(f"{k}={v}" for k, v in params.items()),
+                       rtol=1e-9, atol=1e-18)  # fmt: skip
+
+
 def test_causal_fir_is_the_same_block_by_block() -> None:
     rng = np.random.default_rng(1)
     b = Block(rng.standard_normal((4, 2000)) * 1e-5,
@@ -194,6 +221,40 @@ def test_eog_regression_removes_the_eye_and_keeps_the_brain() -> None:
     assert np.abs(residual).max() < 0.1 * np.abs(weights[0] * eye).max()
     np.testing.assert_array_equal(out.data[-1], data[-1])  # the EOG stays
     check_blockwise_equivalence(EOGRegression(), b, {"eog": "auto"}, calibration=b)
+
+
+def test_eog_regression_matches_mne(validation: Recorder) -> None:
+    """MNE's EOGRegression fitted on the same data and applied to it: the
+    same up to a constant per channel. MNE subtracts the EOG less its mean over
+    the recording it is applied to; MeegXer subtracts the EOG as it comes (no
+    future samples live), so a DC offset of coef x mean(EOG) remains."""
+    rng = np.random.default_rng(5)
+    n = 5000
+    eye = np.cumsum(rng.standard_normal(n)) * 1e-6
+    weights = np.linspace(1.0, 0.05, len(EEG))
+    data = np.vstack([rng.standard_normal((len(EEG), n)) * 1e-5
+                      + weights[:, None] * eye, eye])  # fmt: skip
+    b = block(data, info())
+    stage = Stage(EOGRegression(), {"eog": "auto"})
+    stage.fit(b, signal_fingerprint(b.info))
+    out = stage.transform(b, signal_fingerprint(b.info)).block
+    assert isinstance(out, Block)
+    raw = mne.io.RawArray(data, mne.create_info([*EEG, "EOG"], SFREQ,
+                                                ["eeg"] * len(EEG) + ["eog"]),
+                          verbose="error")  # fmt: skip
+    raw.set_eeg_reference([], verbose="error")  # as referenced upstream
+    model = mne.preprocessing.EOGRegression(picks="eeg", picks_artifact="eog",
+                                            proj=False).fit(raw)  # fmt: skip
+    coef = np.asarray(stage.model.data["coef"])  # type: ignore[union-attr]
+    np.testing.assert_allclose(coef, model.coef_, rtol=1e-12)
+    expected = model.apply(raw.copy()).get_data()
+    validation.compare(out.data - out.data.mean(axis=1, keepdims=True),
+                       expected - expected.mean(axis=1, keepdims=True),
+                       node="meegxer.nodes.eog_regression",
+                       reference="mne.preprocessing.EOGRegression (fit, apply)",
+                       data="noise + random-walk EOG, 19 ch + EOG, 250 Hz, 20 s; "
+                            "each channel's mean removed",
+                       rtol=1e-9, atol=1e-18)  # fmt: skip
 
 
 def test_eog_channels_are_found_by_type_name_or_list() -> None:

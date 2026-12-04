@@ -188,8 +188,10 @@ reference.
    CSP against MNE; epoching and ERPs against MNE and ERPLAB. *In progress:*
    the report (`docs/VALIDATION.md`) renders the tests' own comparisons
    (`pytest -m validation`, `tools/validation_report.py`, CI's *Validation
-   report* job) and lists the strips not compared yet; next, those gaps, the
-   filters against `pop_eegfiltnew`, then the CSD toolbox and ERPLAB.
+   report* job); every built-in strip with a numerical method is compared
+   (notch, causal FIR, re-reference, EOG regression, the detectors and FBCCA
+   added). Next: the filters against `pop_eegfiltnew`, then the CSD toolbox
+   and ERPLAB.
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
    results; a resting-state OpenNeuro dataset for the spectral and ICA path.

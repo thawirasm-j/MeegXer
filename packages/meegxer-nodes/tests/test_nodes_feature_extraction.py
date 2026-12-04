@@ -229,12 +229,49 @@ def test_canonical_correlation_matches_the_textbook_formula(
                        reference="CCA's eigenvalue formula (Hotelling 1936; numpy)",
                        data="noise, 4 ch x 500 samples, vs 10 Hz references + noise",
                        rtol=1e-9)  # fmt: skip
+    from sklearn.cross_decomposition import CCA
+
+    u, v = CCA(n_components=1, max_iter=10000, tol=1e-14).fit(x, y).transform(x, y)
+    validation.compare(canonical_correlation(x, y),
+                       abs(np.corrcoef(u[:, 0], v[:, 0])[0, 1]),
+                       node="meegxer.nodes.ssvep_cca (canonical correlation)",
+                       reference="sklearn.cross_decomposition.CCA (first pair)",
+                       data="noise, 4 ch x 500 samples, vs 10 Hz references + noise",
+                       rtol=1e-9)  # fmt: skip
     # a rank-deficient montage (average reference) adds no spurious direction
     avg = x - x.mean(axis=1, keepdims=True)
     full = np.column_stack([avg, avg[:, :1] * 0])
     assert canonical_correlation(full, y) == pytest.approx(
         canonical_correlation(avg, y), rel=1e-9
     )
+
+
+def test_fbcca_is_chen_et_al_s_recipe(validation: Recorder) -> None:
+    """Filter-bank CCA as Chen et al. (2015) and their MATLAB code compute it:
+    Chebyshev type I sub-bands [m * 8, 88] Hz (cheb1ord: 3 dB pass, 40 dB stop,
+    2 Hz and 10 Hz transitions; cheby1 with 0.5 dB ripple) run with filtfilt,
+    the first canonical correlation of each (scikit-learn), weighted m^-1.25 +
+    0.25 and summed as squares."""
+    from scipy import signal as sps
+    from sklearn.cross_decomposition import CCA
+
+    x = ssvep(10.0, seconds=2.0)
+    got = windows(SSVEPCCA(), block_of(x), window=2.0, step=2.0)[0].data
+    freqs, expected = (8.0, 10.0, 12.0, 15.0), np.zeros(4)
+    for m in range(1, 6):
+        order, edges = sps.cheb1ord([8.0 * m, 88.0], [8.0 * m - 2, 98.0], 3, 40, fs=FS)
+        b, a = sps.cheby1(order, 0.5, edges, btype="bandpass", fs=FS)
+        band = sps.filtfilt(b, a, x.T, axis=0)
+        for k, f in enumerate(freqs):
+            y = references(f, 3, band.shape[0], FS)
+            cca = CCA(n_components=1, max_iter=10000, tol=1e-14).fit(band, y)
+            u, v = cca.transform(band, y)
+            expected[k] += (m**-1.25 + 0.25) * np.corrcoef(u[:, 0], v[:, 0])[0, 1] ** 2
+    validation.compare(got, expected, node="meegxer.nodes.ssvep_cca",
+                       reference="FBCCA (Chen et al. 2015): scipy cheby1 + filtfilt, "
+                                 "sklearn CCA",
+                       data="10 Hz SSVEP + noise, 8 ch, 250 Hz, 2 s; 5 sub-bands, "
+                            "3 harmonics", rtol=1e-8)  # fmt: skip
 
 
 @pytest.mark.parametrize("method", ["cca", "fbcca"])

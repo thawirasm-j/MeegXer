@@ -16,8 +16,7 @@ or the bound).
 
 ## Summary
 
-- 49 comparisons, all within tolerance; 20 of 28 built-in strips with a numerical method covered.
-- Not compared yet: `meegxer.nodes.detect_amplitude`, `meegxer.nodes.detect_blinks`, `meegxer.nodes.detect_muscle`, `meegxer.nodes.eog_regression`, `meegxer.nodes.fir_filter`, `meegxer.nodes.notch`, `meegxer.nodes.notch_zerophase`, `meegxer.nodes.rereference`.
+- 68 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
 
 ## Comparisons
 
@@ -70,6 +69,31 @@ or the bound).
 | output | mne.decoding.CSP (filters, up to sign) | 20 trials left/right, 10 Hz on E1 or E4, 6 ch, 100 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-08, atol=0 | pass |
 | output | mne.decoding.CSP (log-variance features) | 20 trials left/right, 10 Hz on E1 or E4, 6 ch, 100 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-08, atol=0 | pass |
 
+### `meegxer.nodes.detect_amplitude`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.preprocessing.annotate_amplitude | noise, 4 ch, 250 Hz, 10 s, spikes and a flat span; BAD_peak (start, length) in samples | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | mne.preprocessing.annotate_amplitude | noise, 4 ch, 250 Hz, 10 s, spikes and a flat span; BAD_flat (start, length) in samples | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+
+### `meegxer.nodes.detect_blinks`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.preprocessing.find_eog_events | noise + 5 blinks on VEOG, 250 Hz, 30 s; peak samples | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+
+### `meegxer.nodes.detect_muscle`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.preprocessing.annotate_muscle_zscore | noise + a 125 Hz burst, 4 ch, 500 Hz, 20 s; (start, length) in samples | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+
+### `meegxer.nodes.eog_regression`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.preprocessing.EOGRegression (fit, apply) | noise + random-walk EOG, 19 ch + EOG, 250 Hz, 20 s; each channel's mean removed | max \|MeegXer - reference\| | 3e-20 | 2.9e-16 | rtol=1e-09, atol=1e-18 | pass |
+
 ### `meegxer.nodes.epochs`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
@@ -77,6 +101,14 @@ or the bound).
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (-0.1, 0.0) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (0.1, 0.3) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (-0.2, 0.5) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
+
+### `meegxer.nodes.fir_filter`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.filter.filter_data (firwin, minimum phase) | noise, 4 ch, 250 Hz, 8 s, after the 825 taps; kind=highpass, low=1.0 | max \|MeegXer - reference\| | 2.2e-20 | 5.4e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | mne.filter.filter_data (firwin, minimum phase) | noise, 4 ch, 250 Hz, 8 s, after the 111 taps; kind=lowpass, high=30.0 | max \|MeegXer - reference\| | 1.5e-20 | 7.5e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | mne.filter.filter_data (firwin, minimum phase) | noise, 4 ch, 250 Hz, 8 s, after the 825 taps; kind=bandpass, low=1.0, high=40.0 | max \|MeegXer - reference\| | 1.5e-20 | 7.1e-16 | rtol=1e-09, atol=1e-18 | pass |
 
 ### `meegxer.nodes.fir_filter_zerophase`
 
@@ -114,19 +146,19 @@ or the bound).
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
-| output | scipy.signal.sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=highpass, low=1.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=lowpass, high=30.0, order=6 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandpass, low=1.0, high=40.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandstop, low=45.0, high=55.0, order=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=highpass, low=1.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=lowpass, high=30.0, order=6 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandpass, low=1.0, high=40.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandstop, low=45.0, high=55.0, order=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
 
 ### `meegxer.nodes.iir_filter_zerophase`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
-| output | scipy.signal.sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=highpass, low=1.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=lowpass, high=30.0, order=6 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandpass, low=1.0, high=40.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
-| output | scipy.signal.sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandstop, low=45.0, high=55.0, order=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=highpass, low=1.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=lowpass, high=30.0, order=6 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandpass, low=1.0, high=40.0, order=4 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.butter + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; kind=bandstop, low=45.0, high=55.0, order=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
 
 ### `meegxer.nodes.interpolate_bads`
 
@@ -147,6 +179,22 @@ or the bound).
 |---|---|---|---|---|---|---|---|
 | output | mne.time_frequency.tfr_array_morlet (mean over the full overlap) | white noise, 2 ch, 250 Hz, 4 s; 6-30 Hz, 5 cycles | max \|MeegXer - reference\| | 1.6e-25 | 4.8e-16 | rtol=1e-09, atol=0 | pass |
 
+### `meegxer.nodes.notch`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | scipy.signal.iirnotch + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=50.0 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.iirnotch + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=60.0, quality=10.0 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.iirnotch + sosfilt (steady-state start) | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=50.0, harmonics=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+
+### `meegxer.nodes.notch_zerophase`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | scipy.signal.iirnotch + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=50.0 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.iirnotch + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=60.0, quality=10.0 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | scipy.signal.iirnotch + sosfiltfilt | SyntheticSource, 8 ch, 250 Hz, 8 s; freq=50.0, harmonics=2 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+
 ### `meegxer.nodes.psd`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
@@ -154,6 +202,14 @@ or the bound).
 | output | mne.time_frequency.psd_array_multitaper | white noise, 3 ch, 250 Hz, 4 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=0 | pass |
 | output | mne.time_frequency.psd_array_multitaper | white noise, 3 ch, 250 Hz, 4 s; bandwidth 1 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=0 | pass |
 | output | GNU Octave pwelch (as MATLAB runs it) | m6_eeg.npz (8 ch, 128 Hz, 30 s); 2 s windows, 1 s step | max \|MeegXer - reference\| | 3.1e-25 | 2.9e-16 | rtol=1e-09, atol=0 | pass |
+
+### `meegxer.nodes.rereference`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.set_eeg_reference (average) | noise, 4 ch, 100 Hz, 3 s; Fz bad (good channels) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | mne.set_eeg_reference (['M1', 'M2']) | noise, 4 ch, 100 Hz, 3 s; Fz bad (good channels) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | mne.set_eeg_reference (['Cz']) | noise, 4 ch, 100 Hz, 3 s; Fz bad (good channels) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
 
 ### `meegxer.nodes.resample`
 
@@ -174,23 +230,17 @@ or the bound).
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
 | canonical correlation | CCA's eigenvalue formula (Hotelling 1936; numpy) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 2.8e-17 | 2e-16 | rtol=1e-09, atol=0 | pass |
+| canonical correlation | sklearn.cross_decomposition.CCA (first pair) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 1.4e-16 | 9.9e-16 | rtol=1e-09, atol=0 | pass |
+| output | FBCCA (Chen et al. 2015): scipy cheby1 + filtfilt, sklearn CCA | 10 Hz SSVEP + noise, 8 ch, 250 Hz, 2 s; 5 sub-bands, 3 harmonics | max \|MeegXer - reference\| | 2.9e-10 | 2.4e-10 | rtol=1e-08, atol=0 | pass |
 
 ## Built-in strips without a comparison
 
-- `meegxer.nodes.detect_amplitude`: no reference comparison yet.
-- `meegxer.nodes.detect_blinks`: no reference comparison yet.
-- `meegxer.nodes.detect_muscle`: no reference comparison yet.
-- `meegxer.nodes.eog_regression`: no reference comparison yet.
-- `meegxer.nodes.fir_filter`: no reference comparison yet.
-- `meegxer.nodes.notch`: no reference comparison yet.
-- `meegxer.nodes.notch_zerophase`: no reference comparison yet.
-- `meegxer.nodes.rereference`: no reference comparison yet.
 - `meegxer.nodes.keyboard`: an action sink (keypresses), no signal math.
 - `meegxer.nodes.pick_channels`: selects channels, no signal math.
 
 ## Environment
 
-- Rendered 2026-12-04 10:36 UTC; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-04 11:48 UTC; Python 3.14.6 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references

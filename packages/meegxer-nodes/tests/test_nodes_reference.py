@@ -4,6 +4,7 @@ import pytest
 from meegxer.core.block import Block, ChannelMismatchError, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.nodes.reference import Rereference
 
 INFO = SignalInfo(("Fz", "Cz", "M1", "M2"), 100.0)
@@ -28,6 +29,45 @@ def test_channel_reference_by_label() -> None:
     np.testing.assert_allclose(out.data, DATA - DATA[2:4].mean(axis=0))
     single = run(mode="channels", channels="Cz")
     np.testing.assert_allclose(single.data[1], 0.0)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"mode": "channels", "channels": "M1, M2"},
+        {"mode": "channels", "channels": "Cz"},
+    ],
+)
+def test_matches_mne_set_eeg_reference(
+    params: dict[str, object], validation: Recorder
+) -> None:
+    """MNE's ``set_eeg_reference`` with Fz marked bad: the same on the good
+    channels. MNE leaves a bad channel as it is; MeegXer re-references it too
+    (so it stays on the reference when interpolated later)."""
+    import mne
+
+    info = SignalInfo(INFO.ch_labels, INFO.sfreq, bads=("Fz",))
+    b = Block(DATA, info, 0, 0.0)
+    out = Stage(Rereference(), params).transform(b, signal_fingerprint(info)).block
+    assert isinstance(out, Block)
+    raw = mne.io.RawArray(DATA, mne.create_info(list(INFO.ch_labels), INFO.sfreq,
+                                                "eeg"), verbose="error")  # fmt: skip
+    raw.info["bads"] = ["Fz"]
+    ref = "average" if not params else [c.strip() for c in
+                                        str(params["channels"]).split(",")]  # fmt: skip
+    referenced, _ = mne.set_eeg_reference(raw, ref, copy=True, verbose="error")
+    good = [i for i, c in enumerate(INFO.ch_labels) if c != "Fz"]
+    validation.compare(out.data[good], referenced.get_data()[good],
+                       node="meegxer.nodes.rereference",
+                       reference=f"mne.set_eeg_reference ({ref})",
+                       data="noise, 4 ch, 100 Hz, 3 s; Fz bad (good channels)",
+                       rtol=1e-12, atol=1e-18)  # fmt: skip
+    chosen = Rereference.reference_channels(
+        b, Rereference.manifest.resolve_params(params)
+    )
+    idx = [info.ch_labels.index(c) for c in chosen]
+    np.testing.assert_allclose(out.data[0], DATA[0] - DATA[idx].mean(axis=0))
 
 
 def test_missing_or_empty_reference_raises() -> None:

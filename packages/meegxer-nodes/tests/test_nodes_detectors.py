@@ -18,6 +18,7 @@ from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.registry import Registry
 from meegxer.core.review import BAD_CHANNEL
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.nodes.detectors import (
     AmplitudeDetector,
     BlinkDetector,
@@ -75,6 +76,44 @@ def test_amplitude_marks_jumps_and_flat_spans_and_proposes_bad_channels() -> Non
     assert events[0].label == BAD_CHANNEL  # proposals first, then spans by onset
 
 
+def samples(annotations: Any, sfreq: float) -> np.ndarray:
+    """MNE's annotations as (start, length) in samples, in onset order."""
+    return np.array([(round(a["onset"] * sfreq),
+                      round((a["onset"] + a["duration"]) * sfreq)
+                      - round(a["onset"] * sfreq)) for a in annotations],
+                    dtype=float).reshape(-1, 2)  # fmt: skip
+
+
+def found(events: tuple[Event, ...], label: str) -> np.ndarray:
+    """The detector's spans of ``label`` as (start, length) in samples."""
+    pairs = [(lo, hi - lo) for lo, hi in spans(events, label)]
+    return np.array(pairs, dtype=float).reshape(-1, 2)
+
+
+def test_amplitude_spans_are_mnes(validation: Recorder) -> None:
+    sfreq = 250.0
+    data = noise(4, 10.0, sfreq)
+    data[0, 550] += 300e-6
+    data[1, 900:905] += 400e-6
+    data[:3, 1500:1550] = 0.0
+    _, events = detect(AmplitudeDetector(), Block(data, SignalInfo(EEG, sfreq), 0, 0.0))
+    raw = mne.io.RawArray(data, mne.create_info(list(EEG), sfreq, "eeg"),
+                          verbose="error")  # fmt: skip
+    p = AmplitudeDetector.manifest.resolve_params({})
+    for reason, duration in (("peak", "min_duration"), ("flat", "flat_duration")):
+        annotations, _ = mne.preprocessing.annotate_amplitude(
+            raw, **{reason: float(p[reason]) * 1e-6}, picks="all", verbose="error",
+            bad_percent=float(p["bad_percent"]), min_duration=float(p[duration]),
+        )  # fmt: skip
+        assert len(annotations)
+        validation.compare(found(events, f"BAD_{reason}"), samples(annotations, sfreq),
+                           node="meegxer.nodes.detect_amplitude",
+                           reference="mne.preprocessing.annotate_amplitude",
+                           data=f"noise, 4 ch, 250 Hz, 10 s, spikes and a flat span; "
+                                f"BAD_{reason} (start, length) in samples",
+                           rtol=0, atol=0)  # fmt: skip
+
+
 def test_amplitude_leaves_out_bad_channels_and_needs_a_limit() -> None:
     data = noise(4, 4.0, 250.0)
     data[3, 200] += 500e-6
@@ -96,6 +135,29 @@ def test_muscle_marks_a_high_frequency_burst() -> None:
     found = spans(events, "BAD_muscle")
     assert found and all(lo >= 4900 and hi <= 5600 for lo, hi in found)
     assert sum(hi - lo for lo, hi in found) > 300
+
+
+def test_muscle_spans_are_mnes(validation: Recorder) -> None:
+    sfreq = 500.0
+    data = noise(4, 20.0, sfreq)
+    t = np.arange(500) / sfreq
+    data[:, 5000:5500] += 40e-6 * np.sin(2 * np.pi * 125 * t)
+    _, events = detect(MuscleDetector(), Block(data, SignalInfo(EEG, sfreq), 0, 0.0))
+    raw = mne.io.RawArray(data, mne.create_info(list(EEG), sfreq, "eeg"),
+                          verbose="error")  # fmt: skip
+    p = MuscleDetector.manifest.resolve_params({})
+    annotations, _ = mne.preprocessing.annotate_muscle_zscore(
+        raw, threshold=float(p["zscore"]), ch_type="eeg", verbose="error",
+        min_length_good=float(p["min_length_good"]),
+        filter_freq=(float(p["low"]), float(p["high"])),
+    )  # fmt: skip
+    assert len(annotations)
+    validation.compare(found(events, "BAD_muscle"), samples(annotations, sfreq),
+                       node="meegxer.nodes.detect_muscle",
+                       reference="mne.preprocessing.annotate_muscle_zscore",
+                       data="noise + a 125 Hz burst, 4 ch, 500 Hz, 20 s; "
+                            "(start, length) in samples",
+                       rtol=0, atol=0)  # fmt: skip
 
 
 def test_muscle_band_must_fit_below_nyquist() -> None:
@@ -134,6 +196,25 @@ def test_blinks_become_short_spans_around_each_peak() -> None:
         assert abs(peak - p * sfreq) <= 0.05 * sfreq
         assert e.sample_index == peak - round(0.25 * sfreq)
         assert e.duration == 2 * round(0.25 * sfreq) + 1
+
+
+def test_blink_peaks_are_mnes(validation: Recorder) -> None:
+    sfreq = 250.0
+    b = blink_recording(sfreq, [3.0, 8.0, 14.0, 21.0, 26.0])
+    _, events = detect(BlinkDetector(), b, blink_threshold=80.0)
+    raw = mne.io.RawArray(b.data[4:], mne.create_info(["VEOG"], sfreq, "eog"),
+                          verbose="error")  # fmt: skip
+    p = BlinkDetector.manifest.resolve_params({})
+    expected = mne.preprocessing.find_eog_events(
+        raw, l_freq=float(p["low"]), h_freq=float(p["high"]), ch_name=["VEOG"],
+        thresh=80e-6, verbose="error",
+    )[:, 0]  # fmt: skip
+    peaks = [int(e.payload["peak"])  # type: ignore[arg-type]
+             for e in events if e.label == "blink"]  # fmt: skip
+    validation.compare(peaks, expected, node="meegxer.nodes.detect_blinks",
+                       reference="mne.preprocessing.find_eog_events",
+                       data="noise + 5 blinks on VEOG, 250 Hz, 30 s; "
+                            "peak samples", rtol=0, atol=0)  # fmt: skip
 
 
 def test_blink_label_and_eog_channel_settings() -> None:
