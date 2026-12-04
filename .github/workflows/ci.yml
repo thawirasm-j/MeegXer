@@ -81,6 +81,12 @@ jobs:
       - run: uv run --frozen pytest packages/meegxer-plugins -k sandbox
         env:
           MEEGXER_TEST_IMAGES: meegxer/example-average-reference:0.1.0,meegxer/example-octave-iir-bandpass:0.1.0,meegxer/eeglab-asr:0.1.0
+          MEEGXER_VALIDATION_OUT: ${{ github.workspace }}/validation-plugins.jsonl  # ASR vs EEGLAB
+      - uses: actions/upload-artifact@v7
+        with:
+          name: validation-plugins
+          path: validation-plugins.jsonl
+          if-no-files-found: error
       - name: Build the Sterile image (docs/STERILE.md)
         run: |
           uv run --frozen meegxer sterile build --tag meegxer-sterile:ci
@@ -101,6 +107,47 @@ jobs:
         env:
           MEEGXER_TEST_OCTAVE_IMAGE: meegxer-octave:ci
           MEEGXER_OCTAVE_IMAGE: meegxer-octave:ci
+
+  validation:
+    name: Validation comparisons (docs/VALIDATION.md)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --all-packages --python 3.14
+      - name: Each built-in against its reference, recorded
+        # the GUI package has no comparisons, and importing it needs Qt's libraries
+        run: uv run --frozen pytest -m validation --ignore=packages/meegxer-gui
+        env:
+          MEEGXER_VALIDATION_OUT: ${{ github.workspace }}/validation-tests.jsonl
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: validation-tests
+          path: validation-tests.jsonl
+          if-no-files-found: warn  # a failed run may stop before any record
+
+  validation-report:
+    name: Validation report
+    needs: [validation, plugins]
+    if: always() && needs.validation.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --all-packages --python 3.14
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: validation-*
+          merge-multiple: true
+      - name: Render (the comparisons of both jobs; the plugins job's may be missing)
+        run: |
+          uv run --frozen python tools/validation_report.py validation-tests.jsonl validation-plugins.jsonl -o VALIDATION.md
+          cat VALIDATION.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: validation-report
+          path: VALIDATION.md
 
   deps-smoke:
     name: Dependency smoke (${{ matrix.os }}, py${{ matrix.python }})

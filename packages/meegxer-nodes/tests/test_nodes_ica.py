@@ -18,6 +18,7 @@ from scipy.optimize import linear_sum_assignment
 from meegxer.core.block import Block, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, StageStatus
+from meegxer.core.validation import Recorder
 from meegxer.nodes.ica import (
     CLASSES,
     ICAClean,
@@ -61,7 +62,9 @@ def fitted() -> Stage:
     return stage
 
 
-def test_iclabel_matches_eeglab_on_the_same_decomposition() -> None:
+def test_iclabel_matches_eeglab_on_the_same_decomposition(
+    validation: Recorder,
+) -> None:
     weights, _ = scale_to_rms(REF["weights_in"])
     assert np.allclose(weights, REF["icaweights"], rtol=1e-9)  # eeg_checkset's RMS
     rec = recording()
@@ -76,25 +79,40 @@ def test_iclabel_matches_eeglab_on_the_same_decomposition() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         topo, psd, autocorr = get_iclabel_features(raw, eeglab_ica(raw.info, weights))
-    assert np.abs(topo - REF["topo"]).max() < 1e-5
-    assert np.abs(psd - REF["psd"]).max() < 1e-5
-    assert np.abs(autocorr - REF["autocorr"]).max() < 1e-5
+    data = "m6_ica.npz (19 ch, 250 Hz, 60 s, 18 sources); EEGLAB's runica decomposition"
+    for key, got in (("topo", topo), ("psd", psd), ("autocorr", autocorr)):
+        validation.compare(got, REF[key],
+                           node="meegxer.nodes.ica (ICLabel features)",
+                           reference=f"EEGLAB ICLabel features ({key})", data=data,
+                           rtol=0, atol=1e-5)  # fmt: skip
     proba = iclabel(rec.data, rec.info, weights)
-    assert np.abs(proba - REF["probabilities"]).max() < 1e-4
+    validation.compare(proba, REF["probabilities"],
+                       node="meegxer.nodes.ica (ICLabel)",
+                       reference="EEGLAB ICLabel class probabilities", data=data,
+                       rtol=0, atol=1e-4)  # fmt: skip
 
 
-def test_picard_matches_eeglab_runica() -> None:
+def runica_bounds(validation: Recorder, method: str, median: float, least: float
+                  ) -> None:  # fmt: skip
+    """|r| of ``method``'s components with EEGLAB runica's (best match)."""
     x = REC["data"].astype(np.float64) * 1e6
-    w = decompose(x, float(REC["sfreq"]), "picard", 18, max_iter=1000, seed=97)
+    w = decompose(x, float(REC["sfreq"]), method, 18, max_iter=1000, seed=97)
     r = matched_correlations(w, REF["runica_unmixing"] @ x)
-    assert np.median(r) > 0.99 and r.min() > 0.9
+    for value, limit, what in ((np.median(r), median, "median"),
+                               (r.min(), least, "least")):  # fmt: skip
+        validation.bound(float(value), limit, kind="min",
+                         node=f"meegxer.nodes.ica ({method})",
+                         reference="EEGLAB runica (extended Infomax)",
+                         data="m6_ica.npz (19 ch, 250 Hz, 60 s, 18 sources)",
+                         measure=f"{what} |r| of matched components")  # fmt: skip
 
 
-def test_infomax_matches_eeglab_runica() -> None:
-    x = REC["data"].astype(np.float64) * 1e6
-    w = decompose(x, float(REC["sfreq"]), "infomax", 18, max_iter=1000, seed=97)
-    r = matched_correlations(w, REF["runica_unmixing"] @ x)
-    assert np.median(r) > 0.999 and r.min() > 0.95
+def test_picard_matches_eeglab_runica(validation: Recorder) -> None:
+    runica_bounds(validation, "picard", 0.99, 0.9)
+
+
+def test_infomax_matches_eeglab_runica(validation: Recorder) -> None:
+    runica_bounds(validation, "infomax", 0.999, 0.95)
 
 
 def test_strip_recovers_the_sources_and_removes_eye_and_muscle(fitted: Stage) -> None:

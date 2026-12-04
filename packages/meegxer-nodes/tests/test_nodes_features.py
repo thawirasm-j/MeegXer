@@ -23,6 +23,7 @@ from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.graph import Graph
 from meegxer.core.registry import Registry
 from meegxer.core.stage import Stage
+from meegxer.core.validation import Recorder
 from meegxer.nodes.features import (
     PSD,
     BandPower,
@@ -37,6 +38,7 @@ REC = np.load(DATA / "m6_eeg.npz")
 REF = np.load(DATA / "m6_ref_features.npz")
 SFREQ = float(REC["sfreq"])
 INFO = SignalInfo(tuple(str(s) for s in REC["labels"]), SFREQ, "m6")
+M6 = "m6_eeg.npz (8 ch, 128 Hz, 30 s)"  # for the validation report
 
 
 def recording(data: np.ndarray | None = None, info: SignalInfo = INFO) -> Block:
@@ -50,11 +52,14 @@ def windows(proc: Any, block: Block, **params: Any) -> list[FeatureBlock]:
     return list(out)
 
 
-def test_psd_matches_matlab_pwelch() -> None:
+def test_psd_matches_matlab_pwelch(validation: Recorder) -> None:
     got = windows(PSD(), recording(), window=2.0, step=1.0, fmin=0.0, fmax=64.0)
     assert [w.window[0] for w in got] == list(REF["window_starts"])
     psd = np.stack([w.data for w in got])
-    np.testing.assert_allclose(psd, REF["psd"], rtol=1e-9, atol=0)
+    validation.compare(psd, REF["psd"], node="meegxer.nodes.psd",
+                       reference="GNU Octave pwelch (as MATLAB runs it)",
+                       data=f"{M6}; 2 s windows, 1 s step",
+                       rtol=1e-9, atol=0)  # fmt: skip
     assert got[0].coords["frequency"] == tuple(float(f) for f in REF["freqs"])
     assert got[3].timestamp == pytest.approx(100.0 + 3.0)  # window start time
     db = windows(PSD(), recording(), window=2.0, step=1.0, fmin=0.0, fmax=64.0,
@@ -62,12 +67,14 @@ def test_psd_matches_matlab_pwelch() -> None:
     np.testing.assert_allclose(db[0].data, 10 * np.log10(REF["psd"][0]), rtol=1e-9)
 
 
-def test_band_power_sums_the_pwelch_bins_and_finds_a_sine() -> None:
+def test_band_power_sums_the_pwelch_bins_and_finds_a_sine(validation: Recorder) -> None:
     got = windows(BandPower(), recording(), window=2.0, step=1.0)
     freqs, df = REF["freqs"], REF["freqs"][1] - REF["freqs"][0]
     alpha = REF["psd"][:, :, (freqs >= 8) & (freqs < 13)].sum(axis=2) * df
-    np.testing.assert_allclose(np.stack([w.data[:, 2] for w in got]), alpha,
-                               rtol=1e-9)  # fmt: skip
+    validation.compare(np.stack([w.data[:, 2] for w in got]), alpha,
+                       node="meegxer.nodes.band_power",
+                       reference="GNU Octave pwelch, alpha bins summed",
+                       data=f"{M6}; 2 s windows, 1 s step", rtol=1e-9)  # fmt: skip
     t = np.arange(int(4 * SFREQ)) / SFREQ
     sine = 20e-6 * np.sin(2 * np.pi * 10 * t)
     info = SignalInfo(("Oz",), SFREQ, "s")
@@ -103,7 +110,9 @@ def coupled(seed: int = 0) -> Block:
 
 
 @pytest.mark.parametrize("method", ["coh", "imcoh", "plv", "wpli"])
-def test_connectivity_matches_mne_connectivity(method: str) -> None:
+def test_connectivity_matches_mne_connectivity(
+    method: str, validation: Recorder
+) -> None:
     import mne
     from mne_connectivity import spectral_connectivity_epochs
 
@@ -116,7 +125,11 @@ def test_connectivity_matches_mne_connectivity(method: str) -> None:
                                            verbose=False)  # fmt: skip
     lower = con.get_data(output="dense")[:, :, 0]
     rows, cols = np.tril_indices(4, -1)
-    np.testing.assert_allclose(got.data[rows, cols], lower[rows, cols], rtol=1e-12)
+    validation.compare(got.data[rows, cols], lower[rows, cols],
+                       node="meegxer.nodes.connectivity",
+                       reference="mne_connectivity.spectral_connectivity_epochs",
+                       data=f"coupled alpha noise, 4 ch, 250 Hz, 8 s; {method} 8-13 Hz",
+                       rtol=1e-12)  # fmt: skip
     sign = -1 if method == "imcoh" else 1
     np.testing.assert_allclose(got.data.T, sign * got.data)
     assert got.coords["channel"] == got.coords["target"] == ("A", "B", "C", "D")
@@ -134,7 +147,7 @@ def test_connectivity_tells_zero_lag_from_lagged_coupling() -> None:
     assert wpli[0, 2] > 0.8
 
 
-def test_complexity_matches_antropy_and_orders_signals() -> None:
+def test_complexity_matches_antropy_and_orders_signals(validation: Recorder) -> None:
     import antropy as ant
 
     rng = np.random.default_rng(1)
@@ -152,7 +165,10 @@ def test_complexity_matches_antropy_and_orders_signals() -> None:
                 *ant.hjorth_params(noise),
                 ant.lziv_complexity((noise > np.median(noise)).astype(np.uint8),
                                     normalize=True)]  # fmt: skip
-    np.testing.assert_allclose(got.data[1], expected, rtol=1e-12)
+    validation.compare(got.data[1], expected, node="meegxer.nodes.complexity",
+                       reference="antropy (entropies, Hjorth, Lempel-Ziv)",
+                       data="white noise, 512 samples at 128 Hz",
+                       rtol=1e-12)  # fmt: skip
     sine, white = got.data
     for k in (0, 1, 2, 5):  # entropies and LZ: a sine is far more regular
         assert sine[k] < white[k]
@@ -174,7 +190,7 @@ def envelope(block: Block, mode: str = "online", **params: Any) -> Block:
     return concat_blocks([p for p in parts if isinstance(p, Block) and p.n_samples])
 
 
-def test_offline_envelope_is_matlabs_hilbert() -> None:
+def test_offline_envelope_is_matlabs_hilbert(validation: Recorder) -> None:
     """Offline (method auto): the analytic signal of the whole recording, the
     FFT method of MATLAB's and Octave's hilbert (Marple 1999)."""
     alpha = REF["alpha"].astype(np.float64)
@@ -182,18 +198,32 @@ def test_offline_envelope_is_matlabs_hilbert() -> None:
     assert (out.sample_index, out.n_samples) == (0, alpha.shape[1])
     ref = REF["envelope"].astype(np.float64)
     err = np.abs(out.data - ref) / np.abs(ref).max(axis=1, keepdims=True)
-    assert err.max() < 1e-6
+    validation.bound(float(err.max()), 1e-6,
+                     node="meegxer.nodes.hilbert_envelope_analytic",
+                     reference="GNU Octave hilbert (FFT method)",
+                     data=f"{M6}, alpha band; offline (analytic)",
+                     measure="max |error| / channel's max |reference|")  # fmt: skip
 
 
-def test_live_fir_envelope_matches_hilbert_away_from_the_ends() -> None:
+def test_live_fir_envelope_matches_hilbert_away_from_the_ends(
+    validation: Recorder,
+) -> None:
     alpha = REF["alpha"].astype(np.float64)
     out = envelope(recording(alpha))
     assert (out.sample_index, out.n_samples) == (0, alpha.shape[1])
     ref = REF["envelope"].astype(np.float64)
     err = np.abs(out.data - ref) / np.abs(ref).max(axis=1, keepdims=True)
     edge = int(SFREQ)  # each method has its own end effects
-    assert err[:, edge:-edge].max() < 0.01
-    assert np.median(err) < 5e-3
+    validation.bound(float(err[:, edge:-edge].max()), 0.01,
+                     node="meegxer.nodes.hilbert_envelope",
+                     reference="GNU Octave hilbert (FFT method)",
+                     data=f"{M6}, alpha band; live (FIR), 1 s from the ends",
+                     measure="max |error| / channel's max |reference|")  # fmt: skip
+    validation.bound(float(np.median(err)), 5e-3,
+                     node="meegxer.nodes.hilbert_envelope",
+                     reference="GNU Octave hilbert (FFT method)",
+                     data=f"{M6}, alpha band; live (FIR), whole recording",
+                     measure="median |error| / channel's max |reference|")  # fmt: skip
 
 
 def test_envelope_of_an_am_tone_and_its_delay() -> None:

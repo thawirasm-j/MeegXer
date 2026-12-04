@@ -8,6 +8,7 @@ from meegxer.core.block import Block, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.registry import Registry
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.nodes.artifacts import EOGRegression, split_channels
 from meegxer.nodes.filters import FIRFilter, FIRFilterZeroPhase
 from meegxer.nodes.spatial import CSD, InterpolateBads, fit_sphere
@@ -60,13 +61,15 @@ def test_fir_passes_the_band_and_removes_the_rest() -> None:
         assert power[10] > 50 * power[2] and power[10] > 50 * power[60]
 
 
-def test_zero_phase_fir_keeps_the_timing_and_matches_mne() -> None:
+def test_zero_phase_fir_keeps_the_timing_and_matches_mne(validation: Recorder) -> None:
     x = sines(10.0)
     b = Block(x, SignalInfo(("A", "B", "C", "D"), SFREQ), 0, 0.0)
     y = run(FIRFilterZeroPhase(), b, kind="lowpass", low=1.0, high=30.0).data
     expected = mne.filter.filter_data(x, SFREQ, None, 30.0, phase="zero",
                                       fir_design="firwin", verbose="error")  # fmt: skip
-    np.testing.assert_allclose(y, expected)
+    validation.compare(y, expected, node="meegxer.nodes.fir_filter_zerophase",
+                       reference="mne.filter.filter_data (firwin, zero phase)",
+                       data="10 Hz sine, 4 ch, 250 Hz, 8 s; lowpass 30 Hz")  # fmt: skip
     mid = slice(500, -500)
     lag = np.argmax(np.correlate(y[0, mid], x[0, mid], "full")) - (len(x[0, mid]) - 1)
     assert lag == 0  # no delay
@@ -109,7 +112,7 @@ def mne_raw(data: np.ndarray, bads: tuple[str, ...] = ()) -> mne.io.RawArray:
     return raw
 
 
-def test_interpolation_matches_mne_and_leaves_the_rest() -> None:
+def test_interpolation_matches_mne_and_leaves_the_rest(validation: Recorder) -> None:
     data = eeg_data()
     bads = ("C3", "Pz")
     out = run(InterpolateBads(), block(data, info(bads))).data
@@ -117,7 +120,11 @@ def test_interpolation_matches_mne_and_leaves_the_rest() -> None:
     good = [POS[lb] for lb in EEG if lb not in bads]
     centre, _ = fit_sphere(np.array(good))
     raw.interpolate_bads(reset_bads=False, origin=tuple(centre), verbose="error")
-    np.testing.assert_allclose(out[: len(EEG)], raw.get_data(), rtol=1e-6, atol=1e-12)
+    validation.compare(out[: len(EEG)], raw.get_data(),
+                       node="meegxer.nodes.interpolate_bads",
+                       reference="mne.io.Raw.interpolate_bads (spherical spline)",
+                       data="smooth field + noise, 19 ch, 250 Hz, 6 s; C3, Pz bad",
+                       rtol=1e-6, atol=1e-12)  # fmt: skip
     good_idx = [i for i, lb in enumerate(EEG) if lb not in bads]
     np.testing.assert_array_equal(out[good_idx], data[good_idx])
     np.testing.assert_array_equal(out[-1], data[-1])  # EOG untouched
@@ -129,7 +136,7 @@ def test_interpolation_matches_mne_and_leaves_the_rest() -> None:
     np.testing.assert_array_equal(nothing_bad, data)
 
 
-def test_csd_matches_mne_and_keeps_bad_channels() -> None:
+def test_csd_matches_mne_and_keeps_bad_channels(validation: Recorder) -> None:
     data = eeg_data()
     out = run(CSD(), block(data, info(("O2",))), lambda2=1e-5, stiffness=4.0,
               n_legendre_terms=50).data  # fmt: skip
@@ -139,7 +146,10 @@ def test_csd_matches_mne_and_keeps_bad_channels() -> None:
     csd = mne.preprocessing.compute_current_source_density(
         raw, sphere=(*centre, radius), verbose="error")  # fmt: skip
     idx = [EEG.index(lb) for lb in good]
-    np.testing.assert_allclose(out[idx], csd.get_data(), rtol=1e-6, atol=1e-12)
+    validation.compare(out[idx], csd.get_data(), node="meegxer.nodes.csd",
+                       reference="mne.preprocessing.compute_current_source_density",
+                       data="smooth field + noise, 19 ch, 250 Hz, 6 s; O2 bad",
+                       rtol=1e-6, atol=1e-12)  # fmt: skip
     np.testing.assert_array_equal(out[EEG.index("O2")], data[EEG.index("O2")])
     np.testing.assert_array_equal(out[-1], data[-1])
 

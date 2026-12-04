@@ -16,6 +16,7 @@ import pytest
 
 from meegxer.core.block import Block, SignalInfo, concat_blocks
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.plugins.adapter import plugin_class, probe_manifest
 from meegxer.plugins.worker import ContainerLauncher, Launcher, LocalLauncher
 
@@ -44,7 +45,9 @@ def launcher() -> Launcher:
     not ASR_IMAGE and not (CLEAN_RAWDATA and shutil.which("octave-cli")),
     reason="needs the meegxer/eeglab-asr image or MEEGXER_CLEAN_RAWDATA + Octave",
 )
-def test_eeglab_asr_matches_eeglab_clean_asr_in_the_sandbox() -> None:
+def test_eeglab_asr_matches_eeglab_clean_asr_in_the_sandbox(
+    validation: Recorder,
+) -> None:
     data = np.load(ROOT / "tests" / "data" / "m6_eeg.npz")
     ref = np.load(ROOT / "tests" / "data" / "m6_ref_asr.npz")["data"].astype(float)
     x = data["data"].astype(float)
@@ -71,4 +74,7 @@ def test_eeglab_asr_matches_eeglab_clean_asr_in_the_sandbox() -> None:
     assert (cleaned.sample_index, cleaned.n_samples) == (0, rec.n_samples)
     correction = ref - x
     assert np.abs(correction).max() > 50e-6  # EEGLAB did remove the artifacts
-    assert np.abs(cleaned.data - ref).max() < 1e-7  # within 0.1 uV of EEGLAB
+    validation.compare(cleaned.data, ref, node="eeglab.asr (the EEGLAB ASR plugin)",
+                       reference="EEGLAB clean_asr (clean_rawdata), whole recording",
+                       data="m6_eeg.npz (8 ch, 128 Hz, 30 s); 500-sample blocks",
+                       rtol=0, atol=1e-7)  # within 0.1 uV of EEGLAB  # fmt: skip

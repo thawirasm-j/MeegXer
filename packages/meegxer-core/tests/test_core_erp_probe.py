@@ -12,6 +12,7 @@ import scipy.stats
 from meegxer.core.block import FeatureBlock
 from meegxer.core.display import FeatureFrame, decode_frame, encode_features
 from meegxer.core.probes import ErpProbe
+from meegxer.core.validation import Recorder
 
 CHANNELS = ("Fz", "Cz", "Pz")
 TIMES = tuple(round(k / 100, 9) for k in range(-20, 51))
@@ -25,7 +26,7 @@ def epoch(label: str, data: np.ndarray, at: int, times: tuple[float, ...] = TIME
     )  # fmt: skip
 
 
-def test_the_running_erp_and_sem_are_mnes_of_each_label() -> None:
+def test_the_running_erp_and_sem_are_mnes_of_each_label(validation: Recorder) -> None:
     rng = np.random.default_rng(0)
     labels = ["go", "stop", "go", "go", "stop", "go"]
     data = rng.standard_normal((len(labels), len(CHANNELS), len(TIMES))) * 1e-6
@@ -47,12 +48,17 @@ def test_the_running_erp_and_sem_are_mnes_of_each_label() -> None:
     epochs = mne.EpochsArray(data, info, events, tmin=-0.2, event_id=ids,
                              verbose="error")  # fmt: skip
     for k, label in enumerate(("go", "stop")):
-        np.testing.assert_allclose(erp.data[0, k], epochs[label].average().data,
-                                   rtol=1e-12, atol=1e-20)  # fmt: skip
+        data_text = f"noise, 3 ch x 71 samples; {probe.counts[label]} {label!r} epochs"
+        validation.compare(erp.data[0, k], epochs[label].average().data,
+                           node="meegxer.core.erp_probe (running mean)",
+                           reference="mne.Epochs.average", data=data_text,
+                           rtol=1e-12, atol=1e-20)  # fmt: skip
         # the sample SD (n - 1); MNE's standard_error divides by n
         chosen = data[[lb == label for lb in labels]]
-        np.testing.assert_allclose(erp.data[1, k], scipy.stats.sem(chosen, axis=0),
-                                   rtol=1e-10, atol=1e-20)  # fmt: skip
+        validation.compare(erp.data[1, k], scipy.stats.sem(chosen, axis=0),
+                           node="meegxer.core.erp_probe (running SEM)",
+                           reference="scipy.stats.sem", data=data_text,
+                           rtol=1e-10, atol=1e-20)  # fmt: skip
 
 
 def test_it_starts_over_on_reset_another_shape_or_a_change_upstream() -> None:

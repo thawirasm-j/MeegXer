@@ -12,6 +12,7 @@ from meegxer.core.probes import MemoryProbe
 from meegxer.core.registry import Registry
 from meegxer.core.sources import SyntheticSource
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.nodes.filters import (
     IIRFilter,
     IIRFilterZeroPhase,
@@ -38,6 +39,13 @@ def band_power(block: Block, f: float, width: float = 1.0) -> float:
     return float(psd[:, np.abs(freqs - f) <= width].mean())
 
 
+def case(params: dict[str, object]) -> str:
+    """The validation report's description of a filter test's data."""
+    return "SyntheticSource, 8 ch, 250 Hz, 8 s; " + ", ".join(
+        f"{k}={v}" for k, v in params.items()
+    )
+
+
 IIR_CASES = [
     {"kind": "highpass", "low": 1.0, "order": 4},
     {"kind": "lowpass", "high": 30.0, "order": 6},
@@ -61,14 +69,18 @@ def test_notch_blockwise_equals_one_pass(params: dict[str, object]) -> None:
 
 
 @pytest.mark.parametrize("params", IIR_CASES)
-def test_iir_matches_scipy_reference(params: dict[str, object]) -> None:
+def test_iir_matches_scipy_reference(
+    params: dict[str, object], validation: Recorder
+) -> None:
     block = recording()
     resolved = IIRFilter.manifest.resolve_params(params)
     sos = IIRFilter.design(resolved, block.info.sfreq)
     zi = signal.sosfilt_zi(sos)[:, None, :] * block.data[None, :, :1]
     expected, _ = signal.sosfilt(sos, block.data, axis=-1, zi=zi)
-    np.testing.assert_allclose(run(IIRFilter(), block, **params).data, expected,
-                               rtol=1e-12, atol=1e-18)  # fmt: skip
+    validation.compare(run(IIRFilter(), block, **params).data, expected,
+                       node="meegxer.nodes.iir_filter",
+                       reference="scipy.signal.sosfilt (steady-state start)",
+                       data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
 
 
 def test_filters_do_what_they_say() -> None:
@@ -125,12 +137,16 @@ def test_zero_phase_variants_are_offline_only_with_same_params() -> None:
 
 
 @pytest.mark.parametrize("params", IIR_CASES)
-def test_zero_phase_matches_scipy_sosfiltfilt(params: dict[str, object]) -> None:
+def test_zero_phase_matches_scipy_sosfiltfilt(
+    params: dict[str, object], validation: Recorder
+) -> None:
     block = recording()
     sos = IIRFilter.design(IIRFilter.manifest.resolve_params(params), block.info.sfreq)
     expected = signal.sosfiltfilt(sos, block.data, axis=-1)
-    np.testing.assert_allclose(run(IIRFilterZeroPhase(), block, **params).data,
-                               expected, rtol=1e-12, atol=1e-18)  # fmt: skip
+    validation.compare(run(IIRFilterZeroPhase(), block, **params).data, expected,
+                       node="meegxer.nodes.iir_filter_zerophase",
+                       reference="scipy.signal.sosfiltfilt",
+                       data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
 
 
 def lag_of_peak(a: np.ndarray, b: np.ndarray) -> int:
