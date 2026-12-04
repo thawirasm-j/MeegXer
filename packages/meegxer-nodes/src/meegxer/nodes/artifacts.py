@@ -5,7 +5,9 @@ channels (Gratton et al. 1983; Croft & Barry 2000).
 data (MNE's ``EOGRegression``); ``transform`` subtracts ``coef @ eog`` from the
 EEG channels, a linear operation that is exact block by block. The coefficients
 are fitted on the data as given, so filter (high-pass) and re-reference before
-this strip (MNE recommends an average reference).
+this strip (MNE recommends an average reference). MNE's ``apply`` subtracts the
+EOG less its mean over the recording; live there is no such mean, so the output
+can differ from MNE's by a constant per channel (a high-pass removes it).
 """
 
 from __future__ import annotations

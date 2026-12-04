@@ -1,3 +1,5 @@
+from typing import Literal, cast
+
 import numpy as np
 import pytest
 from scipy import signal
@@ -46,6 +48,36 @@ def case(params: dict[str, object]) -> str:
     )
 
 
+def butter(params: dict[str, object], sfreq: float) -> np.ndarray:
+    """The Butterworth design, from SciPy directly (not the node's design)."""
+    p = IIRFilter.manifest.resolve_params(params)
+    kind = cast(Literal["highpass", "lowpass", "bandpass", "bandstop"], p["kind"])
+    low, high = float(cast(float, p["low"])), float(cast(float, p["high"]))
+    cutoff: float | list[float] = [low, high]
+    if kind != "bandpass" and kind != "bandstop":
+        cutoff = low if kind == "highpass" else high
+    order = int(cast(int, p["order"]))
+    sos: np.ndarray = signal.butter(order, cutoff, btype=kind, fs=sfreq, output="sos")
+    return sos
+
+
+def notch(params: dict[str, object], sfreq: float) -> np.ndarray:
+    """SciPy's second-order notch at the frequency and each harmonic below
+    Nyquist, in cascade."""
+    resolved = NotchFilter.manifest.resolve_params(params)
+    f0, q = float(resolved["freq"]), float(resolved["quality"])
+    return np.vstack([signal.tf2sos(*signal.iirnotch(f0 * k, q, fs=sfreq))
+                      for k in range(1, int(resolved["harmonics"]) + 1)
+                      if f0 * k < sfreq / 2])  # fmt: skip
+
+
+NOTCH_CASES = [
+    {"freq": 50.0},
+    {"freq": 60.0, "quality": 10.0},
+    {"freq": 50.0, "harmonics": 2},
+]
+
+
 IIR_CASES = [
     {"kind": "highpass", "low": 1.0, "order": 4},
     {"kind": "lowpass", "high": 30.0, "order": 6},
@@ -73,13 +105,33 @@ def test_iir_matches_scipy_reference(
     params: dict[str, object], validation: Recorder
 ) -> None:
     block = recording()
-    resolved = IIRFilter.manifest.resolve_params(params)
-    sos = IIRFilter.design(resolved, block.info.sfreq)
+    sos = butter(params, block.info.sfreq)
     zi = signal.sosfilt_zi(sos)[:, None, :] * block.data[None, :, :1]
     expected, _ = signal.sosfilt(sos, block.data, axis=-1, zi=zi)
     validation.compare(run(IIRFilter(), block, **params).data, expected,
                        node="meegxer.nodes.iir_filter",
-                       reference="scipy.signal.sosfilt (steady-state start)",
+                       reference="scipy.signal.butter + sosfilt "
+                                 "(steady-state start)",
+                       data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
+
+
+@pytest.mark.parametrize("params", NOTCH_CASES)
+def test_notch_matches_scipy_iirnotch(
+    params: dict[str, object], validation: Recorder
+) -> None:
+    block = recording()
+    sos = notch(params, block.info.sfreq)
+    zi = signal.sosfilt_zi(sos)[:, None, :] * block.data[None, :, :1]
+    expected, _ = signal.sosfilt(sos, block.data, axis=-1, zi=zi)
+    validation.compare(run(NotchFilter(), block, **params).data, expected,
+                       node="meegxer.nodes.notch",
+                       reference="scipy.signal.iirnotch + sosfilt "
+                                 "(steady-state start)",
+                       data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
+    expected = signal.sosfiltfilt(sos, block.data, axis=-1)
+    validation.compare(run(NotchFilterZeroPhase(), block, **params).data, expected,
+                       node="meegxer.nodes.notch_zerophase",
+                       reference="scipy.signal.iirnotch + sosfiltfilt",
                        data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
 
 
@@ -141,11 +193,10 @@ def test_zero_phase_matches_scipy_sosfiltfilt(
     params: dict[str, object], validation: Recorder
 ) -> None:
     block = recording()
-    sos = IIRFilter.design(IIRFilter.manifest.resolve_params(params), block.info.sfreq)
-    expected = signal.sosfiltfilt(sos, block.data, axis=-1)
+    expected = signal.sosfiltfilt(butter(params, block.info.sfreq), block.data, axis=-1)
     validation.compare(run(IIRFilterZeroPhase(), block, **params).data, expected,
                        node="meegxer.nodes.iir_filter_zerophase",
-                       reference="scipy.signal.sosfiltfilt",
+                       reference="scipy.signal.butter + sosfiltfilt",
                        data=case(params), rtol=1e-12, atol=1e-18)  # fmt: skip
 
 

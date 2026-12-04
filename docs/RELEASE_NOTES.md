@@ -11,8 +11,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   against a reference implementation of its method (MNE, SciPy, mne-connectivity,
   antropy, specparam, scikit-learn, EEGLAB), with the measured error and the
   tolerance each must meet. The rows are the test suite's own comparisons; CI
-  renders the report on every run (`tools/validation_report.py`), and it lists
-  the strips not compared yet.
+  renders the report on every run (`tools/validation_report.py`). Every
+  built-in strip with a numerical method is in it: the notch filter, causal
+  FIR, re-referencing, EOG regression, the three detectors and filter-bank
+  CCA are now compared too (against SciPy, MNE, and Chen et al.'s FBCCA
+  recipe).
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,
