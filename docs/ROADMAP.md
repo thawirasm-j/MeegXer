@@ -190,8 +190,9 @@ reference.
    (`pytest -m validation`, `tools/validation_report.py`, CI's *Validation
    report* job); every built-in strip with a numerical method is compared
    (notch, causal FIR, re-reference, EOG regression, the detectors and FBCCA
-   added). Next: the filters against `pop_eegfiltnew`, then the CSD toolbox
-   and ERPLAB.
+   added), and the zero-phase FIR against EEGLAB's `pop_eegfiltnew` (stored
+   references made in the pinned Octave image,
+   `tools/make_m12_filter_references.py`). Next: the CSD toolbox and ERPLAB.
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
    results; a resting-state OpenNeuro dataset for the spectral and ICA path.
