@@ -18,6 +18,7 @@ from meegxer.core.probes import MemoryProbe
 from meegxer.core.registry import Registry
 from meegxer.core.serialization import State
 from meegxer.core.stage import Stage, signal_fingerprint
+from meegxer.core.validation import Recorder
 from meegxer.nodes.resample import Resample, ratio
 
 RATES = [(1000.0, 250.0), (500.0, 256.0), (250.0, 500.0)]
@@ -39,14 +40,20 @@ def one_pass(b: Block, sfreq: float) -> Block:
 
 
 @pytest.mark.parametrize(("sfreq_in", "sfreq_out"), RATES)
-def test_matches_scipy_resample_poly(sfreq_in: float, sfreq_out: float) -> None:
+def test_matches_scipy_resample_poly(
+    sfreq_in: float, sfreq_out: float, validation: Recorder
+) -> None:
     b = block(sfreq_in)
     out = one_pass(b, sfreq_out)
     up, down = ratio(sfreq_in, sfreq_out)
     expected = signal.resample_poly(b.data, up, down, axis=1)
     assert out.info.sfreq == sfreq_out
     assert out.n_samples == expected.shape[1]
-    np.testing.assert_allclose(out.data, expected, rtol=0, atol=1e-12)
+    validation.compare(out.data, expected, node="meegxer.nodes.resample",
+                       reference="scipy.signal.resample_poly",
+                       data=f"noise, {b.info.n_channels} ch, {b.n_samples} samples, "
+                            f"{sfreq_in:g} -> {sfreq_out:g} Hz",
+                       rtol=0, atol=1e-12)  # fmt: skip
 
 
 @pytest.mark.parametrize(("sfreq_in", "sfreq_out"), RATES)

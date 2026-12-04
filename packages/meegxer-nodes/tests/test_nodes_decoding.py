@@ -14,6 +14,7 @@ from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.graph import Graph
 from meegxer.core.registry import Registry
 from meegxer.core.stage import Stage, labelled_input
+from meegxer.core.validation import Recorder
 from meegxer.nodes.decoding import CSP
 
 FS = 100.0
@@ -47,7 +48,7 @@ def fitted(block: Block, events: list[Event], **params: Any) -> Stage:
     return stage
 
 
-def test_csp_matches_mne_on_the_same_trials() -> None:
+def test_csp_matches_mne_on_the_same_trials(validation: Recorder) -> None:
     from mne.decoding import CSP as MNECSP
 
     block, events = imagery()
@@ -59,13 +60,19 @@ def test_csp_matches_mne_on_the_same_trials() -> None:
     model = stage.model.data  # type: ignore[union-attr]
     assert model["classes"] == ["left", "right"] and model["trials"] == [10, 10]
     filters = np.asarray(model["filters"])
-    np.testing.assert_allclose(np.abs(filters), np.abs(ref.filters_[:2]), rtol=1e-8)
+    data = "20 trials left/right, 10 Hz on E1 or E4, 6 ch, 100 Hz"
+    validation.compare(np.abs(filters), np.abs(ref.filters_[:2]),
+                       node="meegxer.nodes.csp",
+                       reference="mne.decoding.CSP (filters, up to sign)",
+                       data=data, rtol=1e-8)  # fmt: skip
     # windows of 2 s every 0.5 s: those on a trial give MNE's features for it
     out = stage.transform(block, labelled_input("fp", events)).block
     assert isinstance(out, tuple)
     by_start = {w.window[0]: w for w in out}
-    for s, feats in zip(starts, ref.transform(epochs), strict=True):
-        np.testing.assert_allclose(by_start[s].data, feats, rtol=1e-8)
+    validation.compare(np.stack([by_start[s].data for s in starts]),
+                       ref.transform(epochs), node="meegxer.nodes.csp",
+                       reference="mne.decoding.CSP (log-variance features)",
+                       data=data, rtol=1e-8)  # fmt: skip
     assert out[0].coords["component"] == ("CSP1", "CSP2")
 
 
@@ -202,7 +209,7 @@ def windows_of(
 
 
 @pytest.mark.parametrize("shrinkage", [True, False])
-def test_lda_matches_scikit_learn(shrinkage: bool) -> None:
+def test_lda_matches_scikit_learn(shrinkage: bool, validation: Recorder) -> None:
     from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
     from meegxer.nodes.decoding import LDA
@@ -221,8 +228,12 @@ def test_lda_matches_scikit_learn(shrinkage: bool) -> None:
     result = stage.transform(windows, fp)
     out = result.block
     assert isinstance(out, tuple) and len(out) == len(x)
-    np.testing.assert_allclose(np.stack([w.data for w in out]), ref.predict_proba(x),
-                               rtol=1e-10)  # fmt: skip
+    validation.compare(np.stack([w.data for w in out]), ref.predict_proba(x),
+                       node="meegxer.nodes.lda",
+                       reference="sklearn LinearDiscriminantAnalysis (lsqr)",
+                       data=f"40 windows of 2 features, 2 classes; "
+                            f"shrinkage={'auto' if shrinkage else 'none'}",
+                       rtol=1e-10)  # fmt: skip
     assert out[0].coords["class"] == ("left", "right") and out[0].unit == "1"
     assert [w.window for w in out] == [w.window for w in windows.windows]
     # a class event at each window's last sample, named apart from the cues

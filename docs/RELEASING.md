@@ -67,7 +67,10 @@ In the repository: *Settings → Environments → New environment*:
 ## Making a release
 
 1. Make sure `main` is green and `docs/RELEASE_NOTES.md` has a section for the
-   version (its text also goes into the GitHub release), then tag it:
+   version (its text also goes into the GitHub release). Refresh
+   `docs/VALIDATION.md` from `main`'s CI run (the *Validation report* job's
+   `validation-report` artifact) in that release-notes PR, so the published
+   report is the release's. Then tag it:
 
    ```
    git tag v0.1.0a1

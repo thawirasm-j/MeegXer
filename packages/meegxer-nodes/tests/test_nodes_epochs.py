@@ -16,6 +16,7 @@ from meegxer.core.probes import FeatureProbe
 from meegxer.core.realtime import RealtimeScheduler
 from meegxer.core.registry import Registry
 from meegxer.core.review import Mark, ReviewRequest
+from meegxer.core.validation import Recorder
 from meegxer.nodes.epochs import Epochs, cut_epochs
 
 SFREQ = 100.0
@@ -66,7 +67,9 @@ def test_epochs_over_a_bad_mark_or_a_boundary_label_are_left_out() -> None:
 
 
 @pytest.mark.parametrize("span", [(-0.1, 0.0), (0.1, 0.3), (-0.2, 0.5)])
-def test_a_custom_baseline_is_mnes(span: tuple[float, float]) -> None:
+def test_a_custom_baseline_is_mnes(
+    span: tuple[float, float], validation: Recorder
+) -> None:
     """``baseline`` ``custom``: MNE's ``baseline=(a, b)``, the same data as
     ``mne.Epochs`` cuts (a period after the event or the whole epoch too)."""
     import mne
@@ -81,8 +84,11 @@ def test_a_custom_baseline_is_mnes(span: tuple[float, float]) -> None:
     events = np.array([[k, 0, 1] for k in onsets])
     want = mne.Epochs(raw, events, tmin=-0.2, tmax=0.5, baseline=span,
                       preload=True, verbose="error").get_data()  # fmt: skip
-    np.testing.assert_allclose(np.stack([w.data[0] for w in got]), want,
-                               rtol=1e-12, atol=1e-20)  # fmt: skip
+    validation.compare(np.stack([w.data[0] for w in got]), want,
+                       node="meegxer.nodes.epochs",
+                       reference="mne.Epochs (baseline=(a, b))",
+                       data=f"2 epochs, -0.2 to 0.5 s at 100 Hz; baseline {span}",
+                       rtol=1e-12, atol=1e-20)  # fmt: skip
 
 
 def test_wrong_spans_are_refused() -> None:

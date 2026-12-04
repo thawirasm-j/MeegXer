@@ -7,6 +7,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **A validation report** (`docs/VALIDATION.md`, M12.2): each built-in strip
+  against a reference implementation of its method (MNE, SciPy, mne-connectivity,
+  antropy, specparam, scikit-learn, EEGLAB), with the measured error and the
+  tolerance each must meet. The rows are the test suite's own comparisons; CI
+  renders the report on every run (`tools/validation_report.py`), and it lists
+  the strips not compared yet.
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,

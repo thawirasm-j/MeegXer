@@ -12,6 +12,7 @@ from meegxer.core.block import Block, FeatureBlock, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.node import Params
 from meegxer.core.stage import Stage
+from meegxer.core.validation import Recorder
 from meegxer.nodes.features import PSD, BandPower, welch
 from meegxer.nodes.specparam_node import SpecParam
 from meegxer.nodes.ssvep import SSVEPCCA, canonical_correlation, references, subband
@@ -43,7 +44,7 @@ def aperiodic_noise(n: int, exponent: float, rng: np.random.Generator) -> np.nda
 # --- multitaper ------------------------------------------------------------
 
 
-def test_multitaper_psd_matches_mne_and_a_sine_power() -> None:
+def test_multitaper_psd_matches_mne_and_a_sine_power(validation: Recorder) -> None:
     from mne.time_frequency import psd_array_multitaper
 
     rng = np.random.default_rng(0)
@@ -51,14 +52,19 @@ def test_multitaper_psd_matches_mne_and_a_sine_power() -> None:
     got = windows(PSD(), block_of(x), method="multitaper", window=4.0, step=4.0,
                   fmin=0.0, fmax=125.0)[0]  # fmt: skip
     ref, freqs = psd_array_multitaper(x, FS, normalization="full", verbose=False)
-    np.testing.assert_allclose(got.data, ref, rtol=1e-12)
+    mne_mt = "mne.time_frequency.psd_array_multitaper"
+    validation.compare(got.data, ref, node="meegxer.nodes.psd", reference=mne_mt,
+                       data="white noise, 3 ch, 250 Hz, 4 s",
+                       rtol=1e-12)  # fmt: skip
     assert got.coords["frequency"] == tuple(round(float(f), 6) for f in freqs)
     narrow = windows(PSD(), block_of(x), method="multitaper", bandwidth=1.0,
                      window=4.0, step=4.0)[0]  # fmt: skip
     ref1, _ = psd_array_multitaper(x, FS, bandwidth=1.0, normalization="full",
                                    verbose=False)  # fmt: skip
     in_range = (freqs >= 1.0) & (freqs <= 45.0)  # the default fmin, fmax
-    np.testing.assert_allclose(narrow.data, ref1[:, in_range], rtol=1e-12)
+    validation.compare(narrow.data, ref1[:, in_range], node="meegxer.nodes.psd",
+                       reference=mne_mt, rtol=1e-12,
+                       data="white noise, 3 ch, 250 Hz, 4 s; bandwidth 1")  # fmt: skip
     assert not np.allclose(narrow.data, ref[:, in_range], rtol=0.01, atol=0)
 
     t = np.arange(int(4 * FS)) / FS
@@ -88,7 +94,9 @@ def alpha_recording(seconds: float = 8.0, seed: int = 0) -> np.ndarray:
     return 1e-5 * x
 
 
-def test_specparam_matches_the_library_on_the_same_spectrum() -> None:
+def test_specparam_matches_the_library_on_the_same_spectrum(
+    validation: Recorder,
+) -> None:
     from specparam import SpectralModel
 
     x = alpha_recording()
@@ -108,7 +116,10 @@ def test_specparam_matches_the_library_on_the_same_spectrum() -> None:
         verbose=False,
     )
     model.fit(freqs[keep], psd[0, keep])
-    np.testing.assert_allclose(got.data[0, :2], model.get_params("aperiodic"))
+    validation.compare(got.data[0, :2], model.get_params("aperiodic"),
+                       node="meegxer.nodes.specparam",
+                       reference="specparam.SpectralModel (offset, exponent)",
+                       data="1/f^1.5 noise + 10 Hz sine, 250 Hz, 4 s")  # fmt: skip
     assert got.data[0, names.index("r_squared")] == pytest.approx(
         model.get_metrics("gof")
     )
@@ -153,7 +164,7 @@ def test_specparam_refuses_too_few_frequencies() -> None:
 # --- Morlet ---------------------------------------------------------------
 
 
-def test_morlet_power_matches_mne_over_the_full_overlap() -> None:
+def test_morlet_power_matches_mne_over_the_full_overlap(validation: Recorder) -> None:
     from mne.time_frequency import morlet, tfr_array_morlet
 
     rng = np.random.default_rng(2)
@@ -163,10 +174,16 @@ def test_morlet_power_matches_mne_over_the_full_overlap() -> None:
     freqs = np.arange(6.0, 31.0, 2.0)
     tfr = tfr_array_morlet(x[None], FS, freqs, n_cycles=5.0, output="power",
                            verbose=False)[0]  # fmt: skip
+    expected = np.empty_like(got.data)
     for j, w in enumerate(morlet(FS, freqs, n_cycles=5.0, zero_mean=True)):
         half = len(w) // 2
         inner = tfr[:, j, half : x.shape[1] - (len(w) - 1 - half)]
-        np.testing.assert_allclose(got.data[:, j], inner.mean(axis=1), rtol=1e-9)
+        expected[:, j] = inner.mean(axis=1)
+    validation.compare(got.data, expected, node="meegxer.nodes.morlet",
+                       reference="mne.time_frequency.tfr_array_morlet "
+                                 "(mean over the full overlap)",
+                       data="white noise, 2 ch, 250 Hz, 4 s; 6-30 Hz, 5 cycles",
+                       rtol=1e-9)  # fmt: skip
     assert got.coords["frequency"] == tuple(float(f) for f in freqs)
 
 
@@ -197,16 +214,21 @@ def ssvep(freq: float, seconds: float = 4.0, seed: int = 0) -> np.ndarray:
     return 1e-5 * np.array(rows)
 
 
-def test_canonical_correlation_matches_the_textbook_formula() -> None:
+def test_canonical_correlation_matches_the_textbook_formula(
+    validation: Recorder,
+) -> None:
     rng = np.random.default_rng(3)
     x = rng.standard_normal((500, 4))
     y = references(10.0, 2, 500, FS) + 0.5 * rng.standard_normal((500, 4))
     xc, yc = x - x.mean(0), y - y.mean(0)
     cxx, cyy, cxy = xc.T @ xc, yc.T @ yc, xc.T @ yc
     m = np.linalg.solve(cxx, cxy) @ np.linalg.solve(cyy, cxy.T)
-    assert canonical_correlation(x, y) == pytest.approx(
-        np.sqrt(np.max(np.linalg.eigvals(m).real)), rel=1e-9
-    )
+    validation.compare(canonical_correlation(x, y),
+                       np.sqrt(np.max(np.linalg.eigvals(m).real)),
+                       node="meegxer.nodes.ssvep_cca (canonical correlation)",
+                       reference="CCA's eigenvalue formula (Hotelling 1936; numpy)",
+                       data="noise, 4 ch x 500 samples, vs 10 Hz references + noise",
+                       rtol=1e-9)  # fmt: skip
     # a rank-deficient montage (average reference) adds no spurious direction
     avg = x - x.mean(axis=1, keepdims=True)
     full = np.column_stack([avg, avg[:, :1] * 0])
