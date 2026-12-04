@@ -4,7 +4,8 @@ Each test that compares a built-in strip with its reference implementation
 (MNE, SciPy, EEGLAB, ...) records the comparison when ``MEEGXER_VALIDATION_OUT``
 names a file (``meegxer.core.validation``, the root ``conftest.py``)::
 
-    MEEGXER_VALIDATION_OUT=v.jsonl uv run pytest -m validation
+    MEEGXER_VALIDATION_OUT=v.jsonl uv run pytest -m validation \
+        --ignore=packages/meegxer-gui
     uv run python tools/validation_report.py v.jsonl -o docs/VALIDATION.md
 
 Several record files (e.g. the plugins job's, run with the container images)

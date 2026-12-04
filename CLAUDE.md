@@ -134,8 +134,9 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
 - Validation report (`docs/VALIDATION.md`, M12.2): a test comparing a built-in
   with its reference compares through the `validation` fixture (root
   `conftest.py`, `meegxer.core.validation`); `MEEGXER_VALIDATION_OUT=v.jsonl
-  uv run pytest -m validation`, then `uv run python tools/validation_report.py
-  v.jsonl -o docs/VALIDATION.md`. CI renders it on every run.
+  uv run pytest -m validation --ignore=packages/meegxer-gui`, then
+  `uv run python tools/validation_report.py v.jsonl -o docs/VALIDATION.md`.
+  CI renders it on every run.
 - `uv run python tools/stability_test.py --minutes 30`: acceptance tests 2 and 3
   (`--plugin-image IMAGE` to include plugins).
 - GUI: `uv run meegxer-gui` (connects to the daemon on the default endpoint, or

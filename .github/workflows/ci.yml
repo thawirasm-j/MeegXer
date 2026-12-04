@@ -116,7 +116,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked --all-packages --python 3.14
       - name: Each built-in against its reference, recorded
-        run: uv run --frozen pytest -m validation
+        # the GUI package has no comparisons, and importing it needs Qt's libraries
+        run: uv run --frozen pytest -m validation --ignore=packages/meegxer-gui
         env:
           MEEGXER_VALIDATION_OUT: ${{ github.workspace }}/validation-tests.jsonl
       - uses: actions/upload-artifact@v7
@@ -124,7 +125,7 @@ jobs:
         with:
           name: validation-tests
           path: validation-tests.jsonl
-          if-no-files-found: error
+          if-no-files-found: warn  # a failed run may stop before any record
 
   validation-report:
     name: Validation report
