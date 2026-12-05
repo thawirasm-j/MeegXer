@@ -29,6 +29,16 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   exactly MNE's on the calibration data, where it differed by a constant per
   channel. Sessions saved with 0.1.0 need the strip calibrated again
   (`--allow-version-mismatch` drops its model).
+- **Remove components** (a new strip, *Artifact removal*): removes the ICA
+  components you list (`2, 5` or `IC02, IC05`) from the signal, as EEGLAB's
+  `pop_subcomp`, using the decomposition of the ICs rail before it (an EEGLAB
+  file's own, an MNE ICA file's, or an ICA strip's). Put it right after the
+  input or the ICA strip (with the ICA strip's classes off, so it removes
+  none itself): it refuses a rail that a filter or resampling has come
+  between. Which components is a live setting. Compared with EEGLAB's
+  `pop_subcomp` and MNE's `ICA.apply` in the validation report; a `.set`
+  written after it keeps the components left, as EEGLAB does. A strip that
+  reads a rail nobody wrote (e.g. the ICs of a file without ICA) now says so.
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,

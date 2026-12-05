@@ -26,7 +26,7 @@ output strip chooses which line it draws from.
 | Rail | Carries | Port type | Started by | Read by (examples) |
 |---|---|---|---|---|
 | **Events** | Markers and commands at sample indices | Events | **The input**, when the file has events (annotations, an events file) or LSL markers; else the first strip that emits events | CSP and other `fit_events` nodes, epoching, action sinks, events writer |
-| **ICs** | Component activations `IC01…` with classes | Signal, space `component` | ICA, or **the input** when the file carries a decomposition (an EEGLAB `.set` with `icaweights`) | IC rejection, eye/muscle detectors, IC features |
+| **ICs** | Component activations `IC01…` with classes | Signal, space `component` | ICA, or **the input** when the file carries a decomposition (an EEGLAB `.set` with `icaweights`) | Remove components (IC rejection by number), eye/muscle detectors, IC features |
 | **Sources** | Region time courses (atlas labels) | Signal, space `source` | An inverse strip | ROI features, ROI connectivity |
 | **Features · name** | Windowed features, one rail per feature strip (`PSD`, `Band power`, `Band power·2`, `CSP`) | Features | That feature strip | Outputs (tables, LSL), classifiers (LDA) |
 
@@ -110,6 +110,16 @@ output strip chooses which line it draws from.
   The chain draws it as a reader of the ICs rail, without a pull from the signal.
 - **Refits:** a refit of ICA changes its components, so the strips reading them
   need a refit too (their input fingerprint names the rail).
+- **Remove components** (`meegxer.nodes.remove_components`, M12.3) reads the
+  rail on an extra input port (`ics`) and removes the components the user
+  lists from the signal, as EEGLAB's `pop_subcomp`. It learns the
+  decomposition's unmixing from the rail at fit (the rail's activations are a
+  spatial filter of its input, solved by least squares; `icawinv` is its
+  pseudo-inverse) and refuses a rail that is not (a filter or resampling in
+  between, or an ICA strip that removed components itself: turn its classes
+  off), so it sits right after the rail's writer. The `.set` and MNE ICA
+  writers after it store the decomposition less those components (`.set`, as
+  `pop_subcomp`) or with them marked `exclude` (MNE).
 - **From an EEGLAB file (4b, M10.6):** a `.set` with `icaweights` starts the ICs
   rail at the Input strip (`meegxer.core.eeglab_ica`; the File input's rail
   output `ics`, spec 0.2.21: a source's extra outputs name the rails its input

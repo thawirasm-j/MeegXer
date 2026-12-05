@@ -728,6 +728,12 @@ class BatchScheduler:
             if buffer is None:  # its writer has run to the end (node-major)
                 buffer = self._buffers[producer, output] = RailBuffer(port.type)
                 written = self._written.get((producer, output), [])
+                if not written and port.type is PortType.SIGNAL:
+                    raise GraphError(
+                        f"{node.id} reads the {output!r} rail, but {producer} "
+                        "wrote nothing on it (e.g. an input file without an ICA "
+                        "decomposition for the ICs rail)"
+                    )
                 if port.type is PortType.SIGNAL:
                     joined = [b for b in written if isinstance(b, Block)]
                     for piece in contiguous_runs(joined):  # one unless cut

@@ -90,6 +90,9 @@ def n(node_id: str, name: str, inp: str | None = None, **params: Any) -> dict[st
     return entry
 
 
+CLASSES = ("eye", "muscle", "heart", "line_noise", "channel_noise")
+NO_CLASSES: dict[str, Any] = {f"reject_{c}": False for c in CLASSES}
+
 PIPELINES: dict[str, list[dict[str, Any]]] = {
     "preprocessing": [
         n("iir", "iir_filter", kind="bandpass", low=1.0, high=40.0),
@@ -115,6 +118,12 @@ PIPELINES: dict[str, list[dict[str, Any]]] = {
         n("ica", "ica", n_components=6, max_iter=300),
         tap("ica"),
         tap("ica:ics"),
+    ],
+    "components": [  # an ICA strip that removes none, then chosen by number
+        n("hp", "fir_filter_zerophase", kind="highpass", low=1.0),
+        n("ica", "ica", n_components=6, max_iter=300, **NO_CLASSES),
+        n("rc", "remove_components", components="1, 3"),
+        tap("rc"),
     ],
     "detectors": [
         n("bp", "iir_filter_zerophase", kind="bandpass", low=1.0, high=40.0),

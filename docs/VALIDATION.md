@@ -16,7 +16,7 @@ or the bound).
 
 ## Summary
 
-- 77 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
+- 80 comparisons, all within tolerance; 29 of 29 built-in strips with a numerical method covered.
 
 ## Comparisons
 
@@ -212,6 +212,14 @@ or the bound).
 | output | mne.time_frequency.psd_array_multitaper | white noise, 3 ch, 250 Hz, 4 s; bandwidth 1 | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=0 | pass |
 | output | GNU Octave pwelch (as MATLAB runs it) | m6_eeg.npz (8 ch, 128 Hz, 30 s); 2 s windows, 1 s step | max \|MeegXer - reference\| | 3.1e-25 | 2.9e-16 | rtol=1e-09, atol=0 | pass |
 
+### `meegxer.nodes.remove_components`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | EEGLAB pop_subcomp | m6 EEG, 19 ch, 250 Hz, the first 1000 samples; components 2, 5, 9 removed; EEGLAB's decomposition, 18 components on 19 average-referenced channels | max \|MeegXer - reference\| | 7.1e-13 | 3.2e-09 | rtol=1e-06, atol=1e-12 | pass |
+| output | EEGLAB pop_subcomp | m6 EEG, 19 ch, 250 Hz, the first 1000 samples; components 2, 5, 9 removed; a square decomposition of channels 1-18 | max \|MeegXer - reference\| | 1.1e-14 | 5.3e-11 | rtol=1e-09, atol=1e-13 | pass |
+| output | MNE ICA.apply(exclude) of the file's decomposition | m6 EEG, 19 ch, 250 Hz, the first 1000 samples; components 2, 5, 9 removed; a .set with EEGLAB's decomposition, run in 300-sample blocks, written as .set | max \|MeegXer - reference\| | 7.9e-12 | 3.5e-08 | rtol=1e-06, atol=1e-12 | pass |
+
 ### `meegxer.nodes.rereference`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
@@ -249,7 +257,7 @@ or the bound).
 
 ## Environment
 
-- Rendered 2026-12-05 13:07 UTC from commit `ceeb2a5dbb6e`; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-05 16:34 UTC; Python 3.14.6 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references
@@ -258,6 +266,7 @@ Results of EEGLAB and GNU Octave, made once by `tools/make_m*_references.py` and
 
 - `m12_ref_epochs.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; settings: pop_epoch(EEG, {'1', '2'}, [-0.25 0.5]); pop_rmbase(EEG, [-250 0]); mean per type (ERPLAB pop_epochbin 'pre' and pop_averager's steps); option_single 0
 - `m12_ref_filters.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; firfilt ff8227f85816364e5cd26d9d22665091be4ead17; settings: highpass: pop_eegfiltnew(EEG, 1.0, [], [], 0); lowpass: pop_eegfiltnew(EEG, [], 30.0, [], 0); bandpass: pop_eegfiltnew(EEG, 1.0, 30.0, [], 0); bandstop: pop_eegfiltnew(EEG, 15.0, 25.0, [], 1)
+- `m12_ref_subcomp.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; settings: pop_subcomp(EEG, [2, 5, 9], 0); icasphere eye, icawinv pinv(icaweights); first 4 s of m6_ica; rank: m6_ref_ica icaweights on 19 channels; square: 18 x 18 on channels 1:18; option_single 0
 - `m6_ref_asr.npz`: clean_rawdata_commit: 85eab7d22f00f1ed36392c96eb0774752d62bd11; settings: clean_asr(EEG, 20, 0.5, [], 0.66, 0.075, [-3.5 5.5], 1); Octave
 - `m6_ref_features.npz`: settings: window 2.0 s, step 1.0 s, segment 1.0 s, hamming, overlap 0.5; alpha 8-13 Hz butter(4) filtfilt
 - `m6_ref_ica.npz`: commits: eeglab 8ac485f654d6bbb1a6acb8dc9ef3f2eaf3d409ba; ICLabel c32472c2b87f6c27a91530568fc331363533b55f; firfilt ff8227f85816364e5cd26d9d22665091be4ead17

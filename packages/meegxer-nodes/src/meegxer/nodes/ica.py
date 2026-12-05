@@ -20,18 +20,40 @@ components are scaled to RMS microvolts the way ``eeg_checkset`` does. ICLabel w
 trained on average-referenced data band-passed at 1-100 Hz; put those strips
 before this one. Bad channels are left out of the decomposition and pass through
 unchanged.
+
+**Remove components** (``meegxer.nodes.remove_components``) removes the
+components the user lists, as EEGLAB's ``pop_subcomp``: ``x - icawinv[:, r] @
+icaact[r]``. It reads the ICs rail (an EEGLAB file's own decomposition, an MNE
+ICA file's, or an ICA strip's) and learns its unmixing matrix ``W`` from it at
+fit: the rail's activations are ``W x + b`` on this strip's input, solved by
+least squares. Where the input has full rank (as a file's single-precision
+samples have, even average-referenced) that is the decomposition's own
+unmixing; where it has not (an average reference computed in double
+precision), the one of least norm. Channels ``W`` does not weigh are not in the
+decomposition and pass through unchanged, and
+``icawinv`` is ``pinv(W)``, as EEGLAB defines it. The fit refuses a rail that
+is not a spatial filter of the input (a filter or resampling between the rail's
+writer and this strip, a channel of the decomposition left out, or an ICA
+strip that removed components itself), so the strip sits right after that
+writer; after an ICA strip, turn the strip's classes off and choose the
+components here. It sees every channel type: a
+decomposition may take the EOG channels too (EEGLAB's ``icachansind``). It then
+removes the components from its input as a fixed spatial filter, block by
+block, as the ICA strip does; which components is a live setting.
 """
 
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 
-from meegxer.core.block import Block, SignalInfo
+from meegxer.core.block import CHANNEL_TYPES, Block, SignalInfo
+from meegxer.core.eeglab_ica import parse_components
 from meegxer.core.manifest import Manifest
-from meegxer.core.node import Params, Processor, TransformResult
+from meegxer.core.node import Params, Processor, RailInput, TransformResult
 from meegxer.core.serialization import State
 from meegxer.nodes._manifest import stream_manifest
 
@@ -314,3 +336,135 @@ class ICAClean(Processor):
             Block(data, block.info, block.sample_index, block.timestamp,
                   block.bypassed), {}, (), rails
         )  # fmt: skip
+
+
+# the ICs rail must be a spatial filter of the strip's input to this precision
+# (relative RMS of what the least-squares unmixing leaves unexplained)
+EXACT = 1e-5
+# singular values of the input below this fraction of the largest are rank
+# loss in the unmixing's solve: only an exact dependence (an average reference
+# computed in double precision), not one a file's single-precision samples
+# leave at about 1e-7, which still tells the channels apart
+SOLVE_TOL = 1e-12
+
+
+def unmixing(x: np.ndarray, a: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """``W`` and ``b`` with ``a = W x + b`` over the samples (least squares:
+    the decomposition's own unmixing where ``x`` has full rank, the one of
+    least norm where it has not), and the relative RMS of what they leave
+    unexplained."""
+    from scipy.linalg import lstsq
+
+    xm, am = x.mean(axis=1, keepdims=True), a.mean(axis=1, keepdims=True)
+    solution, *_ = lstsq((x - xm).T, (a - am).T, cond=SOLVE_TOL)
+    w = np.asarray(solution).T
+    b = (am - w @ xm)[:, 0]
+    residual = a - (w @ x + b[:, None])
+    scale = float(np.sqrt(np.mean((a - am) ** 2))) or 1.0
+    return w, b, float(np.sqrt(np.mean(residual**2))) / scale
+
+
+class RemoveComponents(Processor):
+    """Removes the chosen components of the ICs rail's decomposition (see the
+    module doc)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.remove_components",
+        "0.1.0",
+        [
+            {"name": "components", "type": "string", "default": "",
+             "primary": True,
+             "description": "The components to remove, comma-separated, "
+                            "numbered from 1 as the ICs rail and EEGLAB number "
+                            "them (2, 5 or IC02, IC05; empty: none)"},
+        ],
+        description="Remove chosen ICA components from the signal (EEGLAB's "
+                    "pop_subcomp), with the decomposition of the ICs rail: an "
+                    "EEGLAB file's own or an ICA strip's.",
+        live_params=["components"],
+        requires_fit=True,
+        # a decomposition may take any channel (EEGLAB's icachansind: the EOG
+        # too); those outside it pass through
+        channel_types=list(CHANNEL_TYPES),
+        rail_inputs=[{"name": "ics", "type": "signal", "rail": "ics",
+                      "space": "component"}],
+        input_space="sensor",  # electrodes only (spec 0.2.22)
+    )  # fmt: skip
+
+    def fit(self, calibration: Block, params: Params) -> State:
+        raise ValueError("Remove components needs the ICs rail: an input file "
+                         "with an ICA decomposition, or an ICA strip, before "
+                         "it")  # fmt: skip
+
+    def fit_rails(
+        self, calibration: Block, params: Params, rails: Mapping[str, RailInput]
+    ) -> State:
+        ics = rails.get("ics")
+        if not isinstance(ics, Block) or ics.info.n_channels == 0:
+            return self.fit(calibration, params)
+        x, a = calibration.data, ics.data
+        if a.shape[1] != x.shape[1] or a.shape[1] <= x.shape[0]:
+            raise ValueError(f"Remove components: {a.shape[1]} samples of the "
+                             f"ICs rail for {x.shape[0]} channels; it needs "
+                             "more")  # fmt: skip
+        w, b, left = unmixing(x, a)
+        if left > EXACT:
+            raise ValueError(
+                "Remove components: the ICs rail is not a spatial filter of this "
+                f"strip's input ({left:.1e} of it unexplained): a strip between "
+                "the rail's writer and this one changed the signal over time "
+                "(a filter, resampling) or left out channels the decomposition "
+                "uses, or the ICA strip before it removed components itself "
+                "(turn its classes off to choose them here). Put Remove "
+                "components right after the input or ICA strip that writes the "
+                "ICs rail."
+            )
+        norms = np.sqrt((w**2).sum(axis=0))
+        inside = np.flatnonzero(norms > norms.max() * RANK_TOL)
+        labels = calibration.info.ch_labels
+        weights = w[:, inside]
+        parse_components(params["components"], weights.shape[0])  # checked here
+        return {
+            "channels": [labels[i] for i in inside],
+            "weights": weights,
+            "offset": b,
+            "winv": np.linalg.pinv(weights),  # EEGLAB's icawinv
+            "components": list(ics.info.ch_labels),
+        }
+
+    def describe_model(self, model: State, params: Params) -> dict[str, str]:
+        names = [str(n) for n in model["components"]]  # type: ignore[union-attr]
+        drop = parse_components(params["components"], len(names))
+        return {"components": str(len(names)),
+                "channels": str(len(model["channels"])),  # type: ignore[arg-type]
+                "removed": ", ".join(names[k] for k in drop) or "none"}  # fmt: skip
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        weights = np.asarray(model["weights"])
+        drop = parse_components(params["components"], weights.shape[0])
+        if not drop:
+            return TransformResult(block, {})
+        channels = model["channels"]
+        assert isinstance(channels, list)
+        idx = [block.info.ch_labels.index(str(lb)) for lb in channels]
+        # the components of this strip's input (EEGLAB: icaact of the data now)
+        sources = weights[drop] @ block.data[idx] + np.asarray(model["offset"])[
+            drop, None]  # fmt: skip
+        data = block.data.copy()
+        data[idx] -= np.asarray(model["winv"])[:, drop] @ sources
+        return TransformResult(
+            Block(data, block.info, block.sample_index, block.timestamp,
+                  block.bypassed), {}
+        )  # fmt: skip
+
+    def transform_rails(
+        self,
+        block: Block,
+        model: State,
+        state: State | None,
+        params: Params,
+        rails: Mapping[str, RailInput],
+    ) -> TransformResult:
+        return self.transform(block, model, state, params)

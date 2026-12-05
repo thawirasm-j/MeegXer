@@ -31,6 +31,26 @@ from meegxer.core.block import FloatArray, SignalInfo
 # ICLabel's classes, in the order of its output columns (as meegxer.nodes.ica)
 CLASSES = ("brain", "muscle", "eye", "heart", "line_noise", "channel_noise", "other")
 ICA_NODE = "meegxer.nodes.ica"
+REMOVE_NODE = "meegxer.nodes.remove_components"
+
+
+def parse_components(text: object, n: int | None = None) -> list[int]:
+    """Component numbers as EEGLAB and the ICs rail count them (``"2, 5"`` or
+    ``"IC02, IC05"``, from 1) as sorted 0-based indices; with ``n``, each must
+    be one of the ``n`` components."""
+    out: set[int] = set()
+    for part in str(text).replace(";", ",").split(","):
+        word = part.strip()
+        if not word:
+            continue
+        digits = word[2:] if word.upper().startswith("IC") else word
+        if not digits.isdigit() or int(digits) < 1:
+            raise ValueError(f"{word!r} is not a component number (1, 2, … or "
+                             "IC01, IC02, …)")  # fmt: skip
+        if n is not None and int(digits) > n:
+            raise ValueError(f"there is no component {word}: the ICs rail has {n}")
+        out.add(int(digits) - 1)
+    return sorted(out)
 
 
 @dataclass(frozen=True, eq=False)
@@ -259,22 +279,43 @@ def decomposition_for(
     if spatial:
         return None, (f"ICA decomposition not stored: {', '.join(spatial)} "
                       "transforms the channels after it")  # fmt: skip
+    # components a Remove components strip took out of the data on the way
+    taken = {k for n in between if n.manifest.name == REMOVE_NODE
+             for k in parse_components(getattr(n.impl, "params", {}).get(
+                 "components", ""))}  # fmt: skip
     if isinstance(impl, Source):
-        return found, ""
+        assert isinstance(found, Decomposition)
+        return _less(found, taken, drop_removed), ""
     if not isinstance(impl, Stage) or impl.model is None:
         return None, ""
     describe = getattr(impl.processor, "decomposition", None)
     if describe is None:
         return None, ""
     d = describe(impl.model.data, impl.params)
-    removed = sorted(int(k) for k in d["removed"])
-    n = len(d["weights"])
-    keep = [k for k in range(n) if k not in removed] if drop_removed else list(range(n))
-    weights = np.asarray(d["weights"])[keep]
     proba = d.get("probabilities")
-    return Decomposition(
-        tuple(d["channels"]), weights, np.asarray(d["winv"])[:, keep],
-        None if proba is None else np.asarray(proba)[keep],
+    full = Decomposition(
+        tuple(d["channels"]), np.asarray(d["weights"]), np.asarray(d["winv"]),
+        None if proba is None else np.asarray(proba),
         "ICLabel (computed by MeegXer)",
-        excluded=() if drop_removed else tuple(removed),
-    ), ""  # fmt: skip
+    )  # fmt: skip
+    return _less(full, taken | {int(k) for k in d["removed"]}, drop_removed), ""
+
+
+def _less(dec: Decomposition, removed: set[int], drop: bool) -> Decomposition:
+    """``dec`` without the ``removed`` components (``drop``, as EEGLAB's
+    ``pop_subcomp`` keeps rows of ``icaweights`` and columns of ``icawinv``),
+    or with them marked ``excluded`` (MNE's convention)."""
+    removed = {k for k in removed if 0 <= k < dec.n_components}
+    if not removed:
+        return dec
+    if not drop:
+        return replace(dec, excluded=tuple(sorted(removed | set(dec.excluded))))
+    keep = [k for k in range(dec.n_components) if k not in removed]
+    renumber = {old: new for new, old in enumerate(keep)}
+    return replace(
+        dec, weights=dec.weights[keep], winv=dec.winv[:, keep],
+        probabilities=None if dec.probabilities is None
+        else dec.probabilities[keep],
+        offset=None if dec.offset is None else dec.offset[keep],
+        excluded=tuple(renumber[k] for k in dec.excluded if k in renumber),
+    )  # fmt: skip
