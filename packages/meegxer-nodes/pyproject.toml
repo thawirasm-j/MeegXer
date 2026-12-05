@@ -52,6 +52,7 @@ dependencies = [
 "meegxer.nodes.resample" = "meegxer.nodes.resample:Resample"
 "meegxer.nodes.epochs" = "meegxer.nodes.epochs:Epochs"
 "meegxer.nodes.ica" = "meegxer.nodes.ica:ICAClean"
+"meegxer.nodes.remove_components" = "meegxer.nodes.ica:RemoveComponents"
 "meegxer.nodes.psd" = "meegxer.nodes.features:PSD"
 "meegxer.nodes.band_power" = "meegxer.nodes.features:BandPower"
 "meegxer.nodes.connectivity" = "meegxer.nodes.features:Connectivity"

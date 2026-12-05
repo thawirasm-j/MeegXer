@@ -48,6 +48,18 @@ MNE_ICALABEL: Reference = {
     "Python. J Open Source Softw 7(76):4484.",
     "doi": "10.21105/joss.04484",
 }
+DELORME: Reference = {
+    "citation": "Delorme A, Makeig S (2004). EEGLAB: an open source toolbox for "
+    "analysis of single-trial EEG dynamics including independent component "
+    "analysis. J Neurosci Methods 134(1):9-21.",
+    "doi": "10.1016/j.jneumeth.2003.10.009",
+}
+JUNG: Reference = {
+    "citation": "Jung TP, Makeig S, Humphries C, Lee TW, McKeown MJ, Iragui V, "
+    "Sejnowski TJ (2000). Removing electroencephalographic artifacts by blind "
+    "source separation. Psychophysiology 37(2):163-178.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/10731767/",
+}
 MNE_CONNECTIVITY: Reference = {
     "citation": "MNE-Connectivity: connectivity analysis of M/EEG data with "
     "MNE-Python (software).",
@@ -232,6 +244,7 @@ BY_NODE: dict[str, list[Reference]] = {
     "meegxer.nodes.epochs": [LUCK, MNE],
     "meegxer.nodes.ica": [MNE, PICARD, EXTENDED_INFOMAX, INFOMAX, ICLABEL,
                           MNE_ICALABEL],
+    "meegxer.nodes.remove_components": [JUNG, DELORME, SCIPY],
     "meegxer.nodes.psd": _SPECTRA,
     "meegxer.nodes.band_power": _SPECTRA,
     "meegxer.nodes.specparam": [SPECPARAM, *_SPECTRA],
@@ -262,6 +275,7 @@ CATEGORIES = {
     "meegxer.nodes.interpolate_bads": "reference",
     "meegxer.nodes.csd": "reference",
     "meegxer.nodes.ica": "artifacts",
+    "meegxer.nodes.remove_components": "artifacts",
     "meegxer.nodes.eog_regression": "artifacts",
     "meegxer.nodes.detect_amplitude": "events",
     "meegxer.nodes.detect_muscle": "events",

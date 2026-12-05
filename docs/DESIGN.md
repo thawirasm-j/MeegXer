@@ -267,8 +267,9 @@ transform(block, model, state, params)        -> block_out, state, events
   zero-phase offline with phase auto), bad-channel interpolation and surface
   Laplacian (CSD) as channel-mixing matrices computed once from the positions
   (spherical splines, sphere fitted to the electrodes), EOG regression (fit on
-  calibration, linear subtraction of the EOG less its calibration mean). All
-  are exact block by block.
+  calibration, linear subtraction of the EOG less its calibration mean), and
+  Remove components (EEGLAB's `pop_subcomp` with the ICs rail's
+  decomposition, docs/RAILS.md). All are exact block by block.
 - **More feature built-ins:** PSD, band power and spectral parameterization take a
   spectrum `method`: Welch (pwelch-compatible, the default) or multitaper (MNE,
   DPSS). Spectral parameterization (specparam 2.0) reports the aperiodic offset,

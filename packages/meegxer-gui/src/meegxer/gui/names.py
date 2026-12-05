@@ -31,6 +31,7 @@ TITLES = {
     "meegxer.core.reject_segments": "Reject segments",
     "meegxer.nodes.iir_filter_zerophase": "IIR filter (zero-phase)",
     "meegxer.nodes.ica": "ICA + ICLabel",
+    "meegxer.nodes.remove_components": "Remove components",
     "meegxer.nodes.psd": "Power spectrum",
     "meegxer.nodes.band_power": "Band power",
     "meegxer.nodes.connectivity": "Connectivity",

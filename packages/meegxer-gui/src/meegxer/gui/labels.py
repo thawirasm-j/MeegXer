@@ -112,6 +112,7 @@ PARAMS: dict[str, str] = {
     "reject_line_noise": "Remove line-noise components",
     "reject_channel_noise": "Remove channel-noise components",
     "n_components": "Number of components",
+    "components": "Components to remove",
     "max_iter": "Maximum iterations",
     "lookahead": "Look-ahead",
     "eog": "EOG channels",

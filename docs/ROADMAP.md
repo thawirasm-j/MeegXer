@@ -200,7 +200,16 @@ reference.
    sessions), then the ERP CORE replication.
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
-   results; a resting-state OpenNeuro dataset for the spectral and ICA path.
+   results; a resting-state OpenNeuro dataset for the spectral and ICA path. *In progress* (decided 2026-12-05):
+   the MMN first, at two levels. Level A runs ERP CORE's own steps with their
+   ICA weights, component lists, interpolated channels and per-epoch
+   rejection flags, and must match their per-subject scores closely; level B
+   is MeegXer's automatic pipeline (its own ICA + ICLabel, its own
+   rejection), and its group effect must fall within the published
+   confidence interval. ERP CORE's materials (CC BY-SA 4.0) are fetched when
+   the replication runs, never committed. Done: the *Remove components*
+   strip (EEGLAB's `pop_subcomp` on the ICs rail), which level A needs to
+   remove their listed components. Next: the level A tool.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
