@@ -17,7 +17,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   CCA are now compared too (against SciPy, MNE, and Chen et al.'s FBCCA
   recipe), and the zero-phase FIR filter against EEGLAB's `pop_eegfiltnew`
   (the same method, Widmann et al. 2015; the report shows where the two
-  programs' default transition bands differ: band-pass and band-stop).
+  programs' default transition bands differ: band-pass and band-stop), and
+  the Epochs strip and the ERP tap against the EEGLAB calls ERPLAB makes
+  (`pop_epoch`, `pop_rmbase`, the mean per bin): the same epochs and ERPs, to
+  rounding, where EEGLAB leaves out the sample at the epoch's end.
 - **The FIR filters' help says how their transition bands are set** (MNE's
   rule, each edge its own) and that a band-stop narrower than its two
   transition bands stops fully only near its middle, unlike EEGLAB's.

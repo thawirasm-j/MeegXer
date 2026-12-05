@@ -16,7 +16,7 @@ or the bound).
 
 ## Summary
 
-- 74 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
+- 77 comparisons, all within tolerance; 28 of 28 built-in strips with a numerical method covered.
 
 ## Comparisons
 
@@ -34,6 +34,8 @@ or the bound).
 | running SEM | scipy.stats.sem | noise, 3 ch x 71 samples; 4 'go' epochs | max \|MeegXer - reference\| | 1.1e-22 | 1e-16 | rtol=1e-10, atol=1e-20 | pass |
 | running mean | mne.Epochs.average | noise, 3 ch x 71 samples; 2 'stop' epochs | max \|MeegXer - reference\| | 2.1e-22 | 9e-17 | rtol=1e-12, atol=1e-20 | pass |
 | running SEM | scipy.stats.sem | noise, 3 ch x 71 samples; 2 'stop' epochs | max \|MeegXer - reference\| | 4.2e-22 | 2.1e-16 | rtol=1e-10, atol=1e-20 | pass |
+| running mean | mean per type of the EEGLAB epochs (ERPLAB pop_averager) | m6 EEG, 8 ch, 128 Hz, 30 s; 25 events of 2 types; -0.25 to 0.5 s, baseline -0.25 to 0 s; 12 epochs of type 1 | max \|MeegXer - reference\| | 5.1e-21 | 3.4e-16 | rtol=1e-12, atol=1e-20 | pass |
+| running mean | mean per type of the EEGLAB epochs (ERPLAB pop_averager) | m6 EEG, 8 ch, 128 Hz, 30 s; 25 events of 2 types; -0.25 to 0.5 s, baseline -0.25 to 0 s; 11 epochs of type 2 | max \|MeegXer - reference\| | 1e-20 | 3.4e-16 | rtol=1e-12, atol=1e-20 | pass |
 
 ### `meegxer.nodes.band_power`
 
@@ -98,6 +100,7 @@ or the bound).
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
+| output | EEGLAB pop_epoch + pop_rmbase (ERPLAB pop_epochbin, baseline 'pre') | m6 EEG, 8 ch, 128 Hz, 30 s; 25 events of 2 types; -0.25 to 0.5 s, baseline -0.25 to 0 s; the 96 samples both have | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (-0.1, 0.0) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (0.1, 0.3) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
 | output | mne.Epochs (baseline=(a, b)) | 2 epochs, -0.2 to 0.5 s at 100 Hz; baseline (-0.2, 0.5) | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-20 | pass |
@@ -246,13 +249,14 @@ or the bound).
 
 ## Environment
 
-- Rendered 2026-12-05 11:08 UTC from commit `5c0df3dcd312`; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-05 13:07 UTC from commit `ceeb2a5dbb6e`; Python 3.14.6 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references
 
 Results of EEGLAB and GNU Octave, made once by `tools/make_m*_references.py` and kept in `tests/data/` (normal CI needs no Octave):
 
+- `m12_ref_epochs.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; settings: pop_epoch(EEG, {'1', '2'}, [-0.25 0.5]); pop_rmbase(EEG, [-250 0]); mean per type (ERPLAB pop_epochbin 'pre' and pop_averager's steps); option_single 0
 - `m12_ref_filters.npz`: versions: GNU Octave 8.4.0; EEGLAB 2026.0.0; commits: eeglab bcc710a8edd712738e48879b6846958a2be7be1d; firfilt ff8227f85816364e5cd26d9d22665091be4ead17; settings: highpass: pop_eegfiltnew(EEG, 1.0, [], [], 0); lowpass: pop_eegfiltnew(EEG, [], 30.0, [], 0); bandpass: pop_eegfiltnew(EEG, 1.0, 30.0, [], 0); bandstop: pop_eegfiltnew(EEG, 15.0, 25.0, [], 1)
 - `m6_ref_asr.npz`: clean_rawdata_commit: 85eab7d22f00f1ed36392c96eb0774752d62bd11; settings: clean_asr(EEG, 20, 0.5, [], 0.66, 0.075, [-3.5 5.5], 1); Octave
 - `m6_ref_features.npz`: settings: window 2.0 s, step 1.0 s, segment 1.0 s, hamming, overlap 0.5; alpha 8-13 Hz butter(4) filtfilt
