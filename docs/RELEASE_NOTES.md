@@ -18,6 +18,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   recipe), and the zero-phase FIR filter against EEGLAB's `pop_eegfiltnew`
   (the same method, Widmann et al. 2015; the report shows where the two
   programs' default transition bands differ: band-pass and band-stop).
+- **The FIR filters' help says how their transition bands are set** (MNE's
+  rule, each edge its own) and that a band-stop narrower than its two
+  transition bands stops fully only near its middle, unlike EEGLAB's.
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,
