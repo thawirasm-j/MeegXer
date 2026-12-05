@@ -161,7 +161,11 @@ def test_meegxer_run_sterile(
 
     from meegxer.cli import app
 
-    monkeypatch.delenv(ENV, raising=False)  # --sterile sets it: undone after
+    # --sterile sets it in os.environ: setenv first, so monkeypatch records
+    # it unset and unsets it after (a delenv of an unset variable records
+    # nothing, and it leaked Sterile mode into the later tests)
+    monkeypatch.setenv(ENV, "0")
+    monkeypatch.delenv(ENV)
 
     pipeline = tmp_path / "p.json"
     pipeline.write_text(json.dumps(PIPELINE))
