@@ -225,9 +225,9 @@ def test_eog_regression_removes_the_eye_and_keeps_the_brain() -> None:
 
 def test_eog_regression_matches_mne(validation: Recorder) -> None:
     """MNE's EOGRegression fitted on the same data and applied to it: the
-    same up to a constant per channel. MNE subtracts the EOG less its mean over
-    the recording it is applied to; MeegXer subtracts the EOG as it comes (no
-    future samples live), so a DC offset of coef x mean(EOG) remains."""
+    same. MNE subtracts the EOG less its mean over the recording it is applied
+    to; MeegXer less its calibration mean, the same here (the calibration is
+    the recording)."""
     rng = np.random.default_rng(5)
     n = 5000
     eye = np.cumsum(rng.standard_normal(n)) * 1e-6
@@ -248,12 +248,11 @@ def test_eog_regression_matches_mne(validation: Recorder) -> None:
     coef = np.asarray(stage.model.data["coef"])  # type: ignore[union-attr]
     np.testing.assert_allclose(coef, model.coef_, rtol=1e-12)
     expected = model.apply(raw.copy()).get_data()
-    validation.compare(out.data - out.data.mean(axis=1, keepdims=True),
-                       expected - expected.mean(axis=1, keepdims=True),
+    validation.compare(out.data, expected,
                        node="meegxer.nodes.eog_regression",
                        reference="mne.preprocessing.EOGRegression (fit, apply)",
                        data="noise + random-walk EOG, 19 ch + EOG, 250 Hz, 20 s; "
-                            "each channel's mean removed",
+                            "fitted and applied on the same recording",
                        rtol=1e-9, atol=1e-18)  # fmt: skip
 
 

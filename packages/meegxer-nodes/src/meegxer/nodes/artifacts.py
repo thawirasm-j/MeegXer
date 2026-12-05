@@ -2,12 +2,14 @@
 channels (Gratton et al. 1983; Croft & Barry 2000).
 
 ``fit`` estimates the propagation coefficients by least squares on calibration
-data (MNE's ``EOGRegression``); ``transform`` subtracts ``coef @ eog`` from the
-EEG channels, a linear operation that is exact block by block. The coefficients
-are fitted on the data as given, so filter (high-pass) and re-reference before
-this strip (MNE recommends an average reference). MNE's ``apply`` subtracts the
-EOG less its mean over the recording; live there is no such mean, so the output
-can differ from MNE's by a constant per channel (a high-pass removes it).
+data (MNE's ``EOGRegression``) and keeps the EOG's mean over it; ``transform``
+subtracts ``coef @ (eog - mean)`` from the EEG channels, a linear operation
+that is exact block by block. MNE's ``apply`` subtracts the EOG less its mean
+over the recording it is applied to; live there is no such mean, so MeegXer
+takes the calibration's (exactly MNE's on the calibration data; on other data
+the two differ by a constant per channel, which a high-pass removes). The
+coefficients are fitted on the data as given, so filter (high-pass) and
+re-reference before this strip (MNE recommends an average reference).
 """
 
 from __future__ import annotations
@@ -53,14 +55,15 @@ class EOGRegression(Processor):
 
     manifest: ClassVar[Manifest] = stream_manifest(
         "meegxer.nodes.eog_regression",
-        "0.1.0",
+        "0.2.0",  # 0.2.0: the EOG centred on its calibration mean
         [
             {"name": "eog", "type": "string", "default": "auto", "primary": True,
              "description": "EOG channels: auto (typed or named EOG) or labels, "
                             "comma-separated"},
         ],
         description="Subtract the EOG channels' contribution from the EEG "
-        "(regression fitted on calibration data, MNE).",
+        "(regression fitted on calibration data, MNE; the EOG is centred on "
+        "its calibration mean).",
         requires_fit=True,
         channel_types=["eeg", "eog"],  # it needs to see the EOG channels
         input_space="sensor",  # electrodes only (spec 0.2.22)
@@ -87,8 +90,12 @@ class EOGRegression(Processor):
         ).fit(raw)
         eeg_labels: list[StateValue] = list(eeg)
         eog_labels: list[StateValue] = list(eog)
+        # MNE's apply centres the EOG over the data it corrects; live, the
+        # calibration's mean stands in for it
+        eog_mean = raw.get_data(picks="eog").mean(axis=-1)
         return {"eeg": eeg_labels, "eog": eog_labels,
-                "coef": np.asarray(model.coef_, dtype=np.float64)}  # fmt: skip
+                "coef": np.asarray(model.coef_, dtype=np.float64),
+                "eog_mean": np.asarray(eog_mean, dtype=np.float64)}  # fmt: skip
 
     def transform(
         self, block: Block, model: State, state: State | None, params: Params
@@ -97,7 +104,8 @@ class EOGRegression(Processor):
         eeg = [labels.index(str(lb)) for lb in model["eeg"]]  # type: ignore[union-attr]
         eog = [labels.index(str(lb)) for lb in model["eog"]]  # type: ignore[union-attr]
         data = block.data.copy()
-        data[eeg] -= np.asarray(model["coef"]) @ block.data[eog]
+        centred = block.data[eog] - np.asarray(model["eog_mean"])[:, None]
+        data[eeg] -= np.asarray(model["coef"]) @ centred
         return TransformResult(
             Block(data, block.info, block.sample_index, block.timestamp,
                   block.bypassed), {}
