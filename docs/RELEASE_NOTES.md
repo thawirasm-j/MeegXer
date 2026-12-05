@@ -21,6 +21,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **The FIR filters' help says how their transition bands are set** (MNE's
   rule, each edge its own) and that a band-stop narrower than its two
   transition bands stops fully only near its middle, unlike EEGLAB's.
+- **EOG regression centres the EOG on its calibration mean** (version
+  0.2.0), as MNE's `apply` centres it over the data: the output is now
+  exactly MNE's on the calibration data, where it differed by a constant per
+  channel. Sessions saved with 0.1.0 need the strip calibrated again
+  (`--allow-version-mismatch` drops its model).
 - **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
   pipeline, the session file, the plugin protocol and the BIDS-derivatives
   layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,

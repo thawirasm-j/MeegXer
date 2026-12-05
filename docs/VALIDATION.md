@@ -92,7 +92,7 @@ or the bound).
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
-| output | mne.preprocessing.EOGRegression (fit, apply) | noise + random-walk EOG, 19 ch + EOG, 250 Hz, 20 s; each channel's mean removed | max \|MeegXer - reference\| | 3e-20 | 2.9e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | mne.preprocessing.EOGRegression (fit, apply) | noise + random-walk EOG, 19 ch + EOG, 250 Hz, 20 s; fitted and applied on the same recording | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=1e-18 | pass |
 
 ### `meegxer.nodes.epochs`
 
@@ -246,7 +246,7 @@ or the bound).
 
 ## Environment
 
-- Rendered 2026-12-04 12:50 UTC from commit `3927b07b745d`; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-05 11:08 UTC from commit `5c0df3dcd312`; Python 3.14.6 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references
