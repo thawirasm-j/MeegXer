@@ -405,6 +405,16 @@ class NotchFilterZeroPhase(Processor):
         )
 
 
+# The FIR strips' help on their transition bands (docs/VALIDATION.md compares
+# them with EEGLAB's; the defaults are MNE's, by decision, M12.2).
+FIR_TRANSITIONS = (
+    "Transition bands are MNE's, each edge its own: a quarter of the edge, at "
+    "least 2 Hz, at most the distance to 0 Hz or Nyquist. A band-stop narrower "
+    "than its two transition bands together stops fully only near its middle "
+    "(EEGLAB's pop_eegfiltnew takes the narrower width for both edges)."
+)
+
+
 @lru_cache(maxsize=64)
 def _fir_taps(
     kind: str, low: float, high: float, sfreq: float, phase: str
@@ -454,7 +464,7 @@ class FIRFilter(Processor):
                             "(zero: offline)"},
         ],
         description="FIR filter designed by MNE: minimum-phase with carried state "
-        "live, zero-phase offline (phase auto).",
+        "live, zero-phase offline (phase auto). " + FIR_TRANSITIONS,
     )  # fmt: skip
 
     def for_mode(self, params: Params, mode: Mode) -> Processor:
@@ -498,7 +508,7 @@ class FIRFilterZeroPhase(Processor):
         FIRFilter.manifest,
         "meegxer.nodes.fir_filter_zerophase",
         "Zero-phase FIR filter designed by MNE (linear phase, delay removed); "
-        "offline only.",
+        "offline only. " + FIR_TRANSITIONS,
     )
 
     def export_code(self, params: Params) -> ExportCode:
