@@ -159,15 +159,16 @@ def render(records: list[dict[str, Any]], commit: str = "") -> str:
 
 
 def stored_references() -> dict[str, list[str]]:
-    """Each stored reference file and the provenance it carries (commits,
-    settings), from ``tests/data/*_ref_*.npz``."""
+    """Each stored reference file and the provenance it carries (its text
+    fields: commits, settings), from ``tests/data/*_ref_*.npz``."""
     import numpy as np
 
     found: dict[str, list[str]] = {}
     for path in sorted(DATA.glob("*_ref_*.npz")):
         with np.load(path) as f:
             found[path.name] = [f"{k}: {f[k]}" for k in f.files
-                                if f[k].dtype.kind in "US"]  # fmt: skip
+                                if f[k].dtype.kind in "US"
+                                and f[k].ndim == 0]  # fmt: skip
     return found
 
 

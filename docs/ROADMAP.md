@@ -192,7 +192,12 @@ reference.
    (notch, causal FIR, re-reference, EOG regression, the detectors and FBCCA
    added), and the zero-phase FIR against EEGLAB's `pop_eegfiltnew` (stored
    references made in the pinned Octave image,
-   `tools/make_m12_filter_references.py`). Next: the CSD toolbox and ERPLAB.
+   `tools/make_m12_filter_references.py`); the Epochs strip and the ERP tap
+   against the EEGLAB calls ERPLAB's `pop_epochbin` and `pop_averager` make
+   (`pop_epoch`, `pop_rmbase`, the mean per bin; ERPLAB itself does not run in
+   Octave, by decision, `tools/make_m12_epoch_references.py`). Next: the CSD
+   toolbox, once it can be fetched (its site is not reachable from the cloud
+   sessions), then the ERP CORE replication.
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
    results; a resting-state OpenNeuro dataset for the spectral and ICA path.
