@@ -209,7 +209,11 @@ reference.
    confidence interval. ERP CORE's materials (CC BY-SA 4.0) are fetched when
    the replication runs, never committed. Done: the *Remove components*
    strip (EEGLAB's `pop_subcomp` on the ICs rail), which level A needs to
-   remove their listed components. Next: the level A tool.
+   remove their listed components; the level A tool
+   (`tools/erpcore_replication.py`: their files and lists fetched, each stage
+   and each person's score compared with theirs, tested on a made-up subject).
+   Next: its run on ERP CORE's data (TESTING §AJ: OSF is not reachable from
+   the cloud sessions), then level B.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
