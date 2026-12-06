@@ -1377,20 +1377,25 @@ when convenient (the maintainer: a minor point, the shortcuts are enough):
 pin MeegXer while it runs, close it, start it from the pin (the pin stays;
 one button, MeegXer's icon).
 
-## AJ. ERP CORE replication, level A (the MMN)
+## AJ. ERP CORE replication, levels A and B (the MMN)
 
 `tools/erpcore_replication.py` runs ERP CORE's MMN pipeline in MeegXer with
 their own choices (their ICA weights and components, their interpolated
 channels, the epochs their artifact detection flagged) and compares each
-stage and each person's score with theirs (M12.3; the tool's docstring has the
-steps). It needs ERP CORE's MMN data with the intermediate files, from OSF, which the
+stage and each person's score with theirs (level A), and runs MeegXer's own
+automatic pipeline on their raw recordings (level B: ICA removing eye
+components by ICLabel, the Amplitude detector), whose group mean must fall
+within [-2.26, -1.46] µV, the 95% CI of the published mean (M12.3; the tool's
+docstring has the steps). It needs ERP CORE's MMN data with the intermediate files, from OSF, which the
 cloud sessions cannot reach.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
 file names, fields and layout (`tests/test_erpcore_replication.py`), and its
 readers on ERP CORE's real spreadsheets and measurement script from GitHub
 (40 subjects' components and interpolated channels; the 39 measured, 125 to
-225 ms, channel 20, baseline -200 to 0 ms). Left to a machine that reaches
+225 ms, channel 20, baseline -200 to 0 ms). Level B's test recovers an MMN
+put into the made-up recording (-2.72 µV for about -2.8 µV, nothing
+rejected). Left to a machine that reaches
 OSF: the real data.
 
 1. Pull `main`, `uv sync --all-packages`.
@@ -1405,7 +1410,7 @@ OSF: the real data.
    data (with the intermediate files) from https://doi.org/10.18115/D5JW4R
    yourself, extract it, and give the folder holding `1` … `40` instead:
    `--data PATH/TO/MMN`.
-3. In `erpcore-3.md`, per subject:
+3. In `erpcore-3.md`, level A, per subject:
    - *Part 1* (raw to high-pass, compared with their `_hpfilt.set` away from
      the ends): relative RMS below about 1e-3. A larger one means the
      resampling or the filter differs from theirs; send the report.
@@ -1416,8 +1421,14 @@ OSF: the real data.
    - *Δ µV* (MeegXer's score less theirs): below about 0.01 µV.
    - *Notes*: empty (a note means MeegXer's bins differ from their event
      list).
+   Level B, per subject: *Deviants* and *Standards* kept (of those binned;
+   the detector rejects few, as it marks only jumps above 100 µV between
+   samples), and MeegXer's score next to theirs (close, not equal: other ICA
+   components, other rejection).
 4. Then all 39: drop `--subjects` (`-o erpcore-mmn.md`; it takes a while).
-   The group table: MeegXer's mean, SD and d_z next to those of their scores
-   and the published ones (-1.86 µV, 1.22, 1.52, N = 39).
+   Level A's group table: MeegXer's mean, SD and d_z next to those of their
+   scores and the published ones (-1.86 µV, 1.22, 1.52, N = 39). Level B's
+   last line says whether its mean is within [-2.26, -1.46] µV (pass).
+   `--level A` or `--level B` runs one level only.
 5. Send both reports back (they hold numbers only, no data).
 

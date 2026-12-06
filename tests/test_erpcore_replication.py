@@ -193,7 +193,7 @@ def subject(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     found["measure"].write_text(
         "SUB = {'1'};\ntimewindow = [125 225];\nchan = [20];\n"
         "baselinecorr = [-200 0];\n", encoding="utf-8")  # fmt: skip
-    return {"root": root, "found": found, "score": score,
+    return {"root": root, "found": found, "score": score, "codes": codes,
             "kept": kept, "bins": bins, "flagged": flagged_event}  # fmt: skip
 
 
@@ -234,8 +234,10 @@ def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     mod = tool()
     monkeypatch.setattr(mod, "materials", lambda cache: subject["found"])
     out = tmp_path / "report.md"
-    assert mod.main(["--data", str(subject["root"]), "-o", str(out)]) == 0
+    argv = ["--data", str(subject["root"]), "--level", "A", "-o", str(out)]
+    assert mod.main(argv) == 0
     text = out.read_text(encoding="utf-8")
+    assert "## Level A" in text and "## Level B" not in text
     row = next(line for line in text.splitlines() if line.startswith("| 1 |"))
     cells = [c.strip() for c in row.strip("|").split("|")]
     assert float(cells[1]) < 1e-6  # part 1: the same pipeline made the reference
@@ -247,7 +249,34 @@ def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     assert float(cells[8]) == pytest.approx(subject["score"] + 0.01, abs=1e-3)
     assert cells[10] == ""  # their bins and the rule agree
     assert "ERP CORE by Emily S. Kappenman and Steven J. Luck" in text
-    assert "| Published (Table 2) | -1.86 | 1.22 | 1.52 | 39 |" in text
+    assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
+
+
+def test_level_b_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
+                                      tmp_path: Path) -> None:  # fmt: skip
+    """MeegXer's automatic pipeline on the raw recording: the MMN put into it
+    (a -3 µV half sine, 0 to 400 ms, at FCz after each deviant) comes out, and
+    nothing is rejected (2 µV noise)."""
+    mod = tool()
+    monkeypatch.setattr(mod, "materials", lambda cache: subject["found"])
+    out = tmp_path / "report.md"
+    argv = ["--data", str(subject["root"]), "--level", "B", "-o", str(out)]
+    assert mod.main(argv) == 0
+    text = out.read_text(encoding="utf-8")
+    assert "## Level B" in text and "## Level A" not in text
+    row = next(line for line in text.splitlines() if line.startswith("| 1 |"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    bins = mod.bins_by_rule(subject["codes"])
+    assert cells[1] == f"{bins.count(1)} ({bins.count(1)})"  # none rejected
+    assert cells[2] == f"{bins.count(2)} ({bins.count(2)})"
+    t = np.arange(-51, 206) / FS
+    wave = np.where((t >= 0) & (t < 0.4), -3.0 * np.sin(np.pi * t / 0.4), 0.0)
+    first, last = np.argmin(abs(t - 0.125)), np.argmin(abs(t - 0.225))
+    assert float(cells[3]) == pytest.approx(wave[first : last + 1].mean(), abs=0.5)
+    low, high = mod.published_ci()
+    assert (round(low, 2), round(high, 2)) == (-2.26, -1.46)
+    assert f"[{low:.2f}, {high:.2f}] µV" in text
+    assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
 
 
 def test_finds_the_archive_on_osf(monkeypatch: Any) -> None:
