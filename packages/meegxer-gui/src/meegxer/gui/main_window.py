@@ -88,7 +88,12 @@ from meegxer.gui.history import (
     describe_edit,
     same_structure,
 )
-from meegxer.gui.inspector import Inspector
+from meegxer.gui.inspector import (
+    CHOOSE_SUBJECTS,
+    CHOSEN_SUBJECTS,
+    Inspector,
+    subjects_text,
+)
 from meegxer.gui.labels import param_label
 from meegxer.gui.names import title
 from meegxer.gui.pipeline_doc import (
@@ -1090,6 +1095,15 @@ class MainWindow(QMainWindow):
         self.doc.bids_listing = listing or none
         if root and listing and listing.get("note"):
             self.log(f"Input: {listing['note']}")
+        # the subjects chosen for this dataset last time, while it names none
+        remembered = list(self.state.get("run_subjects", {}).get(root) or [])
+        known = self.doc.bids_choices(src, "subject") or []
+        self.doc.run_subjects = []
+        if (remembered and not src.params.get("subject")
+                and all(s in known for s in remembered)):  # fmt: skip
+            self.doc.run_subjects = remembered
+            self.log(f"Input: Run offline runs {subjects_text(remembered)}, as "
+                     "chosen last time (Subject: Every subject runs all).")  # fmt: skip
 
     def _describe_input(self) -> dict[str, Any] | None:
         """Read the input's description before a run (not for LSL, whose stream
@@ -1168,6 +1182,16 @@ class MainWindow(QMainWindow):
 
     def change_param(self, strip_id: str, name: str, value: Any) -> None:
         strip = self.doc.get(strip_id)
+        if strip.node == BIDS_SOURCE and name == "subject":
+            if value == CHOOSE_SUBJECTS:
+                self.choose_subjects()
+                return
+            if value == CHOSEN_SUBJECTS:  # the subjects chosen: nothing changed
+                return
+            if "," in str(value):  # typed (advanced): several
+                self.set_run_subjects([s.strip() for s in str(value).split(",")])
+                return
+            self._remember_subjects([])  # one subject, or every one
         old = strip.params.get(name)
         if old == value:
             return
@@ -1184,6 +1208,57 @@ class MainWindow(QMainWindow):
         elif self.doc.role(strip) == "source" and self._describe_input() is not None:
             self._preview_input()  # a new file: what it carries, and its signal
         self.refresh_chain()
+
+    def choose_subjects(self) -> None:
+        """*Choose subjects…*: the subjects of the BIDS input's dataset that
+        Run offline runs (a run option, as ``meegxer run --subjects``)."""
+        from meegxer.gui.subjects_dialog import SubjectsDialog
+
+        src = self.doc.source
+        choices = self.doc.bids_choices(src, "subject") if src is not None else None
+        dialog = SubjectsDialog(choices or [], self.doc.run_subjects, self)
+        if dialog.exec() == SubjectsDialog.DialogCode.Accepted:
+            self.set_run_subjects(dialog.chosen())
+        else:
+            self.refresh_chain()  # the list shows what it showed before
+
+    def set_run_subjects(self, subjects: list[str]) -> None:
+        """Run the BIDS input's ``subjects`` (none or all: every subject; one:
+        that subject, as picked from the list)."""
+        src = self.doc.source
+        if src is None or src.node != BIDS_SOURCE:
+            return
+        known = self.doc.bids_choices(src, "subject") or []
+        wanted = [s for s in dict.fromkeys(subjects) if s]
+        unknown = [s for s in wanted if s not in known]
+        if unknown:
+            self.log(f"Input: not in the dataset, left out: {', '.join(unknown)}")
+        wanted = [s for s in known if s in wanted]  # the dataset's order
+        if len(wanted) == len(known):
+            wanted = []  # all of them: every subject
+        if len(wanted) == 1:
+            self._remember_subjects([])
+            self.change_param(src.id, "subject", wanted[0])
+            return
+        self._remember_subjects(wanted)
+        if src.params.get("subject"):
+            self.change_param(src.id, "subject", "")
+        self.log(f"Input: Run offline runs {subjects_text(wanted)}."
+                 if wanted else "Input: Run offline runs every subject.")  # fmt: skip
+        self.refresh_chain()
+
+    def _remember_subjects(self, subjects: list[str]) -> None:
+        """The subjects to run, kept per dataset folder (state.json) so the
+        next session's run of that dataset offers them again."""
+        self.doc.run_subjects = list(subjects)
+        src = self.doc.source
+        root = str(src.params.get("root") or "") if src is not None else ""
+        if root:
+            remembered = self.state.setdefault("run_subjects", {})
+            if subjects:
+                remembered[root] = list(subjects)
+            else:
+                remembered.pop(root, None)
 
     def _preview_input(self) -> None:
         """Offline, a recording just chosen is read and shown at once (its
@@ -1343,7 +1418,13 @@ class MainWindow(QMainWindow):
                     return
                 reviewer = asked
             pipeline = self.doc.to_pipeline(tap_keep_seconds=0.0)
-            result = self.call("run_offline", pipeline=pipeline, reviewer=reviewer)
+            src = self.doc.source
+            chosen = (self.doc.run_subjects if src is not None
+                      and src.node == BIDS_SOURCE and not src.params.get("subject")
+                      else [])  # fmt: skip
+            extra = {"subjects": chosen} if chosen else {}
+            result = self.call("run_offline", pipeline=pipeline, reviewer=reviewer,
+                               **extra)  # fmt: skip
             if result is not None:
                 self._offline_dropped = False
                 self.offline_state = "running"

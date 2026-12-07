@@ -7,6 +7,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Run some subjects of a BIDS dataset from the window** (found in the
+  usability round's dry run). The BIDS input's *Subject* list has *Choose
+  subjects…*: tick the subjects Run offline runs (with *Settings → Processing
+  → Workers*, several at once), as `meegxer run --subjects` does; in Advanced
+  mode a list can be typed too (`001,002,003`). It is a choice for the run,
+  not part of the pipeline (which still names every subject); the window
+  remembers it per dataset. Before, the window ran one subject or every one
+  (the EEGBCI sample: 218 recordings), and a typed list failed.
 - **The window says where a run saved its files** (found in the usability
   round's dry run). An offline run's log names each file its writers saved
   (*Saved …*; an all-subjects run: *Saved to* the derivatives folder). A file

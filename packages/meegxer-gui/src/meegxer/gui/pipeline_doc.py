@@ -222,6 +222,9 @@ class PipelineDoc:
         # a BIDS input's dataset: its recordings (list_bids) and why there are
         # none; None until its folder has been listed
         self.bids_listing: dict[str, Any] | None = None
+        # an every-subject BIDS input: the subjects Run offline runs ([]: every
+        # one); a run option (meegxer run --subjects), not saved in the pipeline
+        self.run_subjects: list[str] = []
 
     def bids_choices(self, strip: StripNode, entity: str) -> list[str] | None:
         """A BIDS input's values for ``entity`` (subject, session, task, run)

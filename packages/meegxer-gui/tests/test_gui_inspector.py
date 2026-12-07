@@ -353,11 +353,11 @@ def test_a_bids_input_picks_from_its_dataset(
         rows.append(label.text() if isinstance(label, QLabel) else "")
     assert rows[:5] == ["Dataset folder", "Subject", "Session", "Task", "Run"]
     items = {k: [b.itemText(i) for i in range(b.count())] for k, b in friendly.items()}
-    assert items["subject"] == ["Every subject", "01", "02"]
+    assert items["subject"] == ["Every subject", "Choose subjects…", "01", "02"]
     assert items["task"] == ["Any task", "oddball", "rest"]
     assert not any(b.isEditable() for b in friendly.values())
-    friendly["subject"].setCurrentIndex(1)  # a pick, as a click makes it
-    friendly["subject"].activated.emit(1)
+    friendly["subject"].setCurrentIndex(2)  # a pick, as a click makes it
+    friendly["subject"].activated.emit(2)
     assert asked[-1] == (strip.id, "subject", "01")
     strip.params["subject"] = "01"  # the window applies it, then redraws
     narrowed = combos(False)
@@ -569,3 +569,21 @@ def test_a_plugin_s_text_is_shown_as_written(qapp: QApplication) -> None:
     assert tip("f < 1 Hz") == "f < 1 Hz"  # plain text stays as it was
     assert not web_link("file:///x") and not web_link("ms-settings:") and web_link(
         "HTTPS://doi.org/1")  # fmt: skip
+
+
+def test_the_subject_list_offers_choosing_several(qapp: QApplication) -> None:
+    from meegxer.gui.inspector import CHOOSE_SUBJECTS, CHOSEN_SUBJECTS, bids_combo
+
+    combo = bids_combo("subject", "", ["01", "02", "03", "04", "05"], False,
+                       chosen=["01", "02", "03", "04", "05"][:5])  # fmt: skip
+    items = [combo.itemText(i) for i in range(combo.count())]
+    assert items[:3] == ["Every subject", "Choose subjects…",
+                         "5 subjects: 01, 02, 03, 04, …"]  # fmt: skip
+    assert combo.currentData() == CHOSEN_SUBJECTS
+    assert combo.itemData(1) == CHOOSE_SUBJECTS
+    # a subject named: no list shown; a session list has no checklist
+    assert bids_combo("subject", "02", ["01", "02"], False, chosen=["01"]
+                      ).currentText() == "02"  # fmt: skip
+    assert "Choose subjects…" not in [
+        bids_combo("session", "", ["a", "b"], False).itemText(i) for i in range(3)
+    ]
