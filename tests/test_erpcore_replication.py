@@ -138,7 +138,7 @@ def subject(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     # list keeps the positions in single precision ---
     positions = onsets * FS
     samples = [int(np.floor(p)) for p in positions]
-    bins = mod.bins_by_rule(codes)
+    bins = mod.mmn_bins(codes, list(onsets))
     n = int(FS * stored.times[-1]) + 1
     lo, hi = -51, 205  # -199.2 to 800 ms (EEGLAB leaves out the last sample)
     kept = [k for k, b in enumerate(bins) if b and samples[k] + lo >= 0
@@ -213,7 +213,7 @@ def test_reads_their_spreadsheets_and_script(subject: dict[str, Any]) -> None:
 
 
 def test_the_bin_rule() -> None:
-    assert tool().bins_by_rule([180, 80, 80, 70, 80, 70, 70, 80]) == [
+    assert tool().mmn_bins([180, 80, 80, 70, 80, 70, 70, 80], [0.0] * 8) == [
         0,
         0,
         2,
@@ -250,7 +250,7 @@ def test_the_made_up_events_lie_between_samples(subject: dict[str, Any]) -> None
 def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
                                       tmp_path: Path) -> None:  # fmt: skip
     mod = tool()
-    monkeypatch.setattr(mod, "materials", lambda cache: subject["found"])
+    monkeypatch.setattr(mod, "materials", lambda cache, comp: subject["found"])
     out = tmp_path / "report.md"
     argv = ["--data", str(subject["root"]), "--level", "A", "-o", str(out)]
     assert mod.main(argv) == 0
@@ -268,7 +268,7 @@ def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     assert float(cells[9]) == pytest.approx(subject["score"] + 0.01, abs=1e-3)
     assert cells[11] == ""  # their bins and the rule agree
     assert "ERP CORE by Emily S. Kappenman and Steven J. Luck" in text
-    assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
+    assert "| Published (Table 3; N, Table 1) | -1.86 | 1.22 | 1.52 | 39 |" in text
 
 
 def test_level_b_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
@@ -277,7 +277,7 @@ def test_level_b_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     (a -3 µV half sine, 0 to 400 ms, at FCz after each deviant) comes out, and
     nothing is rejected (2 µV noise)."""
     mod = tool()
-    monkeypatch.setattr(mod, "materials", lambda cache: subject["found"])
+    monkeypatch.setattr(mod, "materials", lambda cache, comp: subject["found"])
     out = tmp_path / "report.md"
     argv = ["--data", str(subject["root"]), "--level", "B", "-o", str(out)]
     assert mod.main(argv) == 0
@@ -285,17 +285,17 @@ def test_level_b_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     assert "## Level B" in text and "## Level A" not in text
     row = next(line for line in text.splitlines() if line.startswith("| 1 |"))
     cells = [c.strip() for c in row.strip("|").split("|")]
-    bins = mod.bins_by_rule(subject["codes"])
+    bins = mod.mmn_bins(subject["codes"], list(subject["positions"] / FS))
     assert cells[1] == f"{bins.count(1)} ({bins.count(1)})"  # none rejected
     assert cells[2] == f"{bins.count(2)} ({bins.count(2)})"
     t = np.arange(-51, 206) / FS
     wave = np.where((t >= 0) & (t < 0.4), -3.0 * np.sin(np.pi * t / 0.4), 0.0)
     first, last = np.argmin(abs(t - 0.125)), np.argmin(abs(t - 0.225))
     assert float(cells[3]) == pytest.approx(wave[first : last + 1].mean(), abs=0.5)
-    low, high = mod.published_ci()
+    low, high = mod.published_ci(mod.COMPONENTS["MMN"])
     assert (round(low, 2), round(high, 2)) == (-2.26, -1.46)
     assert f"[{low:.2f}, {high:.2f}] µV" in text
-    assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
+    assert "| Published (Table 3; N, Table 1) | -1.86 | 1.22 | 1.52 | 39 |" in text
 
 
 def osf_pages(mod: ModuleType) -> dict[str, Any]:
@@ -313,8 +313,9 @@ def osf_pages(mod: ModuleType) -> dict[str, Any]:
 
     base = "1_MMN_ds_reref_ucbip_hpfilt"
     return {
-        mod.OSF_FILES: {"data": [folder("MMN Raw Data BIDS-Compatible", "bids/")],
-                        "links": {"next": "page2"}},
+        mod.OSF_FILES.format(node="5q4xs"): {
+            "data": [folder("MMN Raw Data BIDS-Compatible", "bids/")],
+            "links": {"next": "page2"}},
         "page2": {"data": [folder("MMN All Data and Scripts", "all/")],
                   "links": {"next": None}},
         "all/": {"data": [folder("1", "s1/"), folder("EEG_ERP_Processing", "p/")]},
@@ -342,15 +343,16 @@ def test_fetches_only_the_files_the_run_reads(monkeypatch: Any, tmp_path: Path) 
     monkeypatch.setattr(
         mod,
         "osf_download",
-        lambda entry, to: got.append(to.relative_to(tmp_path).as_posix()),
+        lambda entry, to, node: got.append(to.relative_to(tmp_path).as_posix()),
     )
-    root = mod.fetch_data(tmp_path, ["1"], "B", part1=True)
+    mmn = mod.COMPONENTS["MMN"]
+    root = mod.fetch_data(tmp_path, mmn, ["1"], "B", part1=True)
     assert root == tmp_path / "osf" / "MMN"
     assert got == ["osf/MMN/EEG_ERP_Processing/ERP_Measurements/"
                    "Mean_Amplitude_Diff_Waves_MMN.txt",
                    "osf/MMN/1/1_MMN.set", "osf/MMN/1/1_MMN.fdt"]  # fmt: skip
     got.clear()
-    mod.fetch_data(tmp_path, ["1"], "A", part1=False)
+    mod.fetch_data(tmp_path, mmn, ["1"], "A", part1=False)
     names = [g.rsplit("/", 1)[1] for g in got[1:]]
     base = "1_MMN_ds_reref_ucbip_hpfilt"
     assert names == [f"{base}_ica_weighted.set", f"{base}_ica_weighted.fdt",
@@ -358,10 +360,10 @@ def test_fetches_only_the_files_the_run_reads(monkeypatch: Any, tmp_path: Path) 
                      f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
                      "1_MMN_erp_ar_diff_waves.erp"]  # fmt: skip
     with pytest.raises(FileNotFoundError, match="no subject folder 2"):
-        mod.fetch_data(tmp_path, ["2"], "B", part1=False)  # no such subject folder
+        mod.fetch_data(tmp_path, mmn, ["2"], "B", part1=False)  # no such subject folder
     del pages["page2"]["data"][0]
     with pytest.raises(FileNotFoundError, match="seen: MMN Raw Data BIDS-Compatible"):
-        mod.fetch_data(tmp_path, ["1"], "B", part1=False)
+        mod.fetch_data(tmp_path, mmn, ["1"], "B", part1=False)
 
 
 def test_a_download_is_kept(monkeypatch: Any, tmp_path: Path) -> None:
@@ -379,8 +381,54 @@ def test_a_download_is_kept(monkeypatch: Any, tmp_path: Path) -> None:
     monkeypatch.setattr(mod.urllib.request, "urlopen", urlopen)
     entry = {"attributes": {"name": "x.set", "size": 3, "path": "/5f00"}}
     to = tmp_path / "1" / "x.set"
-    mod.osf_download(entry, to)
-    mod.osf_download(entry, to)
+    mod.osf_download(entry, to, "5q4xs")
+    mod.osf_download(entry, to, "5q4xs")
     assert to.read_bytes() == b"abc" and not to.with_name("x.set.part").exists()
-    assert urls == [f"{mod.OSF_DOWNLOAD}/5f00"]
-    assert mod.OSF_DOWNLOAD.startswith("https://files.osf.io/v1/resources/5q4xs/")
+    assert urls == ["https://files.osf.io/v1/resources/5q4xs/providers/osfstorage/5f00"]
+
+
+def test_the_p3_bin_rule() -> None:
+    """``BDF_P3.txt``: a letter (11 to 55; rare when both digits match, the
+    block's letter) whose next event is a correct response (201) 200 to
+    1000 ms later."""
+    rule = tool().p3_bins
+    codes = [11, 201, 12, 201, 22, 202, 33, 201, 44, 201, 45, 201, 13, 55]
+    onsets = [0.0, 0.4, 2.0, 3.0, 4.0, 4.5, 6.0, 6.1, 8.0, 9.2, 10.0, 10.2, 12.0, 13.0]
+    assert rule(codes, onsets) == [
+        1, 0,  # rare, answered at 400 ms
+        2, 0,  # frequent, at 1000 ms (the window's end, included)
+        0, 0,  # rare, a wrong answer (202)
+        0, 0,  # rare, answered at 100 ms: too early
+        0, 0,  # rare, at 1200 ms: too late
+        2, 0,  # frequent, at 200 ms (the window's start, included)
+        0, 0,  # frequent, then another letter; the last, no answer
+    ]  # fmt: skip
+
+
+def test_the_p3_events_are_shifted_as_theirs() -> None:
+    """Their script 1 moves the letters (not the responses) 26 ms later: at
+    1024 Hz 26.6 samples, rounded earlier to 26."""
+    mod = tool()
+    p3 = mod.COMPONENTS["P3"]
+    onsets = np.array([1.0, 1.5, 2.0])
+    got = mod.shifted(onsets, [11, 201, 54], p3, 1024.0)
+    np.testing.assert_allclose(got, [1.0 + 26 / 1024, 1.5, 2.0 + 26 / 1024])
+    mmn = mod.COMPONENTS["MMN"]
+    assert mod.shifted(onsets, [70, 80, 80], mmn, 1024.0) is onsets  # no shift
+
+
+def test_the_p3_s_files_and_published_values() -> None:
+    mod = tool()
+    p3 = mod.COMPONENTS["P3"]
+    names = mod.subject_files(p3, "4", "both", part1=True)
+    assert names == ["4_P3.set", "4_P3_shifted_ds_reref_ucbip_hpfilt.set",
+                     "4_P3_shifted_ds_reref_ucbip_hpfilt_ica_weighted.set",
+                     "4_P3_shifted_ds_reref_ucbip_hpfilt_ica_corr.set",
+                     "4_P3_shifted_ds_reref_ucbip_hpfilt_ica_corr_cbip_elist_bins_"
+                     "epoch_interp_ar.set", "4_P3_erp_ar_diff_waves.erp"]  # fmt: skip
+    assert mod.scores_name(p3) == "Mean_Amplitude_Diff_Waves_P3.txt"
+    low, high = mod.published_ci(p3)  # 6.29, SD 3.39, N 34
+    assert (round(low, 2), round(high, 2)) == (5.11, 7.47)
+    assert mod.MATERIALS["components"].format(c="P3") == (
+        "P3/EEG_ERP_Processing/ICA_Components_P3.xlsx"
+    )

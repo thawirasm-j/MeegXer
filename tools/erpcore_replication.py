@@ -1,4 +1,4 @@
-"""ERP CORE replication (M12.3): the MMN, at levels A and B.
+"""ERP CORE replication (M12.3): the MMN and the P3, at levels A and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -11,6 +11,23 @@ compares each stage with their file for it and each person's score with
 theirs. Level B runs MeegXer's own automatic pipeline on their raw recordings
 and compares the group effect with the published one.
 
+``--component`` picks the component (``COMPONENTS``; default MMN):
+
+- **MMN** (passive auditory oddball): deviants (70) minus standards (an 80
+  after an 80), at FCz, 125 to 225 ms; published -1.86 µV (SD 1.22, d_z
+  1.52, N 39).
+- **P3** (active visual oddball): rare letters (11, 22, 33, 44, 55) minus
+  frequent ones (the other letters, 11 to 55), each followed by a correct
+  response (201) 200 to 1000 ms later, at Pz, 300 to 600 ms; published
+  6.29 µV (SD 3.39, d_z 1.86, N 34). Their script 1 first moves the letters
+  26 ms later (the display's delay; ``pop_erplabShiftEventCodes``, to the
+  sample before: 26 samples at 1024 Hz); level B does the same to the input
+  (by decision: a fact of their recording, not a processing step).
+
+The values are the paper's Table 3 (mean amplitude of the difference wave),
+with N from its Table 1; the window and channel are read from their
+measurement script.
+
 ERP CORE's materials are CC BY-SA 4.0 ("ERP CORE by Emily S. Kappenman and
 Steven J. Luck"); nothing of theirs is in this repository. This tool fetches
 them when it runs:
@@ -18,28 +35,30 @@ them when it runs:
 - their spreadsheets and scripts from GitHub, at the pinned commit
   (``lucklab/ERP_CORE`` ``c18b43d``): which components, which channels, the
   subjects measured, the window and the channel;
-- their data from OSF (``https://doi.org/10.18115/D5JW4R``; the MMN is the
-  project's component ``5q4xs``): from its folder *MMN All Data and Scripts*,
-  ``--fetch`` downloads, through OSF's API, only the files the run reads
-  (each subject's, about 160 MB, and their scores; not the whole 14 GB
-  folder) into ``--cache``, once. Or download that folder yourself and give
-  ``--data`` the folder with the subject folders ``1`` … ``40`` and
-  ``EEG_ERP_Processing`` in it.
+- their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one
+  of the project's components, e.g. the MMN ``5q4xs``, the P3 ``etdkz``):
+  from its folder *… All Data and Scripts*, ``--fetch`` downloads, through
+  OSF's API, only the files the run reads (each subject's, 100 to 160 MB,
+  and their scores; not the whole folder) into ``--cache``, once. Or
+  download that folder yourself and give ``--data`` the folder with the
+  subject folders ``1`` … ``40`` and ``EEG_ERP_Processing`` in it.
 
 ::
 
     uv run python tools/erpcore_replication.py --fetch -o erpcore-mmn.md
+    uv run python tools/erpcore_replication.py --component P3 --fetch -o erpcore-p3.md
     uv run python tools/erpcore_replication.py --data PATH/TO/MMN -o erpcore-mmn.md
 
 ``--level A`` or ``--level B`` runs one level (default: both).
 
-**Level A** compares each step with theirs, in two parts.
+**Level A** compares each step with theirs, in two parts (``N`` the subject,
+``C`` the component; the P3's files have ``_shifted`` after ``C``).
 
-**Part 1** (raw to high-pass): ``N_MMN.set`` (1024 Hz) → Resample 256 Hz →
+**Part 1** (raw to high-pass): ``N_C.set`` (1024 Hz) → Resample 256 Hz →
 Re-reference to the mean of P9 and P10 → Pick channels (their 31, without P9
 and P10) → IIR filter (zero-phase), high-pass 0.1 Hz, Butterworth order 1
 (ERPLAB's "order 2" is the forward-backward order: ``butter(order / 2)``).
-Compared with ``N_MMN_ds_reref_ucbip_hpfilt.set`` on those 31 channels, from
+Compared with ``N_C_ds_reref_ucbip_hpfilt.set`` on those 31 channels, from
 60 s after the start to 60 s before the end. The ends differ, and the report
 says how long each takes to settle: the resamplers treat the first and last
 samples differently, and the zero-phase filters pad differently (SciPy's
@@ -50,24 +69,25 @@ high-pass spreads over seconds.
 (their decomposition: 31 components on channels 1-31) → Remove components
 (their list) → Interpolate bad channels (their list; the EOG channels are not
 used to interpolate, as ERP CORE's ``ignoreChannels``) → Epochs -200 to 800 ms,
-baseline -200 to 0 ms, on their two bins (deviants: event 70; standards: an 80
-after an 80), less the epochs their artifact detection flagged. Their
+baseline -200 to 0 ms, on their two bins (the component's rule above), less
+the epochs their artifact detection flagged. Their
 resampling left the events between samples; EEGLAB's ``epoch`` time-locks
 each epoch to the sample at or before its event (``floor``) where MeegXer
 takes the nearest, so the events are put on EEGLAB's samples (their choice,
 as the components and the flags). Their events are matched with MeegXer's by
-position, within 0.01 sample. The ERPs are
-each bin's mean, the difference wave deviants minus standards, the score its
-mean amplitude at FCz from 125 to 225 ms (ERPLAB's ``meanbl``: the samples
-nearest the window's ends, both included, less the mean from -200 to 0 ms
-the same way, as their measurement script asks). Compared with ``…_ica_corr.set``
-(after the components are removed), ``N_MMN_erp_ar_diff_waves.erp`` (their
-ERPs) and ``Mean_Amplitude_Diff_Waves_MMN.txt`` (their scores), and the group
-mean, SD and d_z with the paper's (Table 3: -1.86 µV, 1.22, 1.52, N = 39).
+position, within 0.01 sample. The ERPs are each bin's mean, the difference
+wave bin 1 minus bin 2, the score its mean amplitude over their window at
+their channel (ERPLAB's ``meanbl``: the samples nearest the window's ends,
+both included, less the mean from -200 to 0 ms the same way, as their
+measurement script asks). Compared with ``…_ica_corr.set`` (after the
+components are removed), ``N_C_erp_ar_diff_waves.erp`` (their ERPs) and
+``Mean_Amplitude_Diff_Waves_C.txt`` (their scores), and the group mean, SD
+and d_z with the paper's.
 
-**Level B** (MeegXer's automatic pipeline, by decision): ``N_MMN.set`` with
+**Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with
 the electrodes' positions from the 10-05 montage (as their script looks them
-up in a 10-5 cap file) and the three EOG electrodes typed EOG → part 1's steps
+up in a 10-5 cap file) and the three EOG electrodes typed EOG (and the P3's
+letters shifted, as above) → part 1's steps
 (Resample 256 Hz, Re-reference to P9 and P10, Pick their 31, high-pass 0.1 Hz)
 → ICA (Picard, ICLabel; only the eye class removed, at 0.9: the kind of
 component ERP CORE removed by eye; fitted and classified on the chain's
@@ -78,7 +98,8 @@ Epochs as level A, leaving out those overlapping a BAD mark (no channel is
 interpolated: the detector only proposes bad channels). The same ERPs, score
 and subjects. It passes when MeegXer's group mean falls within the 95%
 confidence interval of the published mean (the paper gives none: it is
-computed from its mean, SD and N, t-based, by decision: [-2.26, -1.46] µV).
+computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
+µV, P3 [5.11, 7.47] µV).
 """
 
 from __future__ import annotations
@@ -92,6 +113,7 @@ import shutil
 import sys
 import urllib.request
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -102,29 +124,90 @@ import numpy as np
 
 COMMIT = "c18b43d70d791ca914d90410afe4ff06d6f7f429"
 GITHUB = "https://raw.githubusercontent.com/lucklab/ERP_CORE/{commit}/{path}"
-OSF_NODE = "5q4xs"  # ERP CORE's MMN component (project thsqg)
-OSF_FILES = f"https://api.osf.io/v2/nodes/{OSF_NODE}/files/osfstorage/"
-OSF_FOLDER = r"^MMN All Data"  # the MMN data with the intermediate files
-OSF_DOWNLOAD = f"https://files.osf.io/v1/resources/{OSF_NODE}/providers/osfstorage"
+OSF_FILES = "https://api.osf.io/v2/nodes/{node}/files/osfstorage/"
+OSF_DOWNLOAD = "https://files.osf.io/v1/resources/{node}/providers/osfstorage"
 CREDIT = ("ERP CORE by Emily S. Kappenman and Steven J. Luck (CC BY-SA 4.0; "
           "Kappenman et al. 2021, NeuroImage 225:117465)")  # fmt: skip
-PROCESSING = "MMN/EEG_ERP_Processing"
 MATERIALS = {
-    "components": f"{PROCESSING}/ICA_Components_MMN.xlsx",
-    "interpolate": f"{PROCESSING}/Interpolate_Channels_MMN.xlsx",
-    "measure": f"{PROCESSING}/ERP_Measurements/12_Measure_ERPs.m",
-    "bins": f"{PROCESSING}/BDF_MMN.txt",
+    "components": "{c}/EEG_ERP_Processing/ICA_Components_{c}.xlsx",
+    "interpolate": "{c}/EEG_ERP_Processing/Interpolate_Channels_{c}.xlsx",
+    "measure": "{c}/EEG_ERP_Processing/ERP_Measurements/12_Measure_ERPs.m",
+    "bins": "{c}/EEG_ERP_Processing/BDF_{c}.txt",
     "license": "License.txt",
 }
 SFREQ = 256.0
 TMIN, TMAX = -0.2, 0.8  # s
 EOG = ("HEOG_left", "HEOG_right", "VEOG_lower", "(uncorr) HEOG", "(uncorr) VEOG")
-DEVIANT, STANDARD = 70, 80
-PUBLISHED = {"mean": -1.86, "sd": 1.22, "dz": 1.52, "n": 39}  # Table 3, MMN
 EYE_ONLY = {"reject_eye": True, "reject_muscle": False, "reject_heart": False,
             "reject_line_noise": False, "reject_channel_noise": False}  # fmt: skip
 EDGE = 60.0  # s left out at each end when comparing part 1 (the ends differ)
 SETTLED = 0.01e-6  # V: part 1's ends have settled once below this
+
+
+def mmn_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_MMN.txt``: bin 1 a deviant (70), bin 2 a standard (80) right
+    after a standard; 0 otherwise."""
+    out = []
+    for k, c in enumerate(codes):
+        if c == 70:
+            out.append(1)
+        elif c == 80 and k > 0 and codes[k - 1] == 80:
+            out.append(2)
+        else:
+            out.append(0)
+    return out
+
+
+P3_RARE = (11, 22, 33, 44, 55)  # the letter named for the block
+P3_STIMULI = tuple(10 * a + b for a in range(1, 6) for b in range(1, 6))
+
+
+def p3_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_P3.txt`` (``.{11;22;33;44;55}{t<200-1000>201}``): bin 1 a rare
+    letter, bin 2 a frequent one, each followed by a correct response (201)
+    200 to 1000 ms later, the next event; 0 otherwise."""
+    out = []
+    for k, c in enumerate(codes):
+        gap = round((onsets[k + 1] - onsets[k]) * 1000, 6) if k + 1 < len(codes) else 0
+        answered = k + 1 < len(codes) and codes[k + 1] == 201 and 200 <= gap <= 1000
+        if c in P3_STIMULI and answered:
+            out.append(1 if c in P3_RARE else 2)
+        else:
+            out.append(0)
+    return out
+
+
+@dataclass(frozen=True)
+class Component:
+    """What differs between ERP CORE's components, as their scripts have it."""
+
+    name: str  # their folder and file name: MMN, P3
+    node: str  # its OSF component (of project thsqg)
+    bins: Callable[[list[int], list[float]], list[int]]  # their bin descriptor
+    labels: tuple[str, str]  # bins 1 and 2, as MeegXer's events
+    columns: tuple[str, str]  # their counts' headings
+    difference: str  # bin 1 minus bin 2, in words
+    published: dict[str, float]  # Table 3's mean amplitude (N: Table 1)
+    shift: tuple[tuple[int, ...], float] | None = None  # codes moved, s later
+
+    @property
+    def stem(self) -> str:
+        """After ``N_``: the high-passed file's name."""
+        shifted = "_shifted" if self.shift else ""
+        return f"{self.name}{shifted}_ds_reref_ucbip_hpfilt"
+
+
+COMPONENTS = {
+    "MMN": Component("MMN", "5q4xs", mmn_bins, ("deviant", "standard"),
+                     ("Deviants", "Standards"), "deviants minus standards",
+                     {"mean": -1.86, "sd": 1.22, "dz": 1.52, "n": 39}),
+    # their script 1 shifts the stimulus codes 26 ms later (the display's
+    # delay; pop_erplabShiftEventCodes, rounding earlier)
+    "P3": Component("P3", "etdkz", p3_bins, ("rare", "frequent"),
+                    ("Rare", "Frequent"), "rare minus frequent",
+                    {"mean": 6.29, "sd": 3.39, "dz": 1.86, "n": 34},
+                    shift=(P3_STIMULI, 0.026)),
+}  # fmt: skip
 
 
 # --- ERP CORE's materials ------------------------------------------------------
@@ -136,11 +219,12 @@ def fetch_text(url: str) -> bytes:
     return data
 
 
-def materials(cache: Path, commit: str = COMMIT) -> dict[str, Path]:
-    """ERP CORE's spreadsheets and scripts at ``commit``, fetched from GitHub
-    once into ``cache``."""
+def materials(cache: Path, comp: Component, commit: str = COMMIT) -> dict[str, Path]:
+    """A component's spreadsheets and scripts at ``commit``, fetched from
+    GitHub once into ``cache``."""
     out = {}
-    for key, path in MATERIALS.items():
+    for key, pattern in MATERIALS.items():
+        path = pattern.format(c=comp.name)
         local = cache / "github" / commit[:7] / path
         if not local.exists():
             local.parent.mkdir(parents=True, exist_ok=True)
@@ -178,54 +262,63 @@ def osf_children(entry: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {str(e["attributes"]["name"]): e for e in osf_listing(url)}
 
 
-def osf_download(entry: dict[str, Any], to: Path) -> None:
-    """One OSF file into ``to``, unless it is there with OSF's size (through
-    files.osf.io, by its storage path)."""
+def osf_download(entry: dict[str, Any], to: Path, node: str) -> None:
+    """One file of OSF component ``node`` into ``to``, unless it is there with
+    OSF's size (through files.osf.io, by its storage path)."""
     size = entry["attributes"].get("size")
     if to.exists() and (size is None or to.stat().st_size == size):
         return
     to.parent.mkdir(parents=True, exist_ok=True)
     part = to.with_name(to.name + ".part")
-    url = OSF_DOWNLOAD + entry["attributes"]["path"]
+    url = OSF_DOWNLOAD.format(node=node) + entry["attributes"]["path"]
     with urllib.request.urlopen(url, timeout=600) as r, part.open("wb") as f:
         shutil.copyfileobj(r, f, 1 << 20)
     part.replace(to)
 
 
-def subject_files(s: str, level: str, part1: bool) -> list[str]:
+def subject_files(comp: Component, s: str, level: str, part1: bool) -> list[str]:
     """The files of subject ``s`` the levels read (each ``.set`` with its
     ``.fdt`` where OSF has one)."""
-    base = f"{s}_MMN_ds_reref_ucbip_hpfilt"
+    raw, base = f"{s}_{comp.name}.set", f"{s}_{comp.stem}"
     names = []
     if level in ("A", "both"):
         if part1:
-            names += [f"{s}_MMN.set", f"{base}.set"]
+            names += [raw, f"{base}.set"]
         names += [f"{base}_ica_weighted.set", f"{base}_ica_corr.set",
                   f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
-                  f"{s}_MMN_erp_ar_diff_waves.erp"]  # fmt: skip
+                  f"{s}_{comp.name}_erp_ar_diff_waves.erp"]  # fmt: skip
     if level in ("B", "both"):
-        names.append(f"{s}_MMN.set")
+        names.append(raw)
     return list(dict.fromkeys(names))
 
 
-def fetch_data(cache: Path, subjects: list[str], level: str, part1: bool) -> Path:
-    """From OSF, into ``cache``, once: the files the run reads (each subject's,
-    and their scores), not the whole MMN folder (14 GB). The folder holding
-    the subject folders."""
-    root = cache / "osf" / "MMN"
-    folder = osf_children(osf_child(OSF_FILES, OSF_FOLDER, "folder"))
+def scores_name(comp: Component) -> str:
+    return f"Mean_Amplitude_Diff_Waves_{comp.name}.txt"
+
+
+def fetch_data(
+    cache: Path, comp: Component, subjects: list[str], level: str, part1: bool
+) -> Path:
+    """From the component's OSF folder *… All Data and Scripts*, into
+    ``cache``, once: the files the run reads (each subject's, and their
+    scores), not the whole folder (over 10 GB). The folder holding the
+    subject folders."""
+    root = cache / "osf" / comp.name
+    top = OSF_FILES.format(node=comp.node)
+    folder = osf_children(osf_child(top, rf"^{comp.name} All Data", "folder"))
     processing = osf_children(folder["EEG_ERP_Processing"])
     scores = osf_children(processing["ERP_Measurements"])
-    name = "Mean_Amplitude_Diff_Waves_MMN.txt"
-    osf_download(scores[name], root / "EEG_ERP_Processing" / "ERP_Measurements" / name)
+    name = scores_name(comp)
+    osf_download(scores[name], root / "EEG_ERP_Processing" / "ERP_Measurements" / name,
+                 comp.node)  # fmt: skip
     for s in subjects:
         if s not in folder:
-            raise FileNotFoundError(f"OSF has no subject folder {s} in MMN")
+            raise FileNotFoundError(f"OSF has no subject folder {s} in {comp.name}")
         files = osf_children(folder[s])
         wanted = []
-        for n in subject_files(s, level, part1):
+        for n in subject_files(comp, s, level, part1):
             if n not in files:
-                raise FileNotFoundError(f"OSF has no {n} in MMN/{s}")
+                raise FileNotFoundError(f"OSF has no {n} in {comp.name}/{s}")
             wanted.append(n)
             # a .set's data is in its .fdt; the _ar.set is read for its events only
             if n.endswith(".set") and not n.endswith("_ar.set") and \
@@ -235,7 +328,7 @@ def fetch_data(cache: Path, subjects: list[str], level: str, part1: bool) -> Pat
         print(f"subject {s}: {len(wanted)} files from OSF ({size / 1e6:.0f} MB, "
               "skipped if already here)", file=sys.stderr)  # fmt: skip
         for n in wanted:
-            osf_download(files[n], root / s / n)
+            osf_download(files[n], root / s / n, comp.node)
     return root
 
 
@@ -423,7 +516,7 @@ def part1_pipeline(keep: list[str]) -> dict[str, Any]:
     ]}  # fmt: skip
 
 
-def part2_pipeline(components: list[int]) -> dict[str, Any]:
+def part2_pipeline(comp: Component, components: list[int]) -> dict[str, Any]:
     from meegxer.core.manifest import SPEC_VERSION
 
     return {"spec_version": SPEC_VERSION, "nodes": [
@@ -432,12 +525,12 @@ def part2_pipeline(components: list[int]) -> dict[str, Any]:
          "params": {"components": ", ".join(map(str, components))}},
         {"id": "interp1", "node": "meegxer.nodes.interpolate_bads"},
         {"id": "ep1", "node": "meegxer.nodes.epochs",
-         "params": {"events": "deviant,standard", "tmin": TMIN, "tmax": TMAX,
+         "params": {"events": ",".join(comp.labels), "tmin": TMIN, "tmax": TMAX,
                     "baseline": "pre-stimulus"}},
     ]}  # fmt: skip
 
 
-def level_b_pipeline(keep: list[str]) -> dict[str, Any]:
+def level_b_pipeline(comp: Component, keep: list[str]) -> dict[str, Any]:
     """Part 1's steps, then ICA (eye components only), the Amplitude detector
     and Epochs (rejecting what it marks BAD)."""
     pipeline = part1_pipeline(keep)
@@ -447,34 +540,32 @@ def level_b_pipeline(keep: list[str]) -> dict[str, Any]:
         {"id": "ica1", "node": "meegxer.nodes.ica", "params": dict(EYE_ONLY)},
         {"id": "amp1", "node": "meegxer.nodes.detect_amplitude"},
         {"id": "ep1", "node": "meegxer.nodes.epochs",
-         "params": {"events": "deviant,standard", "tmin": TMIN, "tmax": TMAX,
+         "params": {"events": ",".join(comp.labels), "tmin": TMIN, "tmax": TMAX,
                     "baseline": "pre-stimulus", "reject": "BAD"}},
     ]  # fmt: skip
     return pipeline
 
 
-def published_ci(level: float = 0.95) -> tuple[float, float]:
+def published_ci(comp: Component, level: float = 0.95) -> tuple[float, float]:
     """The t-based confidence interval of the published mean, from its SD and
     N (the paper reports no interval)."""
     from scipy.stats import t
 
-    n = PUBLISHED["n"]
-    half = float(t.ppf(0.5 + level / 2, n - 1)) * PUBLISHED["sd"] / n**0.5
-    return PUBLISHED["mean"] - half, PUBLISHED["mean"] + half
+    p = comp.published
+    n = int(p["n"])
+    half = float(t.ppf(0.5 + level / 2, n - 1)) * p["sd"] / n**0.5
+    return p["mean"] - half, p["mean"] + half
 
 
-def bins_by_rule(codes: list[int]) -> list[int]:
-    """ERP CORE's bin descriptor (``BDF_MMN.txt``): bin 1 a deviant (70),
-    bin 2 a standard (80) right after a standard; 0 otherwise."""
-    out = []
-    for k, code in enumerate(codes):
-        if code == DEVIANT:
-            out.append(1)
-        elif code == STANDARD and k > 0 and codes[k - 1] == STANDARD:
-            out.append(2)
-        else:
-            out.append(0)
-    return out
+def shifted(onsets: Any, codes: list[int], comp: Component, sfreq: float) -> Any:
+    """The onsets with the component's stimulus codes moved later, by whole
+    samples rounded earlier (their ``pop_erplabShiftEventCodes``)."""
+    if comp.shift is None:
+        return onsets
+    moved, seconds = comp.shift
+    by = math.floor(round(seconds * sfreq, 6)) / sfreq
+    return np.asarray([o + by if c in moved else o for o, c in
+                       zip(onsets, codes, strict=True)])  # fmt: skip
 
 
 def code(description: str) -> int:
@@ -501,15 +592,15 @@ def relative(got: np.ndarray, ref: np.ndarray) -> float:
     return float(np.sqrt(np.mean((got - ref) ** 2))) / scale
 
 
-def run_part1(folder: Path, s: str, sub: Subject) -> None:
+def run_part1(folder: Path, comp: Component, s: str, sub: Subject) -> None:
     import mne
 
     from meegxer.api import run
 
-    ref_path = folder / s / f"{s}_MMN_ds_reref_ucbip_hpfilt.set"
+    ref_path = folder / s / f"{s}_{comp.stem}.set"
     ref = mne.io.read_raw_eeglab(ref_path, preload=True, verbose="error")
     keep = [c for c in ref.ch_names if not c.startswith("(")]  # their 31
-    raw = mne.io.read_raw_eeglab(folder / s / f"{s}_MMN.set", preload=True,
+    raw = mne.io.read_raw_eeglab(folder / s / f"{s}_{comp.name}.set", preload=True,
                                  verbose="error")  # fmt: skip
     raw.set_channel_types(dict.fromkeys(raw.ch_names, "eeg"))  # all re-referenced
     raw.set_annotations(None)  # the events are not needed here
@@ -542,14 +633,14 @@ def settling(diff: np.ndarray, sfreq: float, below: float = SETTLED) -> float:
 
 
 def run_part2(
-    folder: Path, s: str, sub: Subject, components: list[int], bad: list[int],
-    measure: Measure,
+    folder: Path, comp: Component, s: str, sub: Subject, components: list[int],
+    bad: list[int], measure: Measure,
 ) -> None:  # fmt: skip
     import mne
 
     from meegxer.api import run
 
-    base = folder / s / f"{s}_MMN_ds_reref_ucbip_hpfilt"
+    base = folder / s / f"{s}_{comp.stem}"
     raw = mne.io.read_raw_eeglab(f"{base}_ica_weighted.set", preload=True,
                                  verbose="error")  # fmt: skip
     ica = mne.preprocessing.read_ica_eeglab(f"{base}_ica_weighted.set", verbose="error")
@@ -563,7 +654,7 @@ def run_part2(
     sfreq = raw.info["sfreq"]
     positions = [float(o) * sfreq for o in ann.onset]  # fractional after resampling
     keys = matched(positions, theirs)
-    rule = bins_by_rule([code(d) for d in ann.description])
+    rule = comp.bins([code(d) for d in ann.description], list(ann.onset))
     mismatch = sum(1 for key, b in zip(keys, rule, strict=True)
                    if b != (theirs.get(key, 0) if key is not None else 0))  # fmt: skip
     mismatch += len(set(theirs) - set(keys))
@@ -571,7 +662,7 @@ def run_part2(
         sub.notes.append(f"{mismatch} events binned differently from their event list")
     labels = []
     for key, b in zip(keys, rule, strict=True):
-        name = {1: "deviant", 2: "standard"}.get(b, "other")
+        name = comp.labels[b - 1] if b else "other"
         labels.append(f"flagged {name}" if key in flagged else name)
     # EEGLAB's epoch (epoch.m) time-locks each epoch to the sample at or
     # before its event, floor(latency); MeegXer to the nearest sample. Their
@@ -581,7 +672,7 @@ def run_part2(
     # rounded to 1e-3 sample before the floor.
     locked = [math.floor(round(p, 3)) / sfreq for p in positions]
     raw.set_annotations(mne.Annotations(locked, ann.duration, labels))
-    pipeline = part2_pipeline(components)
+    pipeline = part2_pipeline(comp, components)
     # after the components are removed: their ..._ica_corr.set
     corr = run(pipeline, raw.copy(), ica=ica, output="rc1")
     ref = mne.io.read_raw_eeglab(f"{base}_ica_corr.set", preload=True, verbose="error")
@@ -590,14 +681,14 @@ def run_part2(
                                      ref.get_data(picks=common))  # fmt: skip
     epochs = run(pipeline, raw, ica=ica, output="ep1")
     channel = ref.ch_names[measure.channel - 1]
-    erps = {k: epochs[k].average(picks=[channel]).data[0] * 1e6
-            for k in ("deviant", "standard")}  # fmt: skip
-    diff = erps["deviant"] - erps["standard"]
+    one, two = comp.labels
+    diff = (epochs[one].average(picks=[channel]).data[0]
+            - epochs[two].average(picks=[channel]).data[0]) * 1e6  # fmt: skip
     times = epochs.times
-    sub.part2["n_deviant"] = float(len(epochs["deviant"]))
-    sub.part2["n_standard"] = float(len(epochs["standard"]))
+    sub.part2["n1"] = float(len(epochs[one]))
+    sub.part2["n2"] = float(len(epochs[two]))
     sub.score = mean_amplitude(diff, times, measure.window, measure.baseline)
-    erp_path = folder / s / f"{s}_MMN_erp_ar_diff_waves.erp"
+    erp_path = folder / s / f"{s}_{comp.name}_erp_ar_diff_waves.erp"
     if erp_path.exists():
         wave, their_times = their_erp(erp_path, channel, 3)
         n = min(len(wave), len(diff))
@@ -605,32 +696,37 @@ def run_part2(
         sub.part2["erp_max_uv"] = float(np.abs(diff[:n] - wave[:n]).max())
 
 
-def run_level_b(folder: Path, s: str, sub: Subject, measure: Measure) -> None:
+def run_level_b(
+    folder: Path, comp: Component, s: str, sub: Subject, measure: Measure
+) -> None:
     import mne
 
     from meegxer.api import run
 
-    raw = mne.io.read_raw_eeglab(folder / s / f"{s}_MMN.set", preload=True,
+    raw = mne.io.read_raw_eeglab(folder / s / f"{s}_{comp.name}.set", preload=True,
                                  verbose="error")  # fmt: skip
     raw.set_channel_types({c: "eog" for c in raw.ch_names if c in EOG})
     raw.set_montage("colin27_1005", match_case=False, on_missing="ignore")
     keep = [c for c in raw.ch_names if c not in ("P9", "P10")]  # their 31
     ann = raw.annotations
-    names = {1: "deviant", 2: "standard"}
-    rule = bins_by_rule([code(d) for d in ann.description])
-    labels = [names.get(b, "other") for b in rule]
-    raw.set_annotations(mne.Annotations(ann.onset, ann.duration, labels))
-    epochs = run(level_b_pipeline(keep), raw, output="ep1")
+    codes = [code(d) for d in ann.description]
+    # their display delay corrected on the input, as their script 1 does
+    # (by decision: a fact of their recording, not a processing step)
+    onsets = shifted(ann.onset, codes, comp, raw.info["sfreq"])
+    rule = comp.bins(codes, list(onsets))
+    labels = [comp.labels[b - 1] if b else "other" for b in rule]
+    raw.set_annotations(mne.Annotations(onsets, ann.duration, labels))
+    epochs = run(level_b_pipeline(comp, keep), raw, output="ep1")
     channel = keep[measure.channel - 1]
-    erps = {k: epochs[k].average(picks=[channel]).data[0] * 1e6
-            for k in ("deviant", "standard")}  # fmt: skip
-    diff = erps["deviant"] - erps["standard"]
+    one, two = comp.labels
+    diff = (epochs[one].average(picks=[channel]).data[0]
+            - epochs[two].average(picks=[channel]).data[0]) * 1e6  # fmt: skip
     sub.level_b = {
         "score": mean_amplitude(diff, epochs.times, measure.window, measure.baseline),
-        "n_deviant": float(len(epochs["deviant"])),
-        "n_standard": float(len(epochs["standard"])),
-        "binned_deviant": float(rule.count(1)),
-        "binned_standard": float(rule.count(2)),
+        "n1": float(len(epochs[one])),
+        "n2": float(len(epochs[two])),
+        "binned1": float(rule.count(1)),
+        "binned2": float(rule.count(2)),
     }
 
 
@@ -661,31 +757,31 @@ def group(scores: list[float]) -> dict[str, float]:
             "n": float(x.size)}  # fmt: skip
 
 
-def report(subjects: list[Subject], measure: Measure) -> str:
+def report(subjects: list[Subject], measure: Measure, comp: Component) -> str:
     lines = [
-        "# ERP CORE replication: MMN",
+        f"# ERP CORE replication: {comp.name}",
         "",
         f"Data and materials: {CREDIT}; GitHub `lucklab/ERP_CORE` at `{COMMIT[:7]}`.",
         "",
-        f"Score: mean amplitude of deviants minus standards at channel "
+        f"Score: mean amplitude of {comp.difference} at channel "
         f"{measure.channel}, {measure.window[0] * 1000:g} to "
         f"{measure.window[1] * 1000:g} ms, less the mean from "
         f"{measure.baseline[0] * 1000:g} to {measure.baseline[1] * 1000:g} ms.",
     ]
     if any(s.part2 for s in subjects):
-        lines += level_a_lines(subjects)
+        lines += level_a_lines(subjects, comp)
     if any(s.level_b for s in subjects):
-        lines += level_b_lines(subjects)
+        lines += level_b_lines(subjects, comp)
     return "\n".join(lines) + "\n"
 
 
-def published_row() -> str:
-    p = PUBLISHED
-    return (f"| Published (Table 3) | {p['mean']:.2f} | {p['sd']:.2f} | "
-            f"{p['dz']:.2f} | {p['n']} |")  # fmt: skip
+def published_row(comp: Component) -> str:
+    p = comp.published
+    return (f"| Published (Table 3; N, Table 1) | {p['mean']:.2f} | {p['sd']:.2f} | "
+            f"{p['dz']:.2f} | {p['n']:.0f} |")  # fmt: skip
 
 
-def level_a_lines(subjects: list[Subject]) -> list[str]:
+def level_a_lines(subjects: list[Subject], comp: Component) -> list[str]:
     ours = group([s.score for s in subjects])
     theirs = group([s.theirs for s in subjects])
     lines = [
@@ -693,8 +789,8 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
         "## Level A: ERP CORE's own steps",
         "",
         "| Subject | Part 1: rel. RMS | Part 1: max µV | Part 1: ends settle (s) | "
-        "ICA removed: rel. RMS | ERP max µV | Deviants | Standards | MeegXer µV | "
-        "ERP CORE µV | Δ µV | Notes |",
+        f"ICA removed: rel. RMS | ERP max µV | {comp.columns[0]} | "
+        f"{comp.columns[1]} | MeegXer µV | ERP CORE µV | Δ µV | Notes |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for s in subjects:
@@ -704,8 +800,8 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
             f"{s.part1.get('settle_s', float('nan')):.1f} | "
             f"{s.part2.get('ica_corr', float('nan')):.2e} | "
             f"{s.part2.get('erp_max_uv', float('nan')):.4f} | "
-            f"{s.part2.get('n_deviant', float('nan')):.0f} | "
-            f"{s.part2.get('n_standard', float('nan')):.0f} | {s.score:.3f} | "
+            f"{s.part2.get('n1', float('nan')):.0f} | "
+            f"{s.part2.get('n2', float('nan')):.0f} | {s.score:.3f} | "
             f"{s.theirs:.3f} | {s.score - s.theirs:+.4f} | {'; '.join(s.notes)} |"
         )
     deltas = np.asarray([s.score - s.theirs for s in subjects])
@@ -719,7 +815,7 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
         f"{ours['n']:.0f} |",
         f"| ERP CORE's scores | {theirs['mean']:.3f} | {theirs['sd']:.3f} | "
         f"{theirs['dz']:.2f} | {theirs['n']:.0f} |",
-        published_row(),
+        published_row(comp),
         "",
         f"Largest per-subject difference: {largest:.4f} µV.",
         "",
@@ -730,17 +826,17 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
     return lines
 
 
-def level_b_lines(subjects: list[Subject]) -> list[str]:
+def level_b_lines(subjects: list[Subject], comp: Component) -> list[str]:
     nan = float("nan")
     ours = group([s.level_b.get("score", nan) for s in subjects])
-    low, high = published_ci()
+    low, high = published_ci(comp)
     inside = low <= ours["mean"] <= high
     lines = [
         "",
         "## Level B: MeegXer's automatic pipeline",
         "",
-        "| Subject | Deviants (of binned) | Standards (of binned) | MeegXer µV | "
-        "ERP CORE µV |",
+        f"| Subject | {comp.columns[0]} (of binned) | {comp.columns[1]} (of binned) | "
+        "MeegXer µV | ERP CORE µV |",
         "|---|---|---|---|---|",
     ]
     for s in subjects:
@@ -748,8 +844,8 @@ def level_b_lines(subjects: list[Subject]) -> list[str]:
         if not b:
             continue
         lines.append(
-            f"| {s.name} | {b['n_deviant']:.0f} ({b['binned_deviant']:.0f}) | "
-            f"{b['n_standard']:.0f} ({b['binned_standard']:.0f}) | "
+            f"| {s.name} | {b['n1']:.0f} ({b['binned1']:.0f}) | "
+            f"{b['n2']:.0f} ({b['binned2']:.0f}) | "
             f"{b['score']:.3f} | {s.theirs:.3f} |"
         )
     lines += [
@@ -758,7 +854,7 @@ def level_b_lines(subjects: list[Subject]) -> list[str]:
         "|---|---|---|---|---|",
         f"| MeegXer, level B | {ours['mean']:.3f} | {ours['sd']:.3f} | "
         f"{ours['dz']:.2f} | {ours['n']:.0f} |",
-        published_row(),
+        published_row(comp),
         "",
         f"95% CI of the published mean (t-based, from its SD and N; the paper "
         f"gives none): [{low:.2f}, {high:.2f}] µV. MeegXer's mean "
@@ -772,11 +868,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     where = parser.add_mutually_exclusive_group(required=True)
     where.add_argument(
-        "--data", type=Path, help="the extracted MMN folder (1 … 40 in it)"
+        "--data", type=Path, help="the component's extracted folder (1 … 40 in it)"
     )
     where.add_argument("--fetch", action="store_true", help="download it from OSF")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "meegxer"
                         / "erp-core", help="where the downloads are kept")  # fmt: skip
+    parser.add_argument("--component", choices=tuple(COMPONENTS), default="MMN",
+                        help="which ERP CORE component (default: MMN)")  # fmt: skip
     parser.add_argument("--subjects", default="", help="e.g. 1,2,3 (default: theirs)")
     parser.add_argument("--no-part1", action="store_true", help="skip raw to high-pass")
     parser.add_argument("--level", choices=("A", "B", "both"), default="both",
@@ -787,14 +885,15 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # a console without µ or Δ
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="replace")
-    found = materials(args.cache)
+    comp = COMPONENTS[args.component]
+    found = materials(args.cache, comp)
     measure = measure_of(found["measure"])
     components = components_of(found["components"])
     interpolated = interpolated_of(found["interpolate"])
     names = [s for s in args.subjects.split(",") if s] or list(measure.subjects)
-    folder = args.data or fetch_data(args.cache, names, args.level, not args.no_part1)
-    scores_file = folder / PROCESSING.split("/", 1)[1] / "ERP_Measurements" / \
-        "Mean_Amplitude_Diff_Waves_MMN.txt"  # fmt: skip
+    folder = args.data or fetch_data(args.cache, comp, names, args.level,
+                                     not args.no_part1)  # fmt: skip
+    scores_file = folder / "EEG_ERP_Processing" / "ERP_Measurements" / scores_name(comp)
     theirs = their_scores(scores_file) if scores_file.exists() else {}
     subjects = []
     for s in names:
@@ -802,12 +901,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"subject {s} …", file=sys.stderr)
         if args.level in ("A", "both"):
             if not args.no_part1:
-                run_part1(folder, s, sub)
-            run_part2(folder, s, sub, components[s], interpolated.get(s, []), measure)
+                run_part1(folder, comp, s, sub)
+            run_part2(folder, comp, s, sub, components[s], interpolated.get(s, []),
+                      measure)  # fmt: skip
         if args.level in ("B", "both"):
-            run_level_b(folder, s, sub, measure)
+            run_level_b(folder, comp, s, sub, measure)
         subjects.append(sub)
-    text = report(subjects, measure)
+    text = report(subjects, measure, comp)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text)
