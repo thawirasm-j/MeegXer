@@ -524,3 +524,35 @@ def test_reads_their_difference_bin(tmp_path: Path) -> None:
     script.write_text("SUB = {'2'};\ntimewindow = [110 150];\nchan = [26];\n"
                       "baselinecorr = [-200 0];\n")  # fmt: skip
     assert mod.measure_of(script).diffbin == 3
+
+
+def test_the_n2pc_bin_rule() -> None:
+    """``BDF_N2pc.txt`` bins 1 and 2: a target on the left (111, 112, 211,
+    212) or on the right (121, 122, 221, 222), either colour, each answered
+    correctly 200 to 1000 ms later."""
+    rule = tool().n2pc_bins
+    codes = [111, 201, 222, 201, 212, 201, 121, 202, 211, 201]
+    onsets = [0.0, 0.3, 2.0, 3.0, 4.0, 5.2, 6.0, 6.5, 8.0, 8.199]
+    assert rule(codes, onsets) == [1, 0, 2, 0, 0, 0, 0, 0, 0, 0]
+
+
+def test_the_n2pc_contralateral_minus_ipsilateral() -> None:
+    """Their ``((b1@RH+b2@LH)/2 - (b1@LH+b2@RH)/2)`` at PO7 and PO8: with
+    left targets bin 1, the contralateral side is PO8 for them, PO7 for
+    right targets (bin 2)."""
+    mod = tool()
+    n2pc = mod.COMPONENTS["N2pc"]
+    info = mne.create_info(["PO7", "PO8", "Cz"], 256.0, "eeg")
+    # each epoch constant: left targets PO7 1, PO8 4; right targets PO7 6, PO8 2
+    data = np.array([[[1.0], [4.0], [0.0]]] * 2 + [[[6.0], [2.0], [0.0]]] * 2) * 1e-6
+    epochs = mne.EpochsArray(data, info, events=np.array([[i, 0, 1 + i // 2]
+                             for i in range(4)]), event_id={"left": 1, "right": 2},
+                             verbose="error")  # fmt: skip
+    wave = mod.difference_wave(epochs, n2pc, "PO7")
+    # contra (4 + 6) / 2 = 5, ipsi (1 + 2) / 2 = 1.5
+    np.testing.assert_allclose(wave, [3.5])
+    p3 = mod.COMPONENTS["P3"]
+    epochs.event_id = {"rare": 1, "frequent": 2}
+    np.testing.assert_allclose(mod.difference_wave(epochs, p3, "PO8"), [2.0])
+    low, high = mod.published_ci(n2pc)  # -1.14, SD 1.15, N 35
+    assert (round(low, 2), round(high, 2)) == (-1.54, -0.74)

@@ -232,9 +232,12 @@ reference.
    N170 (their average reference of all 33 recorded channels, the EOG
    electrodes included; four bins, faces minus cars): level A every score
    within 0.0005 µV, the group -3.366 µV (SD 2.712, d_z 1.24) as theirs;
-   level B -3.325 µV, within [-4.27, -2.47] µV. Next: the N2pc
-   (contralateral minus ipsilateral), then the LRP and ERN
-   (response-locked, other baselines).
+   level B -3.325 µV, within [-4.27, -2.47] µV. Then the N2pc
+   (contralateral minus ipsilateral at PO7 and PO8, as their difference
+   wave): level A every score within 0.0005 µV, the group -1.139 µV (SD
+   1.145, d_z 1.00) as theirs; level B -1.229 µV, within [-1.54, -0.74]
+   µV. Next: the LRP and the ERN (response-locked, other epochs and
+   baselines).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
