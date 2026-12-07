@@ -7,6 +7,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **Fixed: a BIDS input's one subject with "Any task" failed at the end**
+  (found in the usability round's dry run). With *Subject* picked and *Task*
+  left at *Any task*, the input read the dataset's only task, but the BIDS
+  writers did not: the run failed after processing with "BIDS output needs
+  task: … use a BIDS input". They now name their files as the input reads it.
 - **A validation report** (`docs/VALIDATION.md`, M12.2): each built-in strip
   against a reference implementation of its method (MNE, SciPy, mne-connectivity,
   antropy, specparam, scikit-learn, EEGLAB), with the measured error and the

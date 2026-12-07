@@ -227,3 +227,16 @@ def test_a_features_table_from_a_rail_input(tmp_path: Path) -> None:
     assert len(tsv(folder / f"{stem}.tsv")) == 1  # the one "go" epoch
     sidecar = json.loads((folder / f"{stem}.json").read_text())
     assert sidecar["Description"].startswith("meegxer.nodes.epochs ")
+
+
+def test_any_task_is_the_datasets_only_task(tmp_path: Path) -> None:
+    """A BIDS input with the subject picked and the task left at "any task"
+    reads the dataset's only task, and the BIDS writer names its output
+    after it: it read the input's empty parameter and refused ("BIDS output
+    needs task": the GUI's Subject picked, its Task left at "Any task")."""
+    raw_root = make_dataset(tmp_path / "ds")
+    data = bids_pipeline(raw_root)
+    data["nodes"][0]["params"]["task"] = ""
+    run(data)
+    folder = raw_root / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    assert (folder / "sub-01_task-rest_desc-clean_eeg.set").is_file()
