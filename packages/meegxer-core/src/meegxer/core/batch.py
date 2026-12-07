@@ -175,6 +175,7 @@ class BatchResult:
     cached: list[str] = field(default_factory=list)
     fitted: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)  # saves of existing files
+    saved: list[str] = field(default_factory=list)  # the files the sinks wrote
     notes: list[str] = field(default_factory=list)  # what sinks changed mid-run
 
 
@@ -294,6 +295,7 @@ class BatchScheduler:
                     node.impl.close()
                     result.skipped.extend(f"{node.id}: {note}"
                                           for note in node.impl.skipped)  # fmt: skip
+                    result.saved.extend(node.impl.saved)
                     result.notes.extend(f"{node.id}: {note}"
                                         for note in node.impl.notes)  # fmt: skip
                 remaining[node.input_node] -= 1  # type: ignore[index]

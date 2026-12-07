@@ -63,6 +63,7 @@ def test_every_subject_is_run_skipped_once_done_and_failures_go_on(
     assert len(rec["failed"]) == 1 and rec["failed"][0].startswith("sub-02_task-rest")
     assert sorted(p.name for p in deriv.glob("sub-*")) == ["sub-01", "sub-03"]
     assert set(first.status()["probes"]) == {"main"}  # the last recording's views
+    assert first.status()["saved"] == [str(deriv)]  # the folder written to
 
     again = run(every_subject(root), tmp_path / "run2")
     rec = again.status()["recordings"]
@@ -70,6 +71,22 @@ def test_every_subject_is_run_skipped_once_done_and_failures_go_on(
     assert rec["skipped"] == ["sub-01_task-rest", "sub-03_task-rest"]
     assert rec["done"] == [] and len(rec["failed"]) == 1
     assert again.status()["probes"]["main"]["n_filled"] > 0
+    assert again.status()["saved"] == []  # nothing new written
+
+
+def test_the_writers_overwrite_runs_finished_recordings_again(tmp_path: Path) -> None:
+    """A BIDS writer with Overwrite on replaces a finished recording's files:
+    the recording was skipped as done before it ran (its session file
+    existed), so a rerun with changed settings left the old results."""
+    root = make_dataset(tmp_path / "ds", ("01", "02"))
+    pipeline = every_subject(root)
+    writer = {"id": "out", "node": "meegxer.core.bids_writer", "input": "hp",
+              "params": {"overwrite": True}}  # fmt: skip
+    pipeline["nodes"].append(writer)
+    run(pipeline, tmp_path / "run1")
+    rec = run(pipeline, tmp_path / "run2").status()["recordings"]
+    assert rec["done"] == ["sub-01_task-rest", "sub-02_task-rest"]
+    assert rec["skipped"] == []
 
 
 def test_a_dataset_without_matching_recordings_is_refused(tmp_path: Path) -> None:

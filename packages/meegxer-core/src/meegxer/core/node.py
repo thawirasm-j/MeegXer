@@ -294,12 +294,15 @@ class Sink(_ConfiguredNode):
     def __init__(self, params: Mapping[str, object] | None = None) -> None:
         super().__init__(params)
         self.skipped: list[str] = []  # saves skipped, why (the run went on)
+        self.saved: list[str] = []  # the files it writes (the log names them)
         self.notes: list[str] = []  # what changed mid-run (the run went on)
 
     def keep_existing(self, path: Path) -> bool:
         """Whether ``path`` exists and may not be replaced (``overwrite`` off): the
-        save is skipped, with a note in ``skipped``, and the run goes on."""
+        save is skipped, with a note in ``skipped``, and the run goes on.
+        Otherwise the sink writes it: ``saved`` names it."""
         if not path.exists() or self.params.get("overwrite"):
+            self.saved.append(str(path))
             return False
         self.skipped.append(f"{path} exists, not saved (overwrite replaces it)")
         return True

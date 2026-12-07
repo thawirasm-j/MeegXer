@@ -141,7 +141,13 @@ def test_an_existing_output_is_kept_and_the_run_finishes(
     status = wait_done(daemon)
     assert status["state"] == "done", status["error"]
     assert status["skipped"] and status["skipped"][0].startswith("out: ")
+    assert status["saved"] == []  # the window says so, and where the file is
     assert out.read_bytes() == b"kept"
+    out.unlink()  # a new file: the run names it
+    daemon.run_offline(doc)
+    status = wait_done(daemon)
+    assert status["saved"] == [str(out)] and status["skipped"] == []
+    assert out.stat().st_size > len(b"kept")
 
 
 def test_a_tap_after_upsampling_holds_the_whole_recording(

@@ -7,6 +7,15 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+- **The window says where a run saved its files** (found in the usability
+  round's dry run). An offline run's log names each file its writers saved
+  (*Saved …*; an all-subjects run: *Saved to* the derivatives folder). A file
+  that already existed is kept, and the status line now says so (*N files not
+  saved: existed*), with the log naming the file and the strip whose
+  *Overwrite* replaces it: a rerun with new settings left the old results with
+  only a log line to tell. The BIDS writer's own *Overwrite* now also runs a
+  recording an earlier all-subjects run finished (it was skipped as done
+  unless `--overwrite` was given on the command line).
 - **Fixed: a BIDS input's one subject with "Any task" failed at the end**
   (found in the usability round's dry run). With *Subject* picked and *Task*
   left at *Any task*, the input read the dataset's only task, but the BIDS
