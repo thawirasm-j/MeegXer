@@ -556,3 +556,48 @@ def test_the_n2pc_contralateral_minus_ipsilateral() -> None:
     np.testing.assert_allclose(mod.difference_wave(epochs, p3, "PO8"), [2.0])
     low, high = mod.published_ci(n2pc)  # -1.14, SD 1.15, N 35
     assert (round(low, 2), round(high, 2)) == (-1.54, -0.74)
+
+
+def test_the_lrp_bin_rule() -> None:
+    """``BDF_LRP.txt`` bins 1 and 2, response-locked: a correct left-hand
+    response (111 after target 11, 121 after 21) or right-hand one (212
+    after 12, 222 after 22), 200 to 1000 ms after its target, the event
+    before."""
+    rule = tool().lrp_bins
+    codes = [11, 111, 22, 222, 21, 121, 12, 212, 11, 211, 12, 111, 21, 121]
+    onsets = [0.0, 0.2, 2.0, 3.0, 4.0, 4.199, 6.0, 7.001, 8.0, 8.5, 10.0, 10.5,
+              12.0, 12.4]  # fmt: skip
+    assert rule(codes, onsets) == [
+        0, 1,  # left, at 200 ms (the window's start, included)
+        0, 2,  # right, at 1000 ms (the end, included)
+        0, 0,  # left, at 199 ms: too early
+        0, 0,  # right, at 1001 ms: too late
+        0, 0,  # an error (211: the right hand for a left target)
+        0, 0,  # 111 after a right target: not its stimulus
+        0, 1,  # left, incompatible flankers
+    ]  # fmt: skip
+
+
+def test_the_lrp_s_epochs_and_window() -> None:
+    """Their ``pop_epochbin(EEG, [-800 200], [-800 -600])`` and the
+    measurement window -100 to 0 ms (negative times read)."""
+    mod = tool()
+    lrp = mod.COMPONENTS["LRP"]
+    params = mod.part2_pipeline(lrp, [1])["nodes"][-1]["params"]
+    assert params == {"events": "left hand,right hand", "tmin": -0.8, "tmax": 0.2,
+                      "baseline": "custom", "baseline_start": -0.8,
+                      "baseline_end": -0.6}  # fmt: skip
+    mmn = mod.part2_pipeline(mod.COMPONENTS["MMN"], [1])["nodes"][-1]["params"]
+    assert (mmn["tmin"], mmn["tmax"], mmn["baseline_start"], mmn["baseline_end"]) == (
+        -0.2, 0.8, -0.2, 0.0)  # fmt: skip
+    assert lrp.pair == ("C3", "C4")
+    low, high = mod.published_ci(lrp)  # -2.40, SD 0.94, N 37
+    assert (round(low, 2), round(high, 2)) == (-2.71, -2.09)
+
+
+def test_reads_a_window_before_the_event(tmp_path: Path) -> None:
+    script = tmp_path / "12_Measure_ERPs.m"
+    script.write_text("SUB = {'1'};\ntimewindow = [-100 0];\nchan = [5];\n"
+                      "diffbin = [1];\nbaselinecorr = [-800 -600];\n")  # fmt: skip
+    m = tool().measure_of(script)
+    assert m.window == (-0.1, 0.0) and m.baseline == (-0.8, -0.6) and m.diffbin == 1
