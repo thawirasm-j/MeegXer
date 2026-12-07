@@ -359,6 +359,17 @@ def test_fetches_only_the_files_the_run_reads(monkeypatch: Any, tmp_path: Path) 
                      f"{base}_ica_corr.set", f"{base}_ica_corr.fdt",
                      f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
                      "1_MMN_erp_ar_diff_waves.erp"]  # fmt: skip
+    # their ERPs missing (as the N170's subject 3): fetched without, not compared
+    listed = pages["s1/"]["data"]
+    pages["s1/"]["data"] = [
+        f for f in listed if not f["attributes"]["name"].endswith(".erp")
+    ]
+    got.clear()
+    mod.fetch_data(tmp_path, mmn, ["1"], "A", part1=False)
+    assert len(got) == 6 and not any(g.endswith(".erp") for g in got)
+    del pages["s1/"]["data"][0]  # a file the run needs: an error
+    with pytest.raises(FileNotFoundError, match=r"no 1_MMN\.set in MMN/1"):
+        mod.fetch_data(tmp_path, mmn, ["1"], "B", part1=False)
     with pytest.raises(FileNotFoundError, match="no subject folder 2"):
         mod.fetch_data(tmp_path, mmn, ["2"], "B", part1=False)  # no such subject folder
     del pages["page2"]["data"][0]
@@ -464,3 +475,52 @@ def test_the_n400_s_shift_files_and_published_values() -> None:
     assert mod.scores_name(n400) == "Mean_Amplitude_Diff_Waves_N400.txt"
     low, high = mod.published_ci(n400)  # -7.61, SD 3.27, N 39
     assert (round(low, 2), round(high, 2)) == (-8.67, -6.55)
+
+
+def test_the_n170_bin_rule() -> None:
+    """``BDF_N170.txt``: four bins (faces 1 to 40, cars 41 to 80, scrambled
+    faces 101 to 140, scrambled cars 141 to 180), each answered correctly
+    200 to 1000 ms later; bins 1 and 2 are compared, 3 and 4 named only."""
+    mod = tool()
+    codes = [40, 201, 41, 201, 101, 201, 180, 201, 1, 202, 80, 201, 90, 201]
+    onsets = [0.0, 0.5, 2.0, 3.0, 4.0, 4.2, 6.0, 6.3, 8.0, 8.5, 10.0, 11.001,
+              12.0, 12.5]  # fmt: skip
+    rule = mod.n170_bins(codes, onsets)
+    assert rule == [1, 0, 2, 0, 3, 0, 4, 0, 0, 0, 0, 0, 0, 0]
+    n170 = mod.COMPONENTS["N170"]
+    assert [n170.label(b) for b in rule[:8:2]] == [
+        "face", "car", "scrambled face", "scrambled car"]  # fmt: skip
+    assert n170.label(0) == "other"
+    events = mod.part2_pipeline(n170, [1])["nodes"][-1]["params"]["events"]
+    assert events == "face,car"  # only the compared bins are epoched
+
+
+def test_the_n170_s_average_reference() -> None:
+    """Their ``avgchan(1:33)``: the mean of every recorded channel, the EOG
+    electrodes included (re-referenced too, in level B); the other
+    components keep P9 and P10, the EOG not re-referenced."""
+    mod = tool()
+    n170, p3 = mod.COMPONENTS["N170"], mod.COMPONENTS["P3"]
+    assert n170.reference == "" and p3.reference == "P9,P10"
+    ref = next(n for n in mod.level_b_pipeline(n170, ["Cz"], "Cz,HEOG_left")["nodes"]
+               if n["id"] == "ref1")  # fmt: skip
+    assert ref["params"]["channels"] == "Cz,HEOG_left"
+    assert ref["channel_types"] == ["eeg", "eog"]
+    ref = next(n for n in mod.level_b_pipeline(p3, ["Cz"])["nodes"]
+               if n["id"] == "ref1")  # fmt: skip
+    assert ref["params"]["channels"] == "P9,P10" and "channel_types" not in ref
+    low, high = mod.published_ci(n170)  # -3.37, SD 2.71, N 37
+    assert (round(low, 2), round(high, 2)) == (-4.27, -2.47)
+
+
+def test_reads_their_difference_bin(tmp_path: Path) -> None:
+    """The N170's difference wave is their bin 5 (four parent bins); the
+    others' bin 3, the default when the script names none."""
+    mod = tool()
+    script = tmp_path / "12_Measure_ERPs.m"
+    script.write_text("SUB = {'2'};\ntimewindow = [110 150];\nchan = [26];\n"
+                      "diffbin = [5];\nbaselinecorr = [-200 0];\n")  # fmt: skip
+    assert mod.measure_of(script).diffbin == 5
+    script.write_text("SUB = {'2'};\ntimewindow = [110 150];\nchan = [26];\n"
+                      "baselinecorr = [-200 0];\n")  # fmt: skip
+    assert mod.measure_of(script).diffbin == 3

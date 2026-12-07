@@ -1,4 +1,4 @@
-"""ERP CORE replication (M12.3): the MMN, the P3 and the N400, at levels A and B.
+"""ERP CORE replication (M12.3): the MMN, P3, N400 and N170, at levels A and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -28,6 +28,14 @@ and compares the group effect with the published one.
   later, at CPz, 300 to 500 ms; published -7.61 µV (SD 3.27, d_z 2.33,
   N 39). Their script 1 moves the words (primes 111 to 122 and targets)
   26 ms later, as the P3's letters, and level B does the same.
+- **N170** (faces and cars): faces (1 to 40) minus cars (41 to 80), each
+  followed by a correct response (201) 200 to 1000 ms later, at PO8, 110 to
+  150 ms; published -3.37 µV (SD 2.71, d_z 1.24, N 37). Their four bins
+  (scrambled faces 101 to 140, scrambled cars 141 to 180) are checked; the
+  difference wave is their bin 5. Every stimulus is shifted 26 ms, as above,
+  and the reference is the mean of all 33 recorded channels (their
+  ``avgchan(1:33)``: the EOG electrodes included, and re-referenced) instead
+  of P9 and P10, which are left out afterwards as for the others.
 
 The values are the paper's Table 3 (mean amplitude of the difference wave),
 with N from its Table 1; the window and channel are read from their
@@ -42,12 +50,13 @@ them when it runs:
   subjects measured, the window and the channel;
 - their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one
   of the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the
-  N400 ``29xpq``): from its folder *… All Data and Scripts*, ``--fetch``
-  downloads, through OSF's API, only the files the run reads (each
-  subject's, 100 to 160 MB, and their scores; not the whole folder) into
-  ``--cache``, once. Or download that folder yourself and give ``--data``
-  the folder with the subject folders ``1`` … ``40`` and
-  ``EEG_ERP_Processing`` in it.
+  N400 ``29xpq``, the N170 ``pfde9``): from its folder *… All Data and
+  Scripts*, ``--fetch`` downloads, through OSF's API, only the files the
+  run reads (each subject's, 100 to 180 MB, and their scores; not the whole
+  folder) into ``--cache``, once. Or download that folder yourself and give
+  ``--data`` the folder with the subject folders ``1`` … ``40`` and
+  ``EEG_ERP_Processing`` in it. A subject's ERP file missing there (the
+  N170's subject 3) is noted, and the rest compared.
 
 ::
 
@@ -59,12 +68,13 @@ them when it runs:
 ``--level A`` or ``--level B`` runs one level (default: both).
 
 **Level A** compares each step with theirs, in two parts (``N`` the subject,
-``C`` the component; the P3's and the N400's files have ``_shifted``
-after ``C``).
+``C`` the component; every component's but the MMN's files have
+``_shifted`` after ``C``).
 
 **Part 1** (raw to high-pass): ``N_C.set`` (1024 Hz) → Resample 256 Hz →
-Re-reference to the mean of P9 and P10 → Pick channels (their 31, without P9
-and P10) → IIR filter (zero-phase), high-pass 0.1 Hz, Butterworth order 1
+Re-reference to the mean of P9 and P10 (the N170: of all 33) → Pick
+channels (their 31, without P9 and P10) → IIR filter (zero-phase),
+high-pass 0.1 Hz, Butterworth order 1
 (ERPLAB's "order 2" is the forward-backward order: ``butter(order / 2)``).
 Compared with ``N_C_ds_reref_ucbip_hpfilt.set`` on those 31 channels, from
 60 s after the start to 60 s before the end. The ends differ, and the report
@@ -94,9 +104,9 @@ and d_z with the paper's.
 
 **Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with
 the electrodes' positions from the 10-05 montage (as their script looks them
-up in a 10-5 cap file) and the three EOG electrodes typed EOG (and the P3's
-letters and the N400's words shifted, as above) → part 1's steps
-(Resample 256 Hz, Re-reference to P9 and P10, Pick their 31, high-pass 0.1 Hz)
+up in a 10-5 cap file) and the three EOG electrodes typed EOG (and the stimuli
+shifted, as above) → part 1's steps
+(Resample 256 Hz, Re-reference as theirs, Pick their 31, high-pass 0.1 Hz)
 → ICA (Picard, ICLabel; only the eye class removed, at 0.9: the kind of
 component ERP CORE removed by eye; fitted and classified on the chain's
 data, as a one-chain pipeline does, not on a 1 Hz-filtered copy as ERP CORE
@@ -107,7 +117,7 @@ interpolated: the detector only proposes bad channels). The same ERPs, score
 and subjects. It passes when MeegXer's group mean falls within the 95%
 confidence interval of the published mean (the paper gives none: it is
 computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
-µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV).
+µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV).
 """
 
 from __future__ import annotations
@@ -210,6 +220,22 @@ def n400_bins(codes: list[int], onsets: list[float]) -> list[int]:
     return out
 
 
+N170_SHIFTED = (*range(1, 81), *range(100, 181))  # every stimulus
+
+
+def n170_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_N170.txt``: bin 1 a face (1 to 40), bin 2 a car (41 to 80), bin
+    3 a scrambled face (101 to 140), bin 4 a scrambled car (141 to 180), each
+    followed by a correct response (201) 200 to 1000 ms later, the next
+    event; 0 otherwise. Bins 1 and 2 are compared (their ``b5 = b1 - b2``)."""
+    ranges = ((1, 40), (41, 80), (101, 140), (141, 180))
+    out = []
+    for k, c in enumerate(codes):
+        b = next((i for i, (lo, hi) in enumerate(ranges, 1) if lo <= c <= hi), 0)
+        out.append(b if b and answered(codes, onsets, k, 1000) else 0)
+    return out
+
+
 @dataclass(frozen=True)
 class Component:
     """What differs between ERP CORE's components, as their scripts have it."""
@@ -217,11 +243,17 @@ class Component:
     name: str  # their folder and file name: MMN, P3, N400
     node: str  # its OSF component (of project thsqg)
     bins: Callable[[list[int], list[float]], list[int]]  # their bin descriptor
-    labels: tuple[str, str]  # bins 1 and 2, as MeegXer's events
+    labels: tuple[str, str]  # bins 1 and 2 (compared), as MeegXer's events
     columns: tuple[str, str]  # their counts' headings
     difference: str  # bin 1 minus bin 2, in words
     published: dict[str, float]  # Table 3's mean amplitude (N: Table 1)
     shift: tuple[tuple[int, ...], float] | None = None  # codes moved, s later
+    others: tuple[str, ...] = ()  # their further bins (3, ...), not compared
+    reference: str = "P9,P10"  # their re-reference; "" the mean of all 33
+
+    def label(self, b: int) -> str:
+        """Bin ``b``'s event name (0: not binned)."""
+        return (*self.labels, *self.others)[b - 1] if b else "other"
 
     @property
     def stem(self) -> str:
@@ -245,6 +277,12 @@ COMPONENTS = {
                       ("Unrelated", "Related"), "unrelated minus related",
                       {"mean": -7.61, "sd": 3.27, "dz": 2.33, "n": 39},
                       shift=(N400_WORDS, 0.026)),
+    # the average reference of all 33 recorded channels; faces minus cars
+    "N170": Component("N170", "pfde9", n170_bins, ("face", "car"),
+                      ("Faces", "Cars"), "faces minus cars",
+                      {"mean": -3.37, "sd": 2.71, "dz": 1.24, "n": 37},
+                      shift=(N170_SHIFTED, 0.026),
+                      others=("scrambled face", "scrambled car"), reference=""),
 }  # fmt: skip
 
 
@@ -355,6 +393,10 @@ def fetch_data(
         files = osf_children(folder[s])
         wanted = []
         for n in subject_files(comp, s, level, part1):
+            if n not in files and n.endswith(".erp"):
+                # e.g. the N170's subject 3
+                print(f"subject {s}: OSF has no {n} (ERPs not compared)", flush=True)
+                continue
             if n not in files:
                 raise FileNotFoundError(f"OSF has no {n} in {comp.name}/{s}")
             wanted.append(n)
@@ -440,6 +482,7 @@ class Measure:
     window: tuple[float, float]  # s
     channel: int  # from 1
     baseline: tuple[float, float]  # s, the measurement's own baseline
+    diffbin: int = 3  # their difference wave's bin in the ERP set
 
 
 def measure_of(path: Path) -> Measure:
@@ -448,13 +491,15 @@ def measure_of(path: Path) -> Measure:
     window = re.search(r"\ntimewindow\s*=\s*\[\s*(\d+)\s+(\d+)\s*\]", text)
     chan = re.search(r"\nchan\s*=\s*\[\s*(\d+)\s*\]", text)
     base = re.search(r"\nbaselinecorr\s*=\s*\[\s*(-?\d+)\s+(-?\d+)\s*\]", text)
+    diffbin = re.search(r"\ndiffbin\s*=\s*\[\s*(\d+)\s*\]", text)
     if not (subjects and window and chan and base):
         raise ValueError(f"{path.name}: no SUB, timewindow, chan or baselinecorr "
                          "where expected")  # fmt: skip
     return Measure(tuple(re.findall(r"'(\d+)'", subjects.group(1))),
                    (int(window.group(1)) / 1000, int(window.group(2)) / 1000),
                    int(chan.group(1)),
-                   (int(base.group(1)) / 1000, int(base.group(2)) / 1000))  # fmt: skip
+                   (int(base.group(1)) / 1000, int(base.group(2)) / 1000),
+                   int(diffbin.group(1)) if diffbin else 3)  # fmt: skip
 
 
 # --- their files ---------------------------------------------------------------
@@ -539,14 +584,15 @@ def their_scores(path: Path) -> dict[str, float]:
 # --- MeegXer's pipelines ---------------------------------------------------------
 
 
-def part1_pipeline(keep: list[str]) -> dict[str, Any]:
+def part1_pipeline(keep: list[str], reference: str = "P9,P10") -> dict[str, Any]:
     from meegxer.core.manifest import SPEC_VERSION
 
     return {"spec_version": SPEC_VERSION, "nodes": [
         {"id": "input", "node": "meegxer.core.file"},
         {"id": "rs1", "node": "meegxer.nodes.resample", "params": {"sfreq": SFREQ}},
         {"id": "ref1", "node": "meegxer.nodes.rereference",
-         "params": {"mode": "channels", "channels": "P9,P10", "exclude_bads": False}},
+         "params": {"mode": "channels", "channels": reference,
+                    "exclude_bads": False}},
         {"id": "pick1", "node": "meegxer.nodes.pick_channels",
          "params": {"keep_labels": ",".join(keep)}},
         {"id": "hp1", "node": "meegxer.nodes.iir_filter_zerophase",
@@ -568,10 +614,15 @@ def part2_pipeline(comp: Component, components: list[int]) -> dict[str, Any]:
     ]}  # fmt: skip
 
 
-def level_b_pipeline(comp: Component, keep: list[str]) -> dict[str, Any]:
+def level_b_pipeline(
+    comp: Component, keep: list[str], reference: str = "P9,P10"
+) -> dict[str, Any]:
     """Part 1's steps, then ICA (eye components only), the Amplitude detector
     and Epochs (rejecting what it marks BAD)."""
-    pipeline = part1_pipeline(keep)
+    pipeline = part1_pipeline(keep, reference)
+    if not comp.reference:  # the mean of all 33: the EOG electrodes are in it
+        ref = next(n for n in pipeline["nodes"] if n["id"] == "ref1")
+        ref["channel_types"] = ["eeg", "eog"]  # and re-referenced, as theirs
     pick = next(n for n in pipeline["nodes"] if n["id"] == "pick1")
     pick["params"]["keep_eog"] = True  # the EOG electrodes, typed EOG here
     pipeline["nodes"] += [
@@ -642,7 +693,9 @@ def run_part1(folder: Path, comp: Component, s: str, sub: Subject) -> None:
                                  verbose="error")  # fmt: skip
     raw.set_channel_types(dict.fromkeys(raw.ch_names, "eeg"))  # all re-referenced
     raw.set_annotations(None)  # the events are not needed here
-    out = run(part1_pipeline(keep), raw)
+    # their reference: P9 and P10, or the mean of all 33 recorded channels
+    # (the N170: avgchan(1:33), the EOG electrodes included)
+    out = run(part1_pipeline(keep, comp.reference or ",".join(raw.ch_names)), raw)
     n = min(out.n_times, ref.n_times)
     got = out.get_data(picks=keep)[:, :n]
     want = ref.get_data(picks=keep)[:, :n]
@@ -700,7 +753,7 @@ def run_part2(
         sub.notes.append(f"{mismatch} events binned differently from their event list")
     labels = []
     for key, b in zip(keys, rule, strict=True):
-        name = comp.labels[b - 1] if b else "other"
+        name = comp.label(b)
         labels.append(f"flagged {name}" if key in flagged else name)
     # EEGLAB's epoch (epoch.m) time-locks each epoch to the sample at or
     # before its event, floor(latency); MeegXer to the nearest sample. Their
@@ -727,8 +780,10 @@ def run_part2(
     sub.part2["n2"] = float(len(epochs[two]))
     sub.score = mean_amplitude(diff, times, measure.window, measure.baseline)
     erp_path = folder / s / f"{s}_{comp.name}_erp_ar_diff_waves.erp"
-    if erp_path.exists():
-        wave, their_times = their_erp(erp_path, channel, 3)
+    if not erp_path.exists():
+        sub.notes.append(f"no {erp_path.name}: their ERPs not compared")
+    else:
+        wave, their_times = their_erp(erp_path, channel, measure.diffbin)
         n = min(len(wave), len(diff))
         assert np.allclose(times[:n], their_times[:n], atol=1e-6), "epoch times differ"
         sub.part2["erp_max_uv"] = float(np.abs(diff[:n] - wave[:n]).max())
@@ -746,15 +801,16 @@ def run_level_b(
     raw.set_channel_types({c: "eog" for c in raw.ch_names if c in EOG})
     raw.set_montage("colin27_1005", match_case=False, on_missing="ignore")
     keep = [c for c in raw.ch_names if c not in ("P9", "P10")]  # their 31
+    reference = comp.reference or ",".join(raw.ch_names)  # all 33, EOG included
     ann = raw.annotations
     codes = [code(d) for d in ann.description]
     # their display delay corrected on the input, as their script 1 does
     # (by decision: a fact of their recording, not a processing step)
     onsets = shifted(ann.onset, codes, comp, raw.info["sfreq"])
     rule = comp.bins(codes, list(onsets))
-    labels = [comp.labels[b - 1] if b else "other" for b in rule]
+    labels = [comp.label(b) for b in rule]
     raw.set_annotations(mne.Annotations(onsets, ann.duration, labels))
-    epochs = run(level_b_pipeline(comp, keep), raw, output="ep1")
+    epochs = run(level_b_pipeline(comp, keep, reference), raw, output="ep1")
     channel = keep[measure.channel - 1]
     one, two = comp.labels
     diff = (epochs[one].average(picks=[channel]).data[0]

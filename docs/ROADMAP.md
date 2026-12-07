@@ -228,9 +228,13 @@ reference.
    theirs; level B 6.365 µV, within [5.11, 7.47] µV. Then the N400 (the
    same 26 ms shift of the words; a correct answer within 1500 ms): level
    A every score within 0.0005 µV, the group -7.610 µV (SD 3.268, d_z
-   2.33) as theirs; level B -8.349 µV, within [-8.67, -6.55] µV. Next: the
-   N170 (average reference), then the N2pc, LRP and ERN (response-locked,
-   other baselines).
+   2.33) as theirs; level B -8.349 µV, within [-8.67, -6.55] µV. Then the
+   N170 (their average reference of all 33 recorded channels, the EOG
+   electrodes included; four bins, faces minus cars): level A every score
+   within 0.0005 µV, the group -3.366 µV (SD 2.712, d_z 1.24) as theirs;
+   level B -3.325 µV, within [-4.27, -2.47] µV. Next: the N2pc
+   (contralateral minus ipsilateral), then the LRP and ERN
+   (response-locked, other baselines).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
