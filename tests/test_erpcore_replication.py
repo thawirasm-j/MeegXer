@@ -601,3 +601,27 @@ def test_reads_a_window_before_the_event(tmp_path: Path) -> None:
                       "diffbin = [1];\nbaselinecorr = [-800 -600];\n")  # fmt: skip
     m = tool().measure_of(script)
     assert m.window == (-0.1, 0.0) and m.baseline == (-0.8, -0.6) and m.diffbin == 1
+
+
+def test_the_ern_bin_rule_and_epochs() -> None:
+    """``BDF_ERN.txt`` bins 1 and 2, response-locked: an incorrect response
+    (211, 112, 221, 122) or a correct one (111, 212, 121, 222), 200 to 1000
+    ms after any target (11, 12, 21, 22), the event before; epochs -600 to
+    400 ms, baseline -400 to -200 ms."""
+    mod = tool()
+    codes = [11, 211, 12, 212, 21, 121, 22, 122, 11, 111, 201, 111]
+    onsets = [0.0, 0.3, 2.0, 3.0, 4.0, 4.199, 6.0, 6.5, 8.0, 9.001, 10.0, 10.5]
+    assert mod.ern_bins(codes, onsets) == [
+        0, 1,  # incorrect, at 300 ms
+        0, 2,  # correct, at 1000 ms (the end, included)
+        0, 0,  # correct, at 199 ms: too early
+        0, 1,  # incorrect, incompatible flankers
+        0, 0,  # correct, at 1001 ms: too late
+        0, 0,  # a response after something else than a target
+    ]  # fmt: skip
+    ern = mod.COMPONENTS["ERN"]
+    params = mod.part2_pipeline(ern, [1])["nodes"][-1]["params"]
+    assert (params["tmin"], params["tmax"]) == (-0.6, 0.4)
+    assert (params["baseline_start"], params["baseline_end"]) == (-0.4, -0.2)
+    low, high = mod.published_ci(ern)  # -9.26, SD 5.90, N 36
+    assert (round(low, 2), round(high, 2)) == (-11.26, -7.26)

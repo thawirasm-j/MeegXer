@@ -240,7 +240,11 @@ reference.
    -800 to -600 ms; contralateral minus ipsilateral to the hand at C3 and
    C4): level A every score within 0.0005 µV, the group -2.402 µV (SD
    0.939, d_z 2.56) as theirs; level B -2.376 µV, within [-2.71, -2.09]
-   µV. Next: the ERN (response-locked, incorrect minus correct), the last.
+   µV. Then the ERN (response-locked: epochs -600 to 400 ms, baseline -400
+   to -200 ms; incorrect minus correct at FCz, 0 to 100 ms): level A every
+   score within 0.0005 µV, the group -9.264 µV (SD 5.900, d_z 1.57) as
+   theirs; level B -10.202 µV, within [-11.26, -7.26] µV. All seven ERP
+   CORE components now replicate at both levels (`docs/TESTING.md` §AJ).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
