@@ -1377,17 +1377,17 @@ when convenient (the maintainer: a minor point, the shortcuts are enough):
 pin MeegXer while it runs, close it, start it from the pin (the pin stays;
 one button, MeegXer's icon).
 
-## AJ. ERP CORE replication, levels A and B (the MMN, the P3 and the N400)
+## AJ. ERP CORE replication, levels A and B (the MMN, P3, N400 and N170)
 
 `tools/erpcore_replication.py` runs an ERP CORE component's pipeline (the
-MMN, or the P3 or the N400 with `--component`) in MeegXer with
+MMN, or the P3, N400 or N170 with `--component`) in MeegXer with
 their own choices (their ICA weights and components, their interpolated
 channels, the epochs their artifact detection flagged) and compares each
 stage and each person's score with theirs (level A), and runs MeegXer's own
 automatic pipeline on their raw recordings (level B: ICA removing eye
 components by ICLabel, the Amplitude detector), whose group mean must fall
 within the 95% CI of the published mean (MMN [-2.26, -1.46] µV, P3 [5.11,
-7.47] µV, N400 [-8.67, -6.55] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
+7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
 data with the intermediate files, from OSF.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
@@ -1395,7 +1395,8 @@ file names, fields and layout (`tests/test_erpcore_replication.py`; its
 events lie between samples, as after their resampling), its readers on ERP
 CORE's real spreadsheets and measurement script from GitHub, and both levels
 on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
-(AJ3, AJ4), the P3's 34 (AJ5, AJ6) and the N400's 39 (AJ7, AJ8).
+(AJ3, AJ4), the P3's 34 (AJ5, AJ6), the N400's 39 (AJ7, AJ8) and the
+N170's 37 (AJ9, AJ10).
 
 1. Pull `main`, `uv sync --all-packages`.
 2. Fetch and run on three subjects first:
@@ -1442,7 +1443,12 @@ on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
    subjects), with *Unrelated* and *Related* for the counts (a correct
    answer 200 to 1500 ms after the target word); the published values are
    -7.61 µV, 3.27, 2.33, N = 39, and level B passes within [-8.67, -6.55] µV.
-7. Send the reports back (they hold numbers only, no data).
+7. The N170: the same with `--component N170` (`-o erpcore-n170.md`; 37
+   subjects, their average reference), with *Faces* and *Cars* for the
+   counts; subject 3 notes that its ERP file is not on OSF (the rest is
+   compared). The published values are -3.37 µV, 2.71, 1.24, N = 37, and
+   level B passes within [-4.27, -2.47] µV.
+8. Send the reports back (they hold numbers only, no data).
 
 | Item | Value / result | Notes |
 |---|---|---|
@@ -1454,3 +1460,5 @@ on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
 | AJ6 P3 level B | passed | Claude (Linux, 2026-12-07): group 6.365 µV, SD 3.528, d_z 1.80, N 34, within [5.11, 7.47] µV. Per subject, 22–40 rare letters kept of 27–40 binned (fewest: subjects 22, 5, 1), scores within 3.4 µV of theirs (largest: 32, 3, 4, 25) | |
 | AJ7 N400 level A | passed | Claude (Linux, 2026-12-07, `--component N400 --fetch`, all 39 from OSF, 25 min with level B): every score within 0.0005 µV of theirs; group -7.610 µV, SD 3.268, d_z 2.33, N 39, as their scores (published -7.61, 3.27, 2.33); no notes (their bins, with the 1500 ms response rule); ERP max 0.002–0.090 µV; ICA removed 9.6e-8–2.2e-7; Part 1 relative RMS 9.9e-8–1.2e-4, ends settled in 20.5–23 s except subjects 30 (41.5 s), 29 (103 s), 16 (145 s), 4 (156 s) and 39 (186 s), whose interior max (0.02–0.044 µV, against ≤ 0.006 µV) also stands out: each has a channel reaching 36 to 234 mV (16 VEOG_lower 211 mV, 29 P4 234 mV, 39 Oz 189 mV), and the difference grows with the signal (relative RMS ≤ 4.6e-6), as the P3's subject 39 | |
 | AJ8 N400 level B | passed | Claude (Linux, 2026-12-07): group -8.349 µV, SD 3.746, d_z 2.23, N 39, within [-8.67, -6.55] µV. Per subject, 25–60 unrelated targets kept (fewest: subjects 17, 25 of 58; 33, 26 of 58), scores within 5.7 µV of theirs (largest: 29, 35, 4, 25) | |
+| AJ9 N170 level A | passed | Claude (Linux, 2026-12-07, `--component N170 --fetch`, all 37 from OSF): every score within 0.0005 µV of theirs; group -3.366 µV, SD 2.712, d_z 1.24, N 37, as their scores (published -3.37, 2.71, 1.24); one note: subject 3's `3_N170_erp_ar_diff_waves.erp` is not on OSF (only its odd/even halves), so its ERPs are not compared (its score is); ERP max 0.0003–0.073 µV; ICA removed 7.3e-8–2.0e-7; Part 1 relative RMS 3.8e-7–3.2e-4, ends settled in 20.4–22.7 s except subjects 29 (161 s), 35 (173 s), 32 (195 s), 24 (216 s), 19 (261 s), 21 (264 s) and 20 (274 s). 29 and 35 have a channel reaching 363 and 36 mV (as AJ5, AJ7). The others' interior differences stay just above the 0.01 µV threshold (max 0.010–0.016 µV) far from the ends: their average reference sums 33 raw channels in single precision (EEGLAB's data), with offsets up to 41 mV, which rounds by up to 0.014 µV (subjects 19, 20; 0.002 µV with P9/P10) | |
+| AJ10 N170 level B | passed | Claude (Linux, 2026-12-07): group -3.325 µV, SD 2.965, d_z 1.12, N 37, within [-4.27, -2.47] µV; the reference the mean of all 33 recorded channels, the EOG electrodes re-referenced too (`channel_types` eeg and eog on the strip), as theirs. Per subject, 23–80 faces kept (fewest: 33, 23 of 78; 29, 55 of 78), scores within 5.7 µV of theirs (largest: 29, 31, 28, 3) | |
