@@ -130,6 +130,10 @@ def _entities_of(source: Source) -> tuple[dict[str, str], Path | None, Path | No
     raw_file = Path(files[0]).resolve() if files else None
     params = source.params
     if source.manifest.name == "meegxer.core.bids":
+        from meegxer.core.sources import BidsSource
+
+        if isinstance(source, BidsSource):  # "any task" (session, run) is the
+            params = source._resolved()  # dataset's only one, as the input reads
         entities = {k: str(params.get(k, "")) for k, _ in ENTITY_ORDER}
         root = Path(str(params["root"])).resolve() if params.get("root") else None
         return {k: v for k, v in entities.items() if v}, root, raw_file
