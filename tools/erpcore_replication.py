@@ -1,4 +1,5 @@
-"""ERP CORE replication (M12.3): the MMN, P3, N400 and N170, at levels A and B.
+"""ERP CORE replication (M12.3): the MMN, P3, N400, N170 and N2pc, at levels A
+and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -36,6 +37,13 @@ and compares the group effect with the published one.
   and the reference is the mean of all 33 recorded channels (their
   ``avgchan(1:33)``: the EOG electrodes included, and re-referenced) instead
   of P9 and P10, which are left out afterwards as for the others.
+- **N2pc** (visual search): targets on the left (111, 112, 211, 212) and on
+  the right (121, 122, 221, 222), each followed by a correct response (201)
+  200 to 1000 ms later; the score contralateral minus ipsilateral at PO7 and
+  PO8, the mean of both sides (their ``N2pc_Diff_Wave.txt``:
+  ``((b1@RH+b2@LH)/2 - (b1@LH+b2@RH)/2)``; their ERP channel ``PO7/PO8``),
+  200 to 275 ms; published -1.14 µV (SD 1.15, d_z 1.00, N 35). Every
+  stimulus is shifted 26 ms.
 
 The values are the paper's Table 3 (mean amplitude of the difference wave),
 with N from its Table 1; the window and channel are read from their
@@ -49,12 +57,12 @@ them when it runs:
   (``lucklab/ERP_CORE`` ``c18b43d``): which components, which channels, the
   subjects measured, the window and the channel;
 - their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one
-  of the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the
-  N400 ``29xpq``, the N170 ``pfde9``): from its folder *… All Data and
-  Scripts*, ``--fetch`` downloads, through OSF's API, only the files the
-  run reads (each subject's, 100 to 180 MB, and their scores; not the whole
-  folder) into ``--cache``, once. Or download that folder yourself and give
-  ``--data`` the folder with the subject folders ``1`` … ``40`` and
+  of the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the N400
+  ``29xpq``, the N170 ``pfde9``, the N2pc ``yefrq``): from its folder *… All
+  Data and Scripts*, ``--fetch`` downloads, through OSF's API, only the
+  files the run reads (each subject's, 100 to 180 MB, and their scores; not
+  the whole folder) into ``--cache``, once. Or download that folder yourself
+  and give ``--data`` the folder with the subject folders ``1`` … ``40`` and
   ``EEG_ERP_Processing`` in it. A subject's ERP file missing there (the
   N170's subject 3) is noted, and the rest compared.
 
@@ -94,7 +102,8 @@ each epoch to the sample at or before its event (``floor``) where MeegXer
 takes the nearest, so the events are put on EEGLAB's samples (their choice,
 as the components and the flags). Their events are matched with MeegXer's by
 position, within 0.01 sample. The ERPs are each bin's mean, the difference
-wave bin 1 minus bin 2, the score its mean amplitude over their window at
+wave bin 1 minus bin 2 (the N2pc: contralateral minus ipsilateral), the
+score its mean amplitude over their window at
 their channel (ERPLAB's ``meanbl``: the samples nearest the window's ends,
 both included, less the mean from -200 to 0 ms the same way, as their
 measurement script asks). Compared with ``…_ica_corr.set`` (after the
@@ -117,7 +126,8 @@ interpolated: the detector only proposes bad channels). The same ERPs, score
 and subjects. It passes when MeegXer's group mean falls within the 95%
 confidence interval of the published mean (the paper gives none: it is
 computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
-µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV).
+µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV,
+N2pc [-1.54, -0.74] µV).
 """
 
 from __future__ import annotations
@@ -236,6 +246,24 @@ def n170_bins(codes: list[int], onsets: list[float]) -> list[int]:
     return out
 
 
+N2PC_LEFT = (111, 112, 211, 212)  # the target on the left (blue 1xx, pink 2xx)
+N2PC_RIGHT = (121, 122, 221, 222)
+
+
+def n2pc_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_N2pc.txt``: bin 1 a target on the left, bin 2 on the right
+    (either colour; their bins 3 to 6 split them by colour), each followed
+    by a correct response (201) 200 to 1000 ms later, the next event; 0
+    otherwise."""
+    out = []
+    for k, c in enumerate(codes):
+        if c in N2PC_LEFT + N2PC_RIGHT and answered(codes, onsets, k, 1000):
+            out.append(1 if c in N2PC_LEFT else 2)
+        else:
+            out.append(0)
+    return out
+
+
 @dataclass(frozen=True)
 class Component:
     """What differs between ERP CORE's components, as their scripts have it."""
@@ -250,6 +278,7 @@ class Component:
     shift: tuple[tuple[int, ...], float] | None = None  # codes moved, s later
     others: tuple[str, ...] = ()  # their further bins (3, ...), not compared
     reference: str = "P9,P10"  # their re-reference; "" the mean of all 33
+    pair: tuple[str, str] | None = None  # lateralized: left channel, right
 
     def label(self, b: int) -> str:
         """Bin ``b``'s event name (0: not binned)."""
@@ -283,6 +312,12 @@ COMPONENTS = {
                       {"mean": -3.37, "sd": 2.71, "dz": 1.24, "n": 37},
                       shift=(N170_SHIFTED, 0.026),
                       others=("scrambled face", "scrambled car"), reference=""),
+    # contralateral minus ipsilateral at PO7 and PO8 (their N2pc_Diff_Wave.txt:
+    # LH channel 9 with RH channel 26); their measured channel 9 is the pair's
+    "N2pc": Component("N2pc", "yefrq", n2pc_bins, ("left", "right"),
+                      ("Left", "Right"), "contralateral minus ipsilateral",
+                      {"mean": -1.14, "sd": 1.15, "dz": 1.00, "n": 35},
+                      shift=(N2PC_LEFT + N2PC_RIGHT, 0.026), pair=("PO7", "PO8")),
 }  # fmt: skip
 
 
@@ -773,8 +808,7 @@ def run_part2(
     epochs = run(pipeline, raw, ica=ica, output="ep1")
     channel = ref.ch_names[measure.channel - 1]
     one, two = comp.labels
-    diff = (epochs[one].average(picks=[channel]).data[0]
-            - epochs[two].average(picks=[channel]).data[0]) * 1e6  # fmt: skip
+    diff = difference_wave(epochs, comp, channel)
     times = epochs.times
     sub.part2["n1"] = float(len(epochs[one]))
     sub.part2["n2"] = float(len(epochs[two]))
@@ -783,7 +817,8 @@ def run_part2(
     if not erp_path.exists():
         sub.notes.append(f"no {erp_path.name}: their ERPs not compared")
     else:
-        wave, their_times = their_erp(erp_path, channel, measure.diffbin)
+        label = "/".join(comp.pair) if comp.pair else channel  # e.g. PO7/PO8
+        wave, their_times = their_erp(erp_path, label, measure.diffbin)
         n = min(len(wave), len(diff))
         assert np.allclose(times[:n], their_times[:n], atol=1e-6), "epoch times differ"
         sub.part2["erp_max_uv"] = float(np.abs(diff[:n] - wave[:n]).max())
@@ -813,8 +848,7 @@ def run_level_b(
     epochs = run(level_b_pipeline(comp, keep, reference), raw, output="ep1")
     channel = keep[measure.channel - 1]
     one, two = comp.labels
-    diff = (epochs[one].average(picks=[channel]).data[0]
-            - epochs[two].average(picks=[channel]).data[0]) * 1e6  # fmt: skip
+    diff = difference_wave(epochs, comp, channel)
     sub.level_b = {
         "score": mean_amplitude(diff, epochs.times, measure.window, measure.baseline),
         "n1": float(len(epochs[one])),
@@ -822,6 +856,25 @@ def run_level_b(
         "binned1": float(rule.count(1)),
         "binned2": float(rule.count(2)),
     }
+
+
+def difference_wave(epochs: Any, comp: Component, channel: str) -> np.ndarray:
+    """Their difference wave at ``channel`` (µV): bin 1 minus bin 2 there, or
+    for a lateralized component (``pair``: a left channel and its right
+    homologue) contralateral minus ipsilateral to bin 1's side (left) and
+    bin 2's (right), each the mean of the two bins (their
+    ``((b1@RH+b2@LH)/2 - (b1@LH+b2@RH)/2)``)."""
+    one, two = (epochs[label] for label in comp.labels)
+    if comp.pair is None:
+        wave = one.average(picks=[channel]).data[0] - two.average(
+            picks=[channel]).data[0]  # fmt: skip
+        return np.asarray(wave) * 1e6
+    left, right = comp.pair
+    a = one.average(picks=[left, right]).data  # targets on the left
+    b = two.average(picks=[left, right]).data  # on the right
+    contra = (a[1] + b[0]) / 2
+    ipsi = (a[0] + b[1]) / 2
+    return np.asarray(contra - ipsi) * 1e6
 
 
 def mean_amplitude(
