@@ -221,8 +221,12 @@ reference.
    -1.855 µV (SD 1.224, d_z 1.52), as theirs (after a fix in the tool:
    their events lie between samples after resampling, and EEGLAB's epoch
    time-locks to the sample at or before an event). Level B passes: -1.863
-   µV, within [-2.26, -1.46] µV. Next, by the maintainer's decision: more
-   ERP CORE components, or the resting-state dataset.
+   µV, within [-2.26, -1.46] µV. Then the P3 (decided 2026-12-07: more ERP
+   CORE components next; the display's 26 ms delay corrected on the input
+   by the tool, as their script 1 does, not by a strip): level A every
+   score within 0.0005 µV, the group 6.291 µV (SD 3.387, d_z 1.86) as
+   theirs; level B 6.365 µV, within [5.11, 7.47] µV. Next: the N400, then
+   the N170, N2pc, LRP and ERN (response-locked, other baselines).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
