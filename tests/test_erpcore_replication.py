@@ -432,3 +432,35 @@ def test_the_p3_s_files_and_published_values() -> None:
     assert mod.MATERIALS["components"].format(c="P3") == (
         "P3/EEG_ERP_Processing/ICA_Components_P3.xlsx"
     )
+
+
+def test_the_n400_bin_rule() -> None:
+    """``BDF_N400.txt``: a target word, unrelated (221, 222) or related
+    (211, 212), whose next event is a correct response (201) 200 to 1500 ms
+    later; the primes (111 to 122) are never binned."""
+    rule = tool().n400_bins
+    codes = [121, 221, 201, 111, 212, 201, 122, 222, 201, 112, 211, 202, 211, 201]
+    onsets = [0.0, 1.0, 2.5, 4.0, 5.0, 5.2, 7.0, 8.0, 9.501, 11.0, 12.0, 12.5,
+              14.0, 14.199]  # fmt: skip
+    assert rule(codes, onsets) == [
+        0, 1, 0,  # prime; unrelated, answered at 1500 ms (the end, included)
+        0, 2, 0,  # prime; related, at 200 ms (the start, included)
+        0, 0, 0,  # prime; unrelated, at 1501 ms: too late
+        0, 0, 0,  # prime; related, a wrong answer (202)
+        0, 0,  # related, at 199 ms: too early
+    ]  # fmt: skip
+
+
+def test_the_n400_s_shift_files_and_published_values() -> None:
+    """Their script 1 moves the primes and the targets (not the responses)
+    26 ms later, as the P3's letters."""
+    mod = tool()
+    n400 = mod.COMPONENTS["N400"]
+    onsets = np.array([1.0, 2.0, 3.0])
+    got = mod.shifted(onsets, [111, 221, 201], n400, 1024.0)
+    np.testing.assert_allclose(got, [1.0 + 26 / 1024, 2.0 + 26 / 1024, 3.0])
+    names = mod.subject_files(n400, "7", "A", part1=False)
+    assert "7_N400_shifted_ds_reref_ucbip_hpfilt_ica_weighted.set" in names
+    assert mod.scores_name(n400) == "Mean_Amplitude_Diff_Waves_N400.txt"
+    low, high = mod.published_ci(n400)  # -7.61, SD 3.27, N 39
+    assert (round(low, 2), round(high, 2)) == (-8.67, -6.55)
