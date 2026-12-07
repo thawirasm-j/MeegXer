@@ -50,8 +50,24 @@ def test_offline_run_writes_bids_derivatives(
             assert time.monotonic() < deadline, "offline run did not finish"
             pump(qapp, 0.1)
         folder = root / "derivatives" / "meegxer" / "sub-01" / "eeg"
-        assert (folder / "sub-01_task-rest_desc-clean_eeg.set").is_file()
+        signal = folder / "sub-01_task-rest_desc-clean_eeg.set"
+        assert signal.is_file()
         assert (folder / "sub-01_task-rest_desc-clean_meegxer.json").is_file()
+        assert f"Saved {signal}" in win.logbox.toPlainText()  # where it went
+        # again: the file from before is kept, and the window says so
+        win.start()
+        deadline = time.monotonic() + 60
+        while "Not saved" not in win.logbox.toPlainText():
+            assert win.offline_state != "error", win.logbox.toPlainText()
+            assert time.monotonic() < deadline, "offline run did not finish"
+            pump(qapp, 0.1)
+        log = win.logbox.toPlainText()
+        assert (
+            f"Not saved: {signal} exists, so the file from before is kept. "
+            "Turn on Overwrite on the BIDS dataset strip to replace it."
+        ) in log
+        pump(qapp, 1.5)  # the status line follows on the next poll
+        assert "not saved: existed (see the log)" in win.status_line.text()
     finally:
         win.close()
 
@@ -96,6 +112,7 @@ def test_empty_subject_runs_every_subject_and_shows_the_last(
         assert "done 3, skipped 0 (already done), failed 0" in log
         assert "Showing sub-03_task-rest" in log
         assert "one file cannot hold every recording" in log
+        assert f"Saved to {deriv}" in log
         assert win.offline_total == 250 * 12  # the views show the last subject
     finally:
         win.close()

@@ -178,7 +178,8 @@ in its own process (`0`: one per CPU; default 1, one after another);
 `--bids-out` writes the derivatives elsewhere than `RAW_ROOT/derivatives/meegxer`. The pipeline input's
 Recording settings (channel renames, types, montage, bad channels) apply to every
 recording. A recording whose session file (`_meegxer.json`, written last) exists is
-skipped unless `--overwrite`, so rerunning the same command continues an
+skipped unless `--overwrite` (or the BIDS writer's own `overwrite`, which replaces
+this recording's files), so rerunning the same command continues an
 interrupted run; a recording interrupted while being written is done again. A
 failing recording is reported and the others still run. The command exits with
 status 1 if any failed, else 2 if any stopped at a review strip not yet reviewed

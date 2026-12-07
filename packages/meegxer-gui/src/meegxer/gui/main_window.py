@@ -191,6 +191,9 @@ def plain_error(text: str) -> str:
     return last
 
 
+_EXISTS = " exists, not saved (overwrite replaces it)"  # a sink's note (core)
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -229,6 +232,7 @@ class MainWindow(QMainWindow):
         self.offline_sfreq = 0.0
         self.offline_total = 0
         self.offline_state = ""
+        self.offline_unsaved = 0  # files the last offline run did not save (existed)
         self._previewing = False  # the offline run under way only shows the input
         self._run_after_preview = False  # Run offline pressed during the preview
         # another pipeline was opened since the daemon's last offline run: its
@@ -1923,6 +1927,8 @@ class MainWindow(QMainWindow):
                 self._transport()  # the progress bar follows the recordings
             return
         self.offline_state = state
+        self.offline_unsaved = sum(str(note).endswith(_EXISTS)
+                                   for note in offline.get("skipped", []))  # fmt: skip
         if state in ("done", "review"):  # the strips' events too (a review's)
             reply = self.call("offline_events")
             if reply is not None:
@@ -1943,10 +1949,17 @@ class MainWindow(QMainWindow):
                          f"Showing {recordings['current']}.")  # fmt: skip
                 for failure in recordings["failed"]:
                     self.log(f"Failed: {failure}")
+                if skipped:
+                    self.log("The recordings skipped were done by an earlier run: "
+                             "turn on Overwrite on the BIDS writer to run them "
+                             "again.")  # fmt: skip
                 if recordings.get("summary"):
                     self.log(f"QC summary: {recordings['summary']}")
+            verb = "Saved to" if recordings else "Saved"  # all subjects: the folders
+            for path in offline.get("saved", []):
+                self.log(f"{verb} {path}")
             for note in offline.get("skipped", []):
-                self.log(f"Not saved: {note}")
+                self.log(self._not_saved(str(note)))
         elif state == "error":
             self.log(f"Offline run failed: {plain_error(str(offline.get('error')))}")
         elif state == "stopped" and previewed:
@@ -2090,6 +2103,20 @@ class MainWindow(QMainWindow):
                          "kept); the run goes on.")  # fmt: skip
             self.log(saved if method == "submit_review" else "Review cancelled.")
 
+    def _not_saved(self, note: str) -> str:
+        """A skipped save in words: an existing file kept names its strip's
+        Overwrite (a rerun with new settings otherwise keeps the old file)."""
+        if not note.endswith(_EXISTS):
+            return f"Not saved: {note}"
+        who, _, path = note.removesuffix(_EXISTS).rpartition(": ")
+        strip_id = who.rpartition(": ")[2]  # all subjects: "recording: strip"
+        strip = next((s for s in self.doc.strips if s.id == strip_id), None)
+        name = f"the {title(strip.node, strip.params)} strip" if strip else "its strip"
+        return (
+            f"Not saved: {path} exists, so the file from before is kept. "
+            f"Turn on Overwrite on {name} to replace it."
+        )
+
     def _meters(self, status: dict[str, Any]) -> None:
         if self.doc.mode == "offline":
             rec = self.offline_recordings
@@ -2099,6 +2126,10 @@ class MainWindow(QMainWindow):
             state = "stopping…" if self.offline_stopping else self.offline_state
             if self._previewing and state == "running":
                 state = "reading the recording…"
+            unsaved = self.offline_unsaved if state == "done" else 0
+            if unsaved:  # an earlier run's file kept: easy to miss in the log
+                where += (f" · {unsaved} file{'s' if unsaved != 1 else ''} not saved: "
+                          "existed (see the log)")  # fmt: skip
             self.status_line.setText(f"offline: {state or 'ready'}{where}")
             return
         running = status.get("running")

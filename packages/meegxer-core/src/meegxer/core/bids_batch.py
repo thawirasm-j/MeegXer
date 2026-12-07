@@ -84,7 +84,8 @@ def prepare_recording(
     target = target_for(graph, writer.params)
     # the session file is written last: without it the recording is unfinished
     # (e.g. interrupted while writing) and is done again
-    done = target.path("meegxer.json").exists() and not overwrite
+    # the writer's own Overwrite runs a finished recording again too
+    done = target.path("meegxer.json").exists() and not writer.params["overwrite"]
     if not done and target.path("eeg.set").exists():
         ensure_writer(graph, root, True)  # replace the partial files
     return PreparedRecording(recording_label(params), target, done, notes)
