@@ -1389,7 +1389,8 @@ components by ICLabel, the Amplitude detector), whose group mean must fall
 within the 95% CI of the published mean (MMN [-2.26, -1.46] µV, P3 [5.11,
 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV, N2pc [-1.54, -0.74] µV, LRP [-2.71, -2.09] µV,
 ERN [-11.26, -7.26] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
-data with the intermediate files, from OSF.
+data with the intermediate files, from OSF. The results are summarized in
+`docs/ERP_CORE.md`.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
 file names, fields and layout (`tests/test_erpcore_replication.py`; its
