@@ -1,5 +1,5 @@
-"""ERP CORE replication (M12.3): the MMN, P3, N400, N170, N2pc and LRP, at
-levels A and B.
+"""ERP CORE replication (M12.3): all seven components (MMN, P3, N400,
+N170, N2pc, LRP and ERN), at levels A and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -51,6 +51,11 @@ and compares the group effect with the published one.
   epochs -800 to 200 ms, baseline -800 to -600 ms (their ``pop_epochbin``);
   published -2.40 µV (SD 0.94, d_z 2.56, N 37). The targets are shifted
   26 ms, the responses not.
+- **ERN** (the same flankers recordings), response-locked: incorrect
+  responses (211, 112, 221, 122) minus correct ones (111, 212, 121, 222),
+  200 to 1000 ms after a target, at FCz, 0 to 100 ms; epochs -600 to 400
+  ms, baseline -400 to -200 ms; published -9.26 µV (SD 5.90, d_z 1.57, N
+  36). The targets are shifted, as for the LRP.
 
 The values are the paper's Table 3 (mean amplitude of the difference wave),
 with N from its Table 1; the window and channel are read from their
@@ -65,13 +70,14 @@ them when it runs:
   subjects measured, the window and the channel;
 - their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one of
   the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the N400
-  ``29xpq``, the N170 ``pfde9``, the N2pc ``yefrq``, the LRP ``28e6c``): from
-  its folder *… All Data and Scripts*, ``--fetch`` downloads, through OSF's
-  API, only the files the run reads (each subject's, 100 to 180 MB, and their
-  scores; not the whole folder) into ``--cache``, once. Or download that
-  folder yourself and give ``--data`` the folder with the subject folders
-  ``1`` … ``40`` and ``EEG_ERP_Processing`` in it. A subject's ERP file
-  missing there (the N170's subject 3) is noted, and the rest compared.
+  ``29xpq``, the N170 ``pfde9``, the N2pc ``yefrq``, the LRP ``28e6c``, the
+  ERN ``q6gwp``): from its folder *… All Data and Scripts*, ``--fetch``
+  downloads, through OSF's API, only the files the run reads (each subject's,
+  100 to 180 MB, and their scores; not the whole folder) into ``--cache``,
+  once. Or download that folder yourself and give ``--data`` the folder with
+  the subject folders ``1`` … ``40`` and ``EEG_ERP_Processing`` in it. A
+  subject's ERP file missing there (the N170's subject 3) is noted, and the
+  rest compared.
 
 ::
 
@@ -102,7 +108,7 @@ high-pass spreads over seconds.
 (their decomposition: 31 components on channels 1-31) → Remove components
 (their list) → Interpolate bad channels (their list; the EOG channels are not
 used to interpolate, as ERP CORE's ``ignoreChannels``) → Epochs -200 to 800
-ms, baseline -200 to 0 ms (the LRP's: above), on their two bins (the
+ms, baseline -200 to 0 ms (the LRP's and ERN's: above), on their two bins (the
 component's rule above), less the epochs their artifact detection flagged.
 Their resampling left the events between samples; EEGLAB's ``epoch``
 time-locks each epoch to the sample at or before its event (``floor``) where
@@ -112,29 +118,30 @@ MeegXer's by position, within 0.01 sample. The ERPs are each bin's mean, the
 difference wave bin 1 minus bin 2 (the N2pc and LRP: contralateral minus
 ipsilateral), the score its mean amplitude over their window at their channel
 (ERPLAB's ``meanbl``: the samples nearest the window's ends, both included,
-less the mean over their baseline, -200 to 0 ms (the LRP's -800 to -600), the
-same way, as their measurement script asks). Compared with ``…_ica_corr.set``
-(after the components are removed), ``N_C_erp_ar_diff_waves.erp`` (their ERPs)
-and ``Mean_Amplitude_Diff_Waves_C.txt`` (their scores), and the group mean, SD
-and d_z with the paper's.
+less the mean over their baseline, -200 to 0 ms (the LRP's -800 to -600, the
+ERN's -400 to -200), the same way, as their measurement script asks). Compared
+with ``…_ica_corr.set`` (after the components are removed),
+``N_C_erp_ar_diff_waves.erp`` (their ERPs) and
+``Mean_Amplitude_Diff_Waves_C.txt`` (their scores), and the group mean, SD and
+d_z with the paper's.
 
-**Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with
-the electrodes' positions from the 10-05 montage (as their script looks them
-up in a 10-5 cap file) and the three EOG electrodes typed EOG (and the stimuli
-shifted, as above) → part 1's steps
-(Resample 256 Hz, Re-reference as theirs, Pick their 31, high-pass 0.1 Hz)
-→ ICA (Picard, ICLabel; only the eye class removed, at 0.9: the kind of
-component ERP CORE removed by eye; fitted and classified on the chain's
-data, as a one-chain pipeline does, not on a 1 Hz-filtered copy as ERP CORE
-fitted theirs, by decision: ICLabel was trained on 1-100 Hz average-referenced
-data, so it may miss some) → Amplitude detector (its defaults) →
-Epochs as level A, leaving out those overlapping a BAD mark (no channel is
-interpolated: the detector only proposes bad channels). The same ERPs, score
-and subjects. It passes when MeegXer's group mean falls within the 95%
-confidence interval of the published mean (the paper gives none: it is
-computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
-µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV,
-N2pc [-1.54, -0.74] µV, LRP [-2.71, -2.09] µV).
+**Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with the
+electrodes' positions from the 10-05 montage (as their script looks them up in
+a 10-5 cap file) and the three EOG electrodes typed EOG (and the stimuli
+shifted, as above) → part 1's steps (Resample 256 Hz, Re-reference as theirs,
+Pick their 31, high-pass 0.1 Hz) → ICA (Picard, ICLabel; only the eye class
+removed, at 0.9: the kind of component ERP CORE removed by eye; fitted and
+classified on the chain's data, as a one-chain pipeline does, not on a 1
+Hz-filtered copy as ERP CORE fitted theirs, by decision: ICLabel was trained
+on 1-100 Hz average-referenced data, so it may miss some) → Amplitude detector
+(its defaults) → Epochs as level A, leaving out those overlapping a BAD mark
+(no channel is interpolated: the detector only proposes bad channels). The
+same ERPs, score and subjects. It passes when MeegXer's group mean falls
+within the 95% confidence interval of the published mean (the paper gives
+none: it is computed from its mean, SD and N, t-based, by decision): MMN
+[-2.26, -1.46] µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV,
+N170 [-4.27, -2.47] µV, N2pc [-1.54, -0.74] µV, LRP [-2.71, -2.09] µV,
+ERN [-11.26, -7.26] µV.
 """
 
 from __future__ import annotations
@@ -297,6 +304,22 @@ def lrp_bins(codes: list[int], onsets: list[float]) -> list[int]:
     return out
 
 
+ERN_INCORRECT = (211, 112, 221, 122)  # the other hand than the target asks
+ERN_CORRECT = (111, 212, 121, 222)
+
+
+def ern_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_ERN.txt`` bins 1 and 2 (response-locked): bin 1 an incorrect
+    response (211, 112, 221, 122), bin 2 a correct one (111, 212, 121, 222),
+    each 200 to 1000 ms after a target (11, 12, 21, 22), the event before; 0
+    otherwise."""
+    out = []
+    for k, c in enumerate(codes):
+        b = 1 if c in ERN_INCORRECT else 2 if c in ERN_CORRECT else 0
+        out.append(b if b and answers(codes, onsets, k, LRP_STIMULI) else 0)
+    return out
+
+
 @dataclass(frozen=True)
 class Component:
     """What differs between ERP CORE's components, as their scripts have it."""
@@ -360,6 +383,12 @@ COMPONENTS = {
                      {"mean": -2.40, "sd": 0.94, "dz": 2.56, "n": 37},
                      shift=(LRP_STIMULI, 0.026), pair=("C3", "C4"),
                      epoch=(-0.8, 0.2), baseline=(-0.8, -0.6)),
+    # response-locked; incorrect minus correct at FCz (their bin 7, b1 - b2)
+    "ERN": Component("ERN", "q6gwp", ern_bins, ("incorrect", "correct"),
+                     ("Incorrect", "Correct"), "incorrect minus correct",
+                     {"mean": -9.26, "sd": 5.90, "dz": 1.57, "n": 36},
+                     shift=(LRP_STIMULI, 0.026),
+                     epoch=(-0.6, 0.4), baseline=(-0.4, -0.2)),
 }  # fmt: skip
 
 
