@@ -244,7 +244,9 @@ reference.
    to -200 ms; incorrect minus correct at FCz, 0 to 100 ms): level A every
    score within 0.0005 µV, the group -9.264 µV (SD 5.900, d_z 1.57) as
    theirs; level B -10.202 µV, within [-11.26, -7.26] µV. All seven ERP
-   CORE components now replicate at both levels (`docs/TESTING.md` §AJ).
+   CORE components now replicate at both levels (`docs/TESTING.md` §AJ),
+   published in `docs/ERP_CORE.md` (decided 2026-12-07: a results page,
+   group values only). Still to come: the resting-state dataset.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.
