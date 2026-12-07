@@ -132,8 +132,12 @@ def subject(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     corr = xs.copy()
     corr[:31] -= np.linalg.pinv(w)[:, r] @ (w[r] @ xs[:31])
     export(Path(f"{base}_ica_corr.set"), corr, labels33, FS)
-    # --- their bins (ERPLAB's event list) and flags: one deviant flagged ---
-    samples = [round(o * FS) for o in onsets]
+    # --- their bins (ERPLAB's event list) and flags: one deviant flagged. The
+    # events lie between samples (as after their resampling); EEGLAB's epoch
+    # time-locks to the sample at or before each (floor), and their event
+    # list keeps the positions in single precision ---
+    positions = onsets * FS
+    samples = [int(np.floor(p)) for p in positions]
     bins = mod.bins_by_rule(codes)
     n = int(FS * stored.times[-1]) + 1
     lo, hi = -51, 205  # -199.2 to 800 ms (EEGLAB leaves out the last sample)
@@ -143,8 +147,8 @@ def subject(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     info = np.zeros(len(codes), dtype=[("bini", "O"), ("bepoch", "O"), ("spoint", "O")])
     epoch = np.zeros(len(kept), dtype=[("eventlatency", "O"), ("eventflag", "O")])
     for k in range(len(codes)):
-        info[k] = (bins[k] if bins[k] else -1,
-                   kept.index(k) + 1 if k in kept else 0, samples[k] + 1)  # fmt: skip
+        info[k] = (bins[k] if bins[k] else -1, kept.index(k) + 1 if k in kept else 0,
+                   float(np.float32(positions[k] + 1)))  # fmt: skip
     for e, k in enumerate(kept):
         epoch[e] = (np.array([0.0]), np.array([1 if k == flagged_event else 0]))
     savemat(Path(f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set"), {"EEG": {
@@ -194,7 +198,8 @@ def subject(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         "SUB = {'1'};\ntimewindow = [125 225];\nchan = [20];\n"
         "baselinecorr = [-200 0];\n", encoding="utf-8")  # fmt: skip
     return {"root": root, "found": found, "score": score, "codes": codes,
-            "kept": kept, "bins": bins, "flagged": flagged_event}  # fmt: skip
+            "kept": kept, "bins": bins, "flagged": flagged_event,
+            "positions": positions}  # fmt: skip
 
 
 def test_reads_their_spreadsheets_and_script(subject: dict[str, Any]) -> None:
@@ -226,7 +231,20 @@ def test_their_bins_and_flags(subject: dict[str, Any]) -> None:
     bins, flagged = mod.their_bins_and_flags(
         Path(f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set")
     )
-    assert len(bins) == len(subject["kept"]) and len(flagged) == 1
+    assert len(bins) == sum(1 for b in subject["bins"] if b)  # epoched or not
+    assert len(flagged) == 1
+    positions = subject["positions"]
+    keys = mod.matched(list(positions), bins)
+    binned = [k for k, b in enumerate(subject["bins"]) if b]
+    assert all(keys[k] == pytest.approx(positions[k], abs=1e-2) for k in binned)
+    assert mod.matched([positions[binned[0]] + 0.5], bins) == [None]
+
+
+def test_the_made_up_events_lie_between_samples(subject: dict[str, Any]) -> None:
+    """The test below means something: for some events the nearest sample
+    (MeegXer's) is not the one at or before (EEGLAB's)."""
+    p = subject["positions"]
+    assert np.sum(np.round(p) != np.floor(p)) > 10
 
 
 def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
@@ -241,13 +259,14 @@ def test_level_a_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     row = next(line for line in text.splitlines() if line.startswith("| 1 |"))
     cells = [c.strip() for c in row.strip("|").split("|")]
     assert float(cells[1]) < 1e-6  # part 1: the same pipeline made the reference
-    assert float(cells[3]) < 1e-5  # the components removed, as pop_subcomp
-    assert float(cells[4]) < 1e-3  # the difference wave, µV
+    assert float(cells[3]) == 0.0  # so its ends settle at once
+    assert float(cells[4]) < 1e-5  # the components removed, as pop_subcomp
+    assert float(cells[5]) < 1e-3  # the difference wave, µV (EEGLAB's samples)
     deviants = sum(1 for k in subject["kept"] if subject["bins"][k] == 1) - 1
-    assert int(cells[5]) == deviants  # the flagged deviant left out
-    assert float(cells[7]) == pytest.approx(subject["score"], abs=1e-3)
-    assert float(cells[8]) == pytest.approx(subject["score"] + 0.01, abs=1e-3)
-    assert cells[10] == ""  # their bins and the rule agree
+    assert int(cells[6]) == deviants  # the flagged deviant left out
+    assert float(cells[8]) == pytest.approx(subject["score"], abs=1e-3)
+    assert float(cells[9]) == pytest.approx(subject["score"] + 0.01, abs=1e-3)
+    assert cells[11] == ""  # their bins and the rule agree
     assert "ERP CORE by Emily S. Kappenman and Steven J. Luck" in text
     assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
 
@@ -279,23 +298,89 @@ def test_level_b_on_a_made_up_subject(subject: dict[str, Any], monkeypatch: Any,
     assert "| Published (Table 3) | -1.86 | 1.22 | 1.52 | 39 |" in text
 
 
-def test_finds_the_archive_on_osf(monkeypatch: Any) -> None:
-    """OSF's API: folders listed page by page, the archive found by name."""
-    mod = tool()
-    pages = {
-        mod.OSF_FILES: {"data": [
-            {"attributes": {"name": "MMN", "kind": "folder"},
-             "relationships": {"files": {"links": {"related": {"href": "mmn/"}}}}}],
-            "links": {"next": "page2"}},
-        "page2": {"data": [{"attributes": {"name": "README.txt", "kind": "file"}}],
+def osf_pages(mod: ModuleType) -> dict[str, Any]:
+    """OSF's API as the MMN component lists it (made up, two pages first)."""
+
+    def folder(name: str, href: str) -> dict[str, Any]:
+        return {
+            "attributes": {"name": name, "kind": "folder"},
+            "relationships": {"files": {"links": {"related": {"href": href}}}},
+        }
+
+    def file(name: str) -> dict[str, Any]:
+        return {"attributes": {"name": name, "kind": "file", "size": 3,
+                               "path": f"/{name}"}}  # fmt: skip
+
+    base = "1_MMN_ds_reref_ucbip_hpfilt"
+    return {
+        mod.OSF_FILES: {"data": [folder("MMN Raw Data BIDS-Compatible", "bids/")],
+                        "links": {"next": "page2"}},
+        "page2": {"data": [folder("MMN All Data and Scripts", "all/")],
                   "links": {"next": None}},
-        "mmn/": {"data": [
-            {"attributes": {"name": "MMN Raw Data Only.zip", "kind": "file"}},
-            {"attributes": {"name": "MMN All Data and Scripts.zip", "kind": "file",
-                            "size": 1}, "links": {"download": "dl"}}]},
+        "all/": {"data": [folder("1", "s1/"), folder("EEG_ERP_Processing", "p/")]},
+        "p/": {"data": [folder("ERP_Measurements", "m/")]},
+        "m/": {"data": [file("Mean_Amplitude_Diff_Waves_MMN.txt")]},
+        "s1/": {"data": [file(n) for n in (
+            "1_MMN.set", "1_MMN.fdt", f"{base}.set", f"{base}.fdt",
+            f"{base}_ica_weighted.set", f"{base}_ica_weighted.fdt",
+            f"{base}_ica_corr.set", f"{base}_ica_corr.fdt",
+            f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
+            f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.fdt",
+            "1_MMN_erp_ar_diff_waves.erp", "1_MMN_erp_ar.erp")]},
     }  # fmt: skip
+
+
+def test_fetches_only_the_files_the_run_reads(monkeypatch: Any, tmp_path: Path) -> None:
+    """From the MMN component's *All Data* folder (found by name, the listing
+    paged): their scores, and per subject the files the levels read, each
+    ``.set`` with its ``.fdt``; not the ``_ar.set``'s ``.fdt`` (only its event
+    list is read) nor any other file."""
+    mod = tool()
+    pages = osf_pages(mod)
     monkeypatch.setattr(mod, "fetch_text", lambda url: json.dumps(pages[url]).encode())
-    entry = mod.osf_find(mod.OSF_ARCHIVE)
-    assert entry["attributes"]["name"] == "MMN All Data and Scripts.zip"
-    with pytest.raises(FileNotFoundError, match=r"seen: MMN, README\.txt"):
-        mod.osf_find("nothing like it")
+    got: list[str] = []
+    monkeypatch.setattr(
+        mod,
+        "osf_download",
+        lambda entry, to: got.append(to.relative_to(tmp_path).as_posix()),
+    )
+    root = mod.fetch_data(tmp_path, ["1"], "B", part1=True)
+    assert root == tmp_path / "osf" / "MMN"
+    assert got == ["osf/MMN/EEG_ERP_Processing/ERP_Measurements/"
+                   "Mean_Amplitude_Diff_Waves_MMN.txt",
+                   "osf/MMN/1/1_MMN.set", "osf/MMN/1/1_MMN.fdt"]  # fmt: skip
+    got.clear()
+    mod.fetch_data(tmp_path, ["1"], "A", part1=False)
+    names = [g.rsplit("/", 1)[1] for g in got[1:]]
+    base = "1_MMN_ds_reref_ucbip_hpfilt"
+    assert names == [f"{base}_ica_weighted.set", f"{base}_ica_weighted.fdt",
+                     f"{base}_ica_corr.set", f"{base}_ica_corr.fdt",
+                     f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
+                     "1_MMN_erp_ar_diff_waves.erp"]  # fmt: skip
+    with pytest.raises(FileNotFoundError, match="no subject folder 2"):
+        mod.fetch_data(tmp_path, ["2"], "B", part1=False)  # no such subject folder
+    del pages["page2"]["data"][0]
+    with pytest.raises(FileNotFoundError, match="seen: MMN Raw Data BIDS-Compatible"):
+        mod.fetch_data(tmp_path, ["1"], "B", part1=False)
+
+
+def test_a_download_is_kept(monkeypatch: Any, tmp_path: Path) -> None:
+    """Through files.osf.io by the file's storage path, written whole (a
+    ``.part`` renamed), and not fetched again while OSF's size matches."""
+    import io
+
+    mod = tool()
+    urls: list[str] = []
+
+    def urlopen(url: str, timeout: float) -> io.BytesIO:
+        urls.append(url)
+        return io.BytesIO(b"abc")
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", urlopen)
+    entry = {"attributes": {"name": "x.set", "size": 3, "path": "/5f00"}}
+    to = tmp_path / "1" / "x.set"
+    mod.osf_download(entry, to)
+    mod.osf_download(entry, to)
+    assert to.read_bytes() == b"abc" and not to.with_name("x.set.part").exists()
+    assert urls == [f"{mod.OSF_DOWNLOAD}/5f00"]
+    assert mod.OSF_DOWNLOAD.startswith("https://files.osf.io/v1/resources/5q4xs/")

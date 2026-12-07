@@ -216,8 +216,13 @@ reference.
    only eye components at 0.9, the Amplitude detector with its defaults; it
    passes when the group mean falls within the 95% CI computed from the
    published mean, SD and N, [-2.26, -1.46] µV, as the paper reports none).
-   Next: both levels' run on ERP CORE's data (TESTING §AJ: OSF is not
-   reachable from the cloud sessions).
+   Both levels ran on all 39 subjects (TESTING §AJ, 2026-12-07). Level A
+   replicates: every score within 0.0005 µV of ERP CORE's, the group
+   -1.855 µV (SD 1.224, d_z 1.52), as theirs (after a fix in the tool:
+   their events lie between samples after resampling, and EEGLAB's epoch
+   time-locks to the sample at or before an event). Level B passes: -1.863
+   µV, within [-2.26, -1.46] µV. Next, by the maintainer's decision: more
+   ERP CORE components, or the resting-state dataset.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.

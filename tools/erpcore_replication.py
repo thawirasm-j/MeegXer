@@ -18,10 +18,13 @@ them when it runs:
 - their spreadsheets and scripts from GitHub, at the pinned commit
   (``lucklab/ERP_CORE`` ``c18b43d``): which components, which channels, the
   subjects measured, the window and the channel;
-- their data from OSF (``https://doi.org/10.18115/D5JW4R``, node ``thsqg``):
-  the MMN folder with the intermediate files (``--fetch`` downloads the archive
-  through OSF's API; or download it yourself and give ``--data`` the extracted
-  ``MMN`` folder, with the subject folders ``1`` … ``40`` in it).
+- their data from OSF (``https://doi.org/10.18115/D5JW4R``; the MMN is the
+  project's component ``5q4xs``): from its folder *MMN All Data and Scripts*,
+  ``--fetch`` downloads, through OSF's API, only the files the run reads
+  (each subject's, about 160 MB, and their scores; not the whole 14 GB
+  folder) into ``--cache``, once. Or download that folder yourself and give
+  ``--data`` the folder with the subject folders ``1`` … ``40`` and
+  ``EEG_ERP_Processing`` in it.
 
 ::
 
@@ -36,15 +39,24 @@ them when it runs:
 Re-reference to the mean of P9 and P10 → Pick channels (their 31, without P9
 and P10) → IIR filter (zero-phase), high-pass 0.1 Hz, Butterworth order 1
 (ERPLAB's "order 2" is the forward-backward order: ``butter(order / 2)``).
-Compared with ``N_MMN_ds_reref_ucbip_hpfilt.set`` on those 31 channels, away
-from the ends (the filters pad differently there).
+Compared with ``N_MMN_ds_reref_ucbip_hpfilt.set`` on those 31 channels, from
+60 s after the start to 60 s before the end. The ends differ, and the report
+says how long each takes to settle: the resamplers treat the first and last
+samples differently, and the zero-phase filters pad differently (SciPy's
+``sosfiltfilt`` 6 samples here, MATLAB's ``filtfilt`` 3), which the 0.1 Hz
+high-pass spreads over seconds.
 
 **Part 2** (their ICA weights to the score): ``…_hpfilt_ica_weighted.set``
 (their decomposition: 31 components on channels 1-31) → Remove components
 (their list) → Interpolate bad channels (their list; the EOG channels are not
 used to interpolate, as ERP CORE's ``ignoreChannels``) → Epochs -200 to 800 ms,
 baseline -200 to 0 ms, on their two bins (deviants: event 70; standards: an 80
-after an 80), less the epochs their artifact detection flagged. The ERPs are
+after an 80), less the epochs their artifact detection flagged. Their
+resampling left the events between samples; EEGLAB's ``epoch`` time-locks
+each epoch to the sample at or before its event (``floor``) where MeegXer
+takes the nearest, so the events are put on EEGLAB's samples (their choice,
+as the components and the flags). Their events are matched with MeegXer's by
+position, within 0.01 sample. The ERPs are
 each bin's mean, the difference wave deviants minus standards, the score its
 mean amplitude at FCz from 125 to 225 ms (ERPLAB's ``meanbl``: the samples
 nearest the window's ends, both included, less the mean from -200 to 0 ms
@@ -72,7 +84,9 @@ computed from its mean, SD and N, t-based, by decision: [-2.26, -1.46] µV).
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import math
 import re
 import shutil
 import sys
@@ -88,8 +102,10 @@ import numpy as np
 
 COMMIT = "c18b43d70d791ca914d90410afe4ff06d6f7f429"
 GITHUB = "https://raw.githubusercontent.com/lucklab/ERP_CORE/{commit}/{path}"
-OSF_FILES = "https://api.osf.io/v2/nodes/thsqg/files/osfstorage/"
-OSF_ARCHIVE = r"MMN.*All Data.*\.zip$"  # the MMN data with the intermediate files
+OSF_NODE = "5q4xs"  # ERP CORE's MMN component (project thsqg)
+OSF_FILES = f"https://api.osf.io/v2/nodes/{OSF_NODE}/files/osfstorage/"
+OSF_FOLDER = r"^MMN All Data"  # the MMN data with the intermediate files
+OSF_DOWNLOAD = f"https://files.osf.io/v1/resources/{OSF_NODE}/providers/osfstorage"
 CREDIT = ("ERP CORE by Emily S. Kappenman and Steven J. Luck (CC BY-SA 4.0; "
           "Kappenman et al. 2021, NeuroImage 225:117465)")  # fmt: skip
 PROCESSING = "MMN/EEG_ERP_Processing"
@@ -107,7 +123,8 @@ DEVIANT, STANDARD = 70, 80
 PUBLISHED = {"mean": -1.86, "sd": 1.22, "dz": 1.52, "n": 39}  # Table 3, MMN
 EYE_ONLY = {"reject_eye": True, "reject_muscle": False, "reject_heart": False,
             "reject_line_noise": False, "reject_channel_noise": False}  # fmt: skip
-EDGE = 10.0  # s left out at each end when comparing continuous data
+EDGE = 60.0  # s left out at each end when comparing part 1 (the ends differ)
+SETTLED = 0.01e-6  # V: part 1's ends have settled once below this
 
 
 # --- ERP CORE's materials ------------------------------------------------------
@@ -142,49 +159,84 @@ def osf_listing(url: str) -> list[dict[str, Any]]:
     return entries
 
 
-def osf_find(pattern: str, url: str = OSF_FILES, depth: int = 3) -> dict[str, Any]:
-    """The first OSF file whose name matches ``pattern``, folders searched
-    breadth first to ``depth``."""
-    seen: list[str] = []
-    level = [url]
-    for _ in range(depth):
-        below = []
-        for folder in level:
-            for entry in osf_listing(folder):
-                attrs = entry.get("attributes", {})
-                name = str(attrs.get("name", ""))
-                seen.append(name)
-                if attrs.get("kind") == "file" and re.search(pattern, name):
-                    return entry
-                if attrs.get("kind") == "folder":
-                    rel = entry["relationships"]["files"]["links"]["related"]
-                    below.append(rel["href"] if isinstance(rel, dict) else rel)
-        level = below
-    raise FileNotFoundError(f"no file matching {pattern!r} on OSF; seen: "
-                            + ", ".join(seen))  # fmt: skip
+def osf_child(url: str, pattern: str, kind: str) -> dict[str, Any]:
+    """The entry of the OSF folder listing at ``url`` whose name matches
+    ``pattern`` and is a ``kind`` ("file" or "folder")."""
+    entries = osf_listing(url)
+    for entry in entries:
+        attrs = entry.get("attributes", {})
+        if attrs.get("kind") == kind and re.search(pattern, str(attrs.get("name", ""))):
+            return entry
+    seen = ", ".join(str(e.get("attributes", {}).get("name", "")) for e in entries)
+    raise FileNotFoundError(f"no {kind} matching {pattern!r} on OSF; seen: {seen}")
 
 
-def fetch_data(cache: Path, pattern: str = OSF_ARCHIVE) -> Path:
-    """ERP CORE's MMN data from OSF, downloaded and extracted once into
-    ``cache``; the folder holding the subject folders."""
-    target = cache / "osf"
-    found = next(target.glob("**/1/1_MMN.set"), None) if target.exists() else None
-    if found is None:
-        entry = osf_find(pattern)
-        name = entry["attributes"]["name"]
-        archive = cache / name
-        if not archive.exists():
-            print(f"downloading {name} from OSF ({entry['attributes'].get('size', '?')}"
-                  " bytes)")  # fmt: skip
-            part = archive.with_suffix(".part")
-            url = entry["links"]["download"]
-            with urllib.request.urlopen(url, timeout=600) as r, part.open("wb") as f:
-                shutil.copyfileobj(r, f, 1 << 20)
-            part.rename(archive)
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(target)
-        found = next(target.glob("**/1/1_MMN.set"))
-    return found.parents[1]
+def osf_children(entry: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """An OSF folder's entries, by name."""
+    rel = entry["relationships"]["files"]["links"]["related"]
+    url = rel["href"] if isinstance(rel, dict) else rel
+    return {str(e["attributes"]["name"]): e for e in osf_listing(url)}
+
+
+def osf_download(entry: dict[str, Any], to: Path) -> None:
+    """One OSF file into ``to``, unless it is there with OSF's size (through
+    files.osf.io, by its storage path)."""
+    size = entry["attributes"].get("size")
+    if to.exists() and (size is None or to.stat().st_size == size):
+        return
+    to.parent.mkdir(parents=True, exist_ok=True)
+    part = to.with_name(to.name + ".part")
+    url = OSF_DOWNLOAD + entry["attributes"]["path"]
+    with urllib.request.urlopen(url, timeout=600) as r, part.open("wb") as f:
+        shutil.copyfileobj(r, f, 1 << 20)
+    part.replace(to)
+
+
+def subject_files(s: str, level: str, part1: bool) -> list[str]:
+    """The files of subject ``s`` the levels read (each ``.set`` with its
+    ``.fdt`` where OSF has one)."""
+    base = f"{s}_MMN_ds_reref_ucbip_hpfilt"
+    names = []
+    if level in ("A", "both"):
+        if part1:
+            names += [f"{s}_MMN.set", f"{base}.set"]
+        names += [f"{base}_ica_weighted.set", f"{base}_ica_corr.set",
+                  f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set",
+                  f"{s}_MMN_erp_ar_diff_waves.erp"]  # fmt: skip
+    if level in ("B", "both"):
+        names.append(f"{s}_MMN.set")
+    return list(dict.fromkeys(names))
+
+
+def fetch_data(cache: Path, subjects: list[str], level: str, part1: bool) -> Path:
+    """From OSF, into ``cache``, once: the files the run reads (each subject's,
+    and their scores), not the whole MMN folder (14 GB). The folder holding
+    the subject folders."""
+    root = cache / "osf" / "MMN"
+    folder = osf_children(osf_child(OSF_FILES, OSF_FOLDER, "folder"))
+    processing = osf_children(folder["EEG_ERP_Processing"])
+    scores = osf_children(processing["ERP_Measurements"])
+    name = "Mean_Amplitude_Diff_Waves_MMN.txt"
+    osf_download(scores[name], root / "EEG_ERP_Processing" / "ERP_Measurements" / name)
+    for s in subjects:
+        if s not in folder:
+            raise FileNotFoundError(f"OSF has no subject folder {s} in MMN")
+        files = osf_children(folder[s])
+        wanted = []
+        for n in subject_files(s, level, part1):
+            if n not in files:
+                raise FileNotFoundError(f"OSF has no {n} in MMN/{s}")
+            wanted.append(n)
+            # a .set's data is in its .fdt; the _ar.set is read for its events only
+            if n.endswith(".set") and not n.endswith("_ar.set") and \
+                    n[:-4] + ".fdt" in files:  # fmt: skip
+                wanted.append(n[:-4] + ".fdt")
+        size = sum(int(files[n]["attributes"].get("size") or 0) for n in wanted)
+        print(f"subject {s}: {len(wanted)} files from OSF ({size / 1e6:.0f} MB, "
+              "skipped if already here)", file=sys.stderr)  # fmt: skip
+        for n in wanted:
+            osf_download(files[n], root / s / n)
+    return root
 
 
 def xlsx_rows(path: Path) -> list[list[str]]:
@@ -283,10 +335,11 @@ def loadmat(path: Path) -> Any:
     return scipy_loadmat(str(path), squeeze_me=True, struct_as_record=False)
 
 
-def their_bins_and_flags(path: Path) -> tuple[dict[int, int], set[int]]:
+def their_bins_and_flags(path: Path) -> tuple[dict[float, int], set[float]]:
     """From their artifact-rejected epochs (``…_interp_ar.set``): each binned
-    event's bin by its sample (0-based, on the continuous recording), and the
-    samples of the events whose epoch their detection flagged (the
+    event's bin by its position (in samples from 0, on the continuous
+    recording; fractional, as their resampling left the events), and the
+    positions of the events whose epoch their detection flagged (the
     time-locked event's ``eventflag``, or ``reject.rejmanual``, as ERPLAB's
     averager reads them)."""
     mat = loadmat(path)
@@ -307,13 +360,26 @@ def their_bins_and_flags(path: Path) -> tuple[dict[int, int], set[int]]:
     for ev in info:
         bini = np.atleast_1d(ev.bini)
         bepoch = int(np.squeeze(ev.bepoch))
-        if bepoch <= 0 or not bini.size or int(bini[0]) <= 0:
-            continue
-        sample = round(float(ev.spoint)) - 1  # ERPLAB counts from 1
-        bins[sample] = int(bini[0])
-        if bepoch in flagged_epochs:
-            flagged.add(sample)
+        if not bini.size or int(bini[0]) <= 0:
+            continue  # not binned (an event binned but not epoched stays)
+        at = float(ev.spoint) - 1  # ERPLAB counts from 1
+        bins[at] = int(bini[0])
+        if bepoch > 0 and bepoch in flagged_epochs:
+            flagged.add(at)
     return bins, flagged
+
+
+def matched(positions: list[float], keys: Any, tol: float = 0.01) -> list[float | None]:
+    """For each position (samples), the key within ``tol`` of it, or None
+    (their event list keeps positions in single precision)."""
+    ordered = np.sort(np.fromiter(keys, dtype=float))
+    out: list[float | None] = []
+    for p in positions:
+        k = int(np.searchsorted(ordered, p))
+        near = [float(ordered[j]) for j in (k - 1, k) if 0 <= j < ordered.size]
+        best = min(near, key=lambda v: abs(v - p), default=None)
+        out.append(best if best is not None and abs(best - p) <= tol else None)
+    return out
 
 
 def their_erp(
@@ -449,12 +515,30 @@ def run_part1(folder: Path, s: str, sub: Subject) -> None:
     raw.set_annotations(None)  # the events are not needed here
     out = run(part1_pipeline(keep), raw)
     n = min(out.n_times, ref.n_times)
-    edge = int(EDGE * SFREQ)
-    got = out.get_data(picks=keep)[:, edge : n - edge]
-    want = ref.get_data(picks=keep)[:, edge : n - edge]
-    sub.part1 = {"relative": relative(got, want),
-                 "max_uv": float(np.abs(got - want).max() * 1e6),
+    got = out.get_data(picks=keep)[:, :n]
+    want = ref.get_data(picks=keep)[:, :n]
+    # The ends differ: the resamplers treat the first and last samples
+    # differently, and the zero-phase filters pad differently (SciPy's
+    # sosfiltfilt 3 x (2 x sections + 1) samples, MATLAB's filtfilt 3 x
+    # order); a 0.1 Hz high-pass spreads that over seconds. The interior is
+    # compared, and how long each end takes to settle is reported.
+    edge = min(int(EDGE * SFREQ), n // 4)
+    inner = slice(edge, n - edge)
+    sub.part1 = {"relative": relative(got[:, inner], want[:, inner]),
+                 "max_uv": float(np.abs(got - want)[:, inner].max() * 1e6),
+                 "settle_s": settling(np.abs(got - want).max(axis=0), SFREQ),
                  "samples": float(abs(out.n_times - ref.n_times))}  # fmt: skip
+
+
+def settling(diff: np.ndarray, sfreq: float, below: float = SETTLED) -> float:
+    """How long ``diff`` takes to stay ``below`` from either end (s; the
+    longer of the two)."""
+    over = np.flatnonzero(diff >= below)
+    half = diff.size // 2
+    start, end = over[over < half], over[over >= half]
+    first = int(start[-1]) + 1 if start.size else 0
+    last = diff.size - int(end[0]) if end.size else 0
+    return max(first, last) / sfreq
 
 
 def run_part2(
@@ -476,18 +560,27 @@ def run_part2(
         Path(f"{base}_ica_corr_cbip_elist_bins_epoch_interp_ar.set")
     )
     ann = raw.annotations
-    samples = [round(o * raw.info["sfreq"]) for o in ann.onset]
+    sfreq = raw.info["sfreq"]
+    positions = [float(o) * sfreq for o in ann.onset]  # fractional after resampling
+    keys = matched(positions, theirs)
     rule = bins_by_rule([code(d) for d in ann.description])
-    mismatch = sum(1 for at, b in zip(samples, rule, strict=True)
-                   if b and theirs.get(at, 0) != b)  # fmt: skip
-    mismatch += sum(1 for at, b in theirs.items() if at not in samples)
+    mismatch = sum(1 for key, b in zip(keys, rule, strict=True)
+                   if b != (theirs.get(key, 0) if key is not None else 0))  # fmt: skip
+    mismatch += len(set(theirs) - set(keys))
     if mismatch:
         sub.notes.append(f"{mismatch} events binned differently from their event list")
     labels = []
-    for at, b in zip(samples, rule, strict=True):
+    for key, b in zip(keys, rule, strict=True):
         name = {1: "deviant", 2: "standard"}.get(b, "other")
-        labels.append(f"flagged {name}" if at in flagged else name)
-    raw.set_annotations(mne.Annotations(ann.onset, ann.duration, labels))
+        labels.append(f"flagged {name}" if key in flagged else name)
+    # EEGLAB's epoch (epoch.m) time-locks each epoch to the sample at or
+    # before its event, floor(latency); MeegXer to the nearest sample. Their
+    # resampling left the events between samples, so they are put where
+    # EEGLAB cut (their choice, as the components and the flags). MNE keeps
+    # onsets to the microsecond (about 1e-4 sample here): the positions are
+    # rounded to 1e-3 sample before the floor.
+    locked = [math.floor(round(p, 3)) / sfreq for p in positions]
+    raw.set_annotations(mne.Annotations(locked, ann.duration, labels))
     pipeline = part2_pipeline(components)
     # after the components are removed: their ..._ica_corr.set
     corr = run(pipeline, raw.copy(), ica=ica, output="rc1")
@@ -599,14 +692,16 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
         "",
         "## Level A: ERP CORE's own steps",
         "",
-        "| Subject | Part 1: rel. RMS | Part 1: max µV | ICA removed: rel. RMS | "
-        "ERP max µV | Deviants | Standards | MeegXer µV | ERP CORE µV | Δ µV | Notes |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Subject | Part 1: rel. RMS | Part 1: max µV | Part 1: ends settle (s) | "
+        "ICA removed: rel. RMS | ERP max µV | Deviants | Standards | MeegXer µV | "
+        "ERP CORE µV | Δ µV | Notes |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for s in subjects:
         lines.append(
             f"| {s.name} | {s.part1.get('relative', float('nan')):.2e} | "
             f"{s.part1.get('max_uv', float('nan')):.3f} | "
+            f"{s.part1.get('settle_s', float('nan')):.1f} | "
             f"{s.part2.get('ica_corr', float('nan')):.2e} | "
             f"{s.part2.get('erp_max_uv', float('nan')):.4f} | "
             f"{s.part2.get('n_deviant', float('nan')):.0f} | "
@@ -627,6 +722,10 @@ def level_a_lines(subjects: list[Subject]) -> list[str]:
         published_row(),
         "",
         f"Largest per-subject difference: {largest:.4f} µV.",
+        "",
+        f"Part 1 is compared from {EDGE:g} s after the start to {EDGE:g} s "
+        "before the end (a quarter of a shorter recording); its ends settle "
+        f"once the difference stays below {SETTLED * 1e6:g} µV.",
     ]
     return lines
 
@@ -685,15 +784,18 @@ def main(argv: list[str] | None = None) -> int:
                         "pipeline (default: both)")  # fmt: skip
     parser.add_argument("-o", "--out", type=Path, help="write the report here")
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # a console without µ or Δ
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
     found = materials(args.cache)
     measure = measure_of(found["measure"])
     components = components_of(found["components"])
     interpolated = interpolated_of(found["interpolate"])
-    folder = args.data if args.data else fetch_data(args.cache)
+    names = [s for s in args.subjects.split(",") if s] or list(measure.subjects)
+    folder = args.data or fetch_data(args.cache, names, args.level, not args.no_part1)
     scores_file = folder / PROCESSING.split("/", 1)[1] / "ERP_Measurements" / \
         "Mean_Amplitude_Diff_Waves_MMN.txt"  # fmt: skip
     theirs = their_scores(scores_file) if scores_file.exists() else {}
-    names = [s for s in args.subjects.split(",") if s] or list(measure.subjects)
     subjects = []
     for s in names:
         sub = Subject(s, theirs=theirs.get(s, float("nan")))

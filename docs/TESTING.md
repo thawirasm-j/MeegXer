@@ -1386,49 +1386,56 @@ stage and each person's score with theirs (level A), and runs MeegXer's own
 automatic pipeline on their raw recordings (level B: ICA removing eye
 components by ICLabel, the Amplitude detector), whose group mean must fall
 within [-2.26, -1.46] µV, the 95% CI of the published mean (M12.3; the tool's
-docstring has the steps). It needs ERP CORE's MMN data with the intermediate files, from OSF, which the
-cloud sessions cannot reach.
+docstring has the steps). It reads ERP CORE's MMN data with the intermediate
+files, from OSF.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
-file names, fields and layout (`tests/test_erpcore_replication.py`), and its
-readers on ERP CORE's real spreadsheets and measurement script from GitHub
-(40 subjects' components and interpolated channels; the 39 measured, 125 to
-225 ms, channel 20, baseline -200 to 0 ms). Level B's test recovers an MMN
-put into the made-up recording (-2.72 µV for about -2.8 µV, nothing
-rejected). Left to a machine that reaches
-OSF: the real data.
+file names, fields and layout (`tests/test_erpcore_replication.py`; its
+events lie between samples, as after their resampling), its readers on ERP
+CORE's real spreadsheets and measurement script from GitHub, and both levels
+on all 39 subjects' real data, fetched from OSF with `--fetch` (AJ3, AJ4).
 
 1. Pull `main`, `uv sync --all-packages`.
-2. Fetch and run on three subjects first (it downloads into
-   `~/.cache/meegxer/erp-core` once):
+2. Fetch and run on three subjects first:
 
    ```bash
    uv run python tools/erpcore_replication.py --fetch --subjects 1,2,3 -o erpcore-3.md
    ```
 
-   If `--fetch` cannot find the archive (OSF renamed it), download the MMN
-   data (with the intermediate files) from https://doi.org/10.18115/D5JW4R
-   yourself, extract it, and give the folder holding `1` … `40` instead:
+   `--fetch` downloads, from the MMN component's folder *MMN All Data and
+   Scripts* on OSF, only the files the run reads (about 160 MB a subject,
+   and their scores) into `~/.cache/meegxer/erp-core`, once. If it cannot
+   (OSF renamed the folder), download that folder from
+   https://doi.org/10.18115/D5JW4R yourself, extract it to a short path, and
+   give the folder holding `1` … `40` and `EEG_ERP_Processing` instead:
    `--data PATH/TO/MMN`.
 3. In `erpcore-3.md`, level A, per subject:
-   - *Part 1* (raw to high-pass, compared with their `_hpfilt.set` away from
-     the ends): relative RMS below about 1e-3. A larger one means the
-     resampling or the filter differs from theirs; send the report.
+   - *Part 1* (raw to high-pass, compared with their `_hpfilt.set` from 60 s
+     after the start to 60 s before the end): relative RMS below about 2e-4,
+     max below about 0.01 µV. *Ends settle*: how long the first and last
+     seconds take to agree within 0.01 µV (the resamplers' first and last
+     samples, and the filters' padding, differ; 20 to 23 s).
    - *ICA removed* (compared with their `_ica_corr.set`): below 1e-5.
-   - *ERP max µV* (the difference wave at FCz against their `.erp`): small
-     (below about 0.05 µV); *Deviants* and *Standards*: their epoch counts
-     after rejection.
-   - *Δ µV* (MeegXer's score less theirs): below about 0.01 µV.
+   - *ERP max µV* (the difference wave at FCz against their `.erp`): below
+     about 0.05 µV; *Deviants* and *Standards*: their epoch counts after
+     rejection (their `N_AR_Percentages_MMN.csv`'s *Accepted*).
+   - *Δ µV* (MeegXer's score less theirs): below about 0.001 µV.
    - *Notes*: empty (a note means MeegXer's bins differ from their event
      list).
    Level B, per subject: *Deviants* and *Standards* kept (of those binned;
    the detector rejects few, as it marks only jumps above 100 µV between
    samples), and MeegXer's score next to theirs (close, not equal: other ICA
    components, other rejection).
-4. Then all 39: drop `--subjects` (`-o erpcore-mmn.md`; it takes a while).
-   Level A's group table: MeegXer's mean, SD and d_z next to those of their
-   scores and the published ones (-1.86 µV, 1.22, 1.52, N = 39). Level B's
-   last line says whether its mean is within [-2.26, -1.46] µV (pass).
-   `--level A` or `--level B` runs one level only.
+4. Then all 39: drop `--subjects` (`-o erpcore-mmn.md`; level B fits an ICA
+   per subject, so it takes a while). Level A's group table: MeegXer's mean,
+   SD and d_z next to those of their scores and the published ones (-1.86 µV,
+   1.22, 1.52, N = 39). Level B's last line says whether its mean is within
+   [-2.26, -1.46] µV (pass). `--level A` or `--level B` runs one level only.
 5. Send both reports back (they hold numbers only, no data).
 
+| Item | Value / result | Notes |
+|---|---|---|
+| AJ1 `--fetch` | failed; fixed | Windows agent (Windows 11, th-TH, 2026-12-07, `main` at 11de7ee): it searched the project node (`thsqg`, no files) for a zip; the MMN data is the component `5q4xs`, a folder, not an archive. Downloaded by hand instead. Now: the component's folder by name, only the files read (PR after this report) | Claude: `--fetch` on the real OSF, 3 then 39 subjects (AJ3, AJ4); tests with a made-up OSF listing |
+| AJ2 level A, before the fix | not met | Windows agent (2026-12-07): every subject noted about 200 "events binned differently"; ERP max up to 2.9 µV, Δ up to 1.04 µV (group -1.837 against their -1.855); Part 1 relative RMS 0.25–3.5 %. Causes (found on subject 1's files; PR after this report): their events lie between samples (after resampling 1024 → 256 Hz); the tool rounded their positions and MeegXer's on different sides of .5, so a quarter of the flags were missed (bins in fact identical), and EEGLAB's `epoch` time-locks to the sample at or before an event where MeegXer takes the nearest (a sample later for about 3 events in 8). Part 1: only the ends (resamplers' first and last samples, filtfilt padding: SciPy 6 samples, MATLAB 3; their `_hpfilt.set` is reproduced to 1.5e-5 µV by SciPy's `filtfilt` with MATLAB's padding) | |
+| AJ3 level A, after the fix | passed | Claude (Linux, 2026-12-07, this tool, `--fetch` of all 39 from OSF, 35 min with level B): every subject's score within 0.0005 µV of theirs (largest: 0.0005); group -1.855 µV, SD 1.224, d_z 1.52, N 39, as their scores (and the published -1.86, 1.22, 1.52); no notes; ERP max 0.0006–0.033 µV; Deviants and Standards their counts (subject 1: 185 and 552, their `1_AR_Percentages_MMN.csv`); ICA removed 1.1–1.9e-7; Part 1 relative RMS 3.7e-6–1.6e-4, max 0.001–0.006 µV, ends settled in 20.4–23.0 s | |
+| AJ4 level B | passed | Windows agent (2026-12-07) and Claude (Linux, 2026-12-07), the same numbers: group -1.863 µV, SD 1.219, d_z 1.53, N 39, within [-2.26, -1.46] µV. Per subject, 72–200 of 200 deviants kept (fewest: subject 22, 72; 28, 103; 39, 122; 10, 131: the Amplitude detector's marks), scores within 1.5 µV of theirs (largest: 28, 30, 39, 21) | |
