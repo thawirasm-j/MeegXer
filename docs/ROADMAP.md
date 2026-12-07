@@ -236,8 +236,11 @@ reference.
    (contralateral minus ipsilateral at PO7 and PO8, as their difference
    wave): level A every score within 0.0005 µV, the group -1.139 µV (SD
    1.145, d_z 1.00) as theirs; level B -1.229 µV, within [-1.54, -0.74]
-   µV. Next: the LRP and the ERN (response-locked, other epochs and
-   baselines).
+   µV. Then the LRP (response-locked: epochs -800 to 200 ms, baseline
+   -800 to -600 ms; contralateral minus ipsilateral to the hand at C3 and
+   C4): level A every score within 0.0005 µV, the group -2.402 µV (SD
+   0.939, d_z 2.56) as theirs; level B -2.376 µV, within [-2.71, -2.09]
+   µV. Next: the ERN (response-locked, incorrect minus correct), the last.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.

@@ -1,5 +1,5 @@
-"""ERP CORE replication (M12.3): the MMN, P3, N400, N170 and N2pc, at levels A
-and B.
+"""ERP CORE replication (M12.3): the MMN, P3, N400, N170, N2pc and LRP, at
+levels A and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -44,6 +44,13 @@ and compares the group effect with the published one.
   ``((b1@RH+b2@LH)/2 - (b1@LH+b2@RH)/2)``; their ERP channel ``PO7/PO8``),
   200 to 275 ms; published -1.14 µV (SD 1.15, d_z 1.00, N 35). Every
   stimulus is shifted 26 ms.
+- **LRP** (flankers), response-locked: correct left-hand responses (111
+  after the target 11, 121 after 21) and right-hand ones (212 after 12, 222
+  after 22), 200 to 1000 ms after the target; the score contralateral minus
+  ipsilateral to the hand at C3 and C4, as the N2pc's, -100 to 0 ms;
+  epochs -800 to 200 ms, baseline -800 to -600 ms (their ``pop_epochbin``);
+  published -2.40 µV (SD 0.94, d_z 2.56, N 37). The targets are shifted
+  26 ms, the responses not.
 
 The values are the paper's Table 3 (mean amplitude of the difference wave),
 with N from its Table 1; the window and channel are read from their
@@ -56,15 +63,15 @@ them when it runs:
 - their spreadsheets and scripts from GitHub, at the pinned commit
   (``lucklab/ERP_CORE`` ``c18b43d``): which components, which channels, the
   subjects measured, the window and the channel;
-- their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one
-  of the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the N400
-  ``29xpq``, the N170 ``pfde9``, the N2pc ``yefrq``): from its folder *… All
-  Data and Scripts*, ``--fetch`` downloads, through OSF's API, only the
-  files the run reads (each subject's, 100 to 180 MB, and their scores; not
-  the whole folder) into ``--cache``, once. Or download that folder yourself
-  and give ``--data`` the folder with the subject folders ``1`` … ``40`` and
-  ``EEG_ERP_Processing`` in it. A subject's ERP file missing there (the
-  N170's subject 3) is noted, and the rest compared.
+- their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one of
+  the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the N400
+  ``29xpq``, the N170 ``pfde9``, the N2pc ``yefrq``, the LRP ``28e6c``): from
+  its folder *… All Data and Scripts*, ``--fetch`` downloads, through OSF's
+  API, only the files the run reads (each subject's, 100 to 180 MB, and their
+  scores; not the whole folder) into ``--cache``, once. Or download that
+  folder yourself and give ``--data`` the folder with the subject folders
+  ``1`` … ``40`` and ``EEG_ERP_Processing`` in it. A subject's ERP file
+  missing there (the N170's subject 3) is noted, and the rest compared.
 
 ::
 
@@ -94,21 +101,21 @@ high-pass spreads over seconds.
 **Part 2** (their ICA weights to the score): ``…_hpfilt_ica_weighted.set``
 (their decomposition: 31 components on channels 1-31) → Remove components
 (their list) → Interpolate bad channels (their list; the EOG channels are not
-used to interpolate, as ERP CORE's ``ignoreChannels``) → Epochs -200 to 800 ms,
-baseline -200 to 0 ms, on their two bins (the component's rule above), less
-the epochs their artifact detection flagged. Their
-resampling left the events between samples; EEGLAB's ``epoch`` time-locks
-each epoch to the sample at or before its event (``floor``) where MeegXer
-takes the nearest, so the events are put on EEGLAB's samples (their choice,
-as the components and the flags). Their events are matched with MeegXer's by
-position, within 0.01 sample. The ERPs are each bin's mean, the difference
-wave bin 1 minus bin 2 (the N2pc: contralateral minus ipsilateral), the
-score its mean amplitude over their window at
-their channel (ERPLAB's ``meanbl``: the samples nearest the window's ends,
-both included, less the mean from -200 to 0 ms the same way, as their
-measurement script asks). Compared with ``…_ica_corr.set`` (after the
-components are removed), ``N_C_erp_ar_diff_waves.erp`` (their ERPs) and
-``Mean_Amplitude_Diff_Waves_C.txt`` (their scores), and the group mean, SD
+used to interpolate, as ERP CORE's ``ignoreChannels``) → Epochs -200 to 800
+ms, baseline -200 to 0 ms (the LRP's: above), on their two bins (the
+component's rule above), less the epochs their artifact detection flagged.
+Their resampling left the events between samples; EEGLAB's ``epoch``
+time-locks each epoch to the sample at or before its event (``floor``) where
+MeegXer takes the nearest, so the events are put on EEGLAB's samples (their
+choice, as the components and the flags). Their events are matched with
+MeegXer's by position, within 0.01 sample. The ERPs are each bin's mean, the
+difference wave bin 1 minus bin 2 (the N2pc and LRP: contralateral minus
+ipsilateral), the score its mean amplitude over their window at their channel
+(ERPLAB's ``meanbl``: the samples nearest the window's ends, both included,
+less the mean over their baseline, -200 to 0 ms (the LRP's -800 to -600), the
+same way, as their measurement script asks). Compared with ``…_ica_corr.set``
+(after the components are removed), ``N_C_erp_ar_diff_waves.erp`` (their ERPs)
+and ``Mean_Amplitude_Diff_Waves_C.txt`` (their scores), and the group mean, SD
 and d_z with the paper's.
 
 **Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with
@@ -127,7 +134,7 @@ and subjects. It passes when MeegXer's group mean falls within the 95%
 confidence interval of the published mean (the paper gives none: it is
 computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
 µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV,
-N2pc [-1.54, -0.74] µV).
+N2pc [-1.54, -0.74] µV, LRP [-2.71, -2.09] µV).
 """
 
 from __future__ import annotations
@@ -164,7 +171,6 @@ MATERIALS = {
     "license": "License.txt",
 }
 SFREQ = 256.0
-TMIN, TMAX = -0.2, 0.8  # s
 EOG = ("HEOG_left", "HEOG_right", "VEOG_lower", "(uncorr) HEOG", "(uncorr) VEOG")
 EYE_ONLY = {"reject_eye": True, "reject_muscle": False, "reject_heart": False,
             "reject_line_noise": False, "reject_channel_noise": False}  # fmt: skip
@@ -264,6 +270,33 @@ def n2pc_bins(codes: list[int], onsets: list[float]) -> list[int]:
     return out
 
 
+def answers(codes: list[int], onsets: list[float], k: int, stimuli: tuple[int, ...]
+            ) -> bool:  # fmt: skip
+    """Their response-locked descriptors' ``{t<200-1000>stimuli}.``: the
+    event before is one of ``stimuli``, 200 to 1000 ms earlier, both
+    included."""
+    if k == 0 or codes[k - 1] not in stimuli:
+        return False
+    gap = round((onsets[k] - onsets[k - 1]) * 1000, 6)  # ms, without float noise
+    return 200 <= gap <= 1000
+
+
+LRP_STIMULI = (11, 12, 21, 22)  # arrows: 1x compatible, 2x incompatible flankers
+
+
+def lrp_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_LRP.txt`` bins 1 and 2 (response-locked): bin 1 a correct
+    left-hand response (111 after a left-pointing target 11, 121 after 21),
+    bin 2 a correct right-hand one (212 after 12, 222 after 22), each 200 to
+    1000 ms after its target; 0 otherwise."""
+    after = {111: (11, 1), 121: (21, 1), 212: (12, 2), 222: (22, 2)}
+    out = []
+    for k, c in enumerate(codes):
+        stimulus, b = after.get(c, (0, 0))
+        out.append(b if b and answers(codes, onsets, k, (stimulus,)) else 0)
+    return out
+
+
 @dataclass(frozen=True)
 class Component:
     """What differs between ERP CORE's components, as their scripts have it."""
@@ -279,6 +312,8 @@ class Component:
     others: tuple[str, ...] = ()  # their further bins (3, ...), not compared
     reference: str = "P9,P10"  # their re-reference; "" the mean of all 33
     pair: tuple[str, str] | None = None  # lateralized: left channel, right
+    epoch: tuple[float, float] = (-0.2, 0.8)  # s, their pop_epochbin
+    baseline: tuple[float, float] = (-0.2, 0.0)  # s
 
     def label(self, b: int) -> str:
         """Bin ``b``'s event name (0: not binned)."""
@@ -318,6 +353,13 @@ COMPONENTS = {
                       ("Left", "Right"), "contralateral minus ipsilateral",
                       {"mean": -1.14, "sd": 1.15, "dz": 1.00, "n": 35},
                       shift=(N2PC_LEFT + N2PC_RIGHT, 0.026), pair=("PO7", "PO8")),
+    # response-locked; contralateral minus ipsilateral to the responding hand
+    # at C3 and C4 (their LRP_Diff_Wave.txt; measured channel 5, C3/C4)
+    "LRP": Component("LRP", "28e6c", lrp_bins, ("left hand", "right hand"),
+                     ("Left", "Right"), "contralateral minus ipsilateral",
+                     {"mean": -2.40, "sd": 0.94, "dz": 2.56, "n": 37},
+                     shift=(LRP_STIMULI, 0.026), pair=("C3", "C4"),
+                     epoch=(-0.8, 0.2), baseline=(-0.8, -0.6)),
 }  # fmt: skip
 
 
@@ -523,7 +565,7 @@ class Measure:
 def measure_of(path: Path) -> Measure:
     text = path.read_text(encoding="utf-8", errors="replace")
     subjects = re.search(r"SUB\s*=\s*\{([^}]*)\}", text)
-    window = re.search(r"\ntimewindow\s*=\s*\[\s*(\d+)\s+(\d+)\s*\]", text)
+    window = re.search(r"\ntimewindow\s*=\s*\[\s*(-?\d+)\s+(-?\d+)\s*\]", text)
     chan = re.search(r"\nchan\s*=\s*\[\s*(\d+)\s*\]", text)
     base = re.search(r"\nbaselinecorr\s*=\s*\[\s*(-?\d+)\s+(-?\d+)\s*\]", text)
     diffbin = re.search(r"\ndiffbin\s*=\s*\[\s*(\d+)\s*\]", text)
@@ -635,6 +677,20 @@ def part1_pipeline(keep: list[str], reference: str = "P9,P10") -> dict[str, Any]
     ]}  # fmt: skip
 
 
+def epoch_params(comp: Component) -> dict[str, Any]:
+    """The Epochs strip's settings: their epoch and baseline
+    (``pop_epochbin``), on the compared bins."""
+    (tmin, tmax), (start, end) = comp.epoch, comp.baseline
+    return {
+        "events": ",".join(comp.labels),
+        "tmin": tmin,
+        "tmax": tmax,
+        "baseline": "custom",
+        "baseline_start": start,
+        "baseline_end": end,
+    }
+
+
 def part2_pipeline(comp: Component, components: list[int]) -> dict[str, Any]:
     from meegxer.core.manifest import SPEC_VERSION
 
@@ -644,8 +700,7 @@ def part2_pipeline(comp: Component, components: list[int]) -> dict[str, Any]:
          "params": {"components": ", ".join(map(str, components))}},
         {"id": "interp1", "node": "meegxer.nodes.interpolate_bads"},
         {"id": "ep1", "node": "meegxer.nodes.epochs",
-         "params": {"events": ",".join(comp.labels), "tmin": TMIN, "tmax": TMAX,
-                    "baseline": "pre-stimulus"}},
+         "params": epoch_params(comp)},
     ]}  # fmt: skip
 
 
@@ -664,8 +719,7 @@ def level_b_pipeline(
         {"id": "ica1", "node": "meegxer.nodes.ica", "params": dict(EYE_ONLY)},
         {"id": "amp1", "node": "meegxer.nodes.detect_amplitude"},
         {"id": "ep1", "node": "meegxer.nodes.epochs",
-         "params": {"events": ",".join(comp.labels), "tmin": TMIN, "tmax": TMAX,
-                    "baseline": "pre-stimulus", "reject": "BAD"}},
+         "params": {**epoch_params(comp), "reject": "BAD"}},
     ]  # fmt: skip
     return pipeline
 

@@ -1377,17 +1377,17 @@ when convenient (the maintainer: a minor point, the shortcuts are enough):
 pin MeegXer while it runs, close it, start it from the pin (the pin stays;
 one button, MeegXer's icon).
 
-## AJ. ERP CORE replication, levels A and B (the MMN, P3, N400, N170 and N2pc)
+## AJ. ERP CORE replication, levels A and B (the MMN, P3, N400, N170, N2pc and LRP)
 
 `tools/erpcore_replication.py` runs an ERP CORE component's pipeline (the
-MMN, or the P3, N400, N170 or N2pc with `--component`) in MeegXer with
+MMN, or the P3, N400, N170, N2pc or LRP with `--component`) in MeegXer with
 their own choices (their ICA weights and components, their interpolated
 channels, the epochs their artifact detection flagged) and compares each
 stage and each person's score with theirs (level A), and runs MeegXer's own
 automatic pipeline on their raw recordings (level B: ICA removing eye
 components by ICLabel, the Amplitude detector), whose group mean must fall
 within the 95% CI of the published mean (MMN [-2.26, -1.46] µV, P3 [5.11,
-7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV, N2pc [-1.54, -0.74] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
+7.47] µV, N400 [-8.67, -6.55] µV, N170 [-4.27, -2.47] µV, N2pc [-1.54, -0.74] µV, LRP [-2.71, -2.09] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
 data with the intermediate files, from OSF.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
@@ -1396,7 +1396,8 @@ events lie between samples, as after their resampling), its readers on ERP
 CORE's real spreadsheets and measurement script from GitHub, and both levels
 on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
 (AJ3, AJ4), the P3's 34 (AJ5, AJ6), the N400's 39 (AJ7, AJ8), the
-N170's 37 (AJ9, AJ10) and the N2pc's 35 (AJ11, AJ12).
+N170's 37 (AJ9, AJ10), the N2pc's 35 (AJ11, AJ12) and the LRP's 37 (AJ13,
+AJ14).
 
 1. Pull `main`, `uv sync --all-packages`.
 2. Fetch and run on three subjects first:
@@ -1453,7 +1454,13 @@ N170's 37 (AJ9, AJ10) and the N2pc's 35 (AJ11, AJ12).
    the score is contralateral minus ipsilateral at PO7 and PO8. The
    published values are -1.14 µV, 1.15, 1.00, N = 35, and level B passes
    within [-1.54, -0.74] µV.
-9. Send the reports back (they hold numbers only, no data).
+9. The LRP: the same with `--component LRP` (`-o erpcore-lrp.md`; 37
+   subjects), response-locked, with *Left* and *Right* (the responding
+   hand) for the counts; the score contralateral minus ipsilateral at C3
+   and C4, -100 to 0 ms, epochs -800 to 200 ms, baseline -800 to -600 ms.
+   The published values are -2.40 µV, 0.94, 2.56, N = 37, and level B
+   passes within [-2.71, -2.09] µV.
+10. Send the reports back (they hold numbers only, no data).
 
 | Item | Value / result | Notes |
 |---|---|---|
@@ -1469,3 +1476,5 @@ N170's 37 (AJ9, AJ10) and the N2pc's 35 (AJ11, AJ12).
 | AJ10 N170 level B | passed | Claude (Linux, 2026-12-07): group -3.325 µV, SD 2.965, d_z 1.12, N 37, within [-4.27, -2.47] µV; the reference the mean of all 33 recorded channels, the EOG electrodes re-referenced too (`channel_types` eeg and eog on the strip), as theirs. Per subject, 23–80 faces kept (fewest: 33, 23 of 78; 29, 55 of 78), scores within 5.7 µV of theirs (largest: 29, 31, 28, 3) | |
 | AJ11 N2pc level A | passed | Claude (Linux, 2026-12-07, `--component N2pc --fetch`, all 35 from OSF): every score within 0.0005 µV of theirs; group -1.139 µV, SD 1.145, d_z 1.00, N 35, as their scores (published -1.14, 1.15, 1.00); no notes; ERP max 0.0005–0.037 µV (their channel `PO7/PO8`); ICA removed 9.8e-8–2.1e-7; Part 1 relative RMS 9.7e-8–1.5e-4, ends settled in 20.7–23 s except subjects 30 (27 s), 36 (95 s), 32 (110 s) and 37 (124 s), interior max up to 0.042 µV: each has a channel reaching 214 to 410 mV, as AJ5, AJ7 | |
 | AJ12 N2pc level B | passed | Claude (Linux, 2026-12-07): group -1.229 µV, SD 1.206, d_z 1.02, N 35, within [-1.54, -0.74] µV. Per subject, 55–154 left targets kept (fewest: 33, 55 of 149; 3, 96 of 142), scores within 2.1 µV of theirs (largest: 29, 33, 19, 30) | |
+| AJ13 LRP level A | passed | Claude (Linux, 2026-12-07, `--component LRP --fetch`, all 37 from OSF): every score within 0.0005 µV of theirs; group -2.402 µV, SD 0.939, d_z 2.56, N 37, as their scores (published -2.40, 0.94, 2.56); no notes (their response-locked bins: the target 200 to 1000 ms before); ERP max 0.0003–0.033 µV (their channel `C3/C4`); ICA removed 1.0e-7–2.2e-7; Part 1 relative RMS 1.1e-7–1.3e-4, ends settled in 20.4–23 s except subjects 33 (40 s), 39 (118 s), 36 (132 s), 35 (259 s) and 34 (375 s), interior max up to 0.036 µV: each has a channel reaching 221 to 465 mV, as AJ5, AJ7 | |
+| AJ14 LRP level B | passed | Claude (Linux, 2026-12-07): group -2.376 µV, SD 1.057, d_z 2.25, N 37, within [-2.71, -2.09] µV. Per subject, 11–198 left-hand responses kept (fewest: 33, 11 of 188; 12, 16 of 156: the Amplitude detector's marks on their large signals), scores within 1.6 µV of theirs (largest: 33, 26, 12, 10) | |
