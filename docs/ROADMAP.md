@@ -225,8 +225,12 @@ reference.
    CORE components next; the display's 26 ms delay corrected on the input
    by the tool, as their script 1 does, not by a strip): level A every
    score within 0.0005 µV, the group 6.291 µV (SD 3.387, d_z 1.86) as
-   theirs; level B 6.365 µV, within [5.11, 7.47] µV. Next: the N400, then
-   the N170, N2pc, LRP and ERN (response-locked, other baselines).
+   theirs; level B 6.365 µV, within [5.11, 7.47] µV. Then the N400 (the
+   same 26 ms shift of the words; a correct answer within 1500 ms): level
+   A every score within 0.0005 µV, the group -7.610 µV (SD 3.268, d_z
+   2.33) as theirs; level B -8.349 µV, within [-8.67, -6.55] µV. Next: the
+   N170 (average reference), then the N2pc, LRP and ERN (response-locked,
+   other baselines).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through.

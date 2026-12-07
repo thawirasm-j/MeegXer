@@ -1377,17 +1377,17 @@ when convenient (the maintainer: a minor point, the shortcuts are enough):
 pin MeegXer while it runs, close it, start it from the pin (the pin stays;
 one button, MeegXer's icon).
 
-## AJ. ERP CORE replication, levels A and B (the MMN and the P3)
+## AJ. ERP CORE replication, levels A and B (the MMN, the P3 and the N400)
 
 `tools/erpcore_replication.py` runs an ERP CORE component's pipeline (the
-MMN, or the P3 with `--component P3`) in MeegXer with
+MMN, or the P3 or the N400 with `--component`) in MeegXer with
 their own choices (their ICA weights and components, their interpolated
 channels, the epochs their artifact detection flagged) and compares each
 stage and each person's score with theirs (level A), and runs MeegXer's own
 automatic pipeline on their raw recordings (level B: ICA removing eye
 components by ICLabel, the Amplitude detector), whose group mean must fall
 within the 95% CI of the published mean (MMN [-2.26, -1.46] µV, P3 [5.11,
-7.47] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
+7.47] µV, N400 [-8.67, -6.55] µV; M12.3; the tool's docstring has the steps). It reads ERP CORE's
 data with the intermediate files, from OSF.
 
 Already run by Claude: the tool's tests on a made-up subject with ERP CORE's
@@ -1395,7 +1395,7 @@ file names, fields and layout (`tests/test_erpcore_replication.py`; its
 events lie between samples, as after their resampling), its readers on ERP
 CORE's real spreadsheets and measurement script from GitHub, and both levels
 on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
-(AJ3, AJ4) and the P3's 34 (AJ5, AJ6).
+(AJ3, AJ4), the P3's 34 (AJ5, AJ6) and the N400's 39 (AJ7, AJ8).
 
 1. Pull `main`, `uv sync --all-packages`.
 2. Fetch and run on three subjects first:
@@ -1438,7 +1438,11 @@ on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
    the counts (a note would mean the response rule, a correct answer 200 to
    1000 ms later, differs from their bins); the published values are 6.29
    µV, 3.39, 1.86, N = 34, and level B passes within [5.11, 7.47] µV.
-6. Send the reports back (they hold numbers only, no data).
+6. The N400: the same with `--component N400` (`-o erpcore-n400.md`; 39
+   subjects), with *Unrelated* and *Related* for the counts (a correct
+   answer 200 to 1500 ms after the target word); the published values are
+   -7.61 µV, 3.27, 2.33, N = 39, and level B passes within [-8.67, -6.55] µV.
+7. Send the reports back (they hold numbers only, no data).
 
 | Item | Value / result | Notes |
 |---|---|---|
@@ -1448,3 +1452,5 @@ on all subjects' real data, fetched from OSF with `--fetch`: the MMN's 39
 | AJ4 MMN level B | passed | Windows agent (2026-12-07) and Claude (Linux, 2026-12-07), the same numbers: group -1.863 µV, SD 1.219, d_z 1.53, N 39, within [-2.26, -1.46] µV. Per subject, 72–200 of 200 deviants kept (fewest: subject 22, 72; 28, 103; 39, 122; 10, 131: the Amplitude detector's marks), scores within 1.5 µV of theirs (largest: 28, 30, 39, 21) | |
 | AJ5 P3 level A | passed | Claude (Linux, 2026-12-07, `--component P3 --fetch`, all 34 from OSF, 22 min with level B): every score within 0.0005 µV of theirs; group 6.291 µV, SD 3.387, d_z 1.86, N 34, as their scores (published 6.29, 3.39, 1.86); no notes (their bins, with the response rule); ERP max 0.0005–0.072 µV; ICA removed 1.1–1.9e-7; Part 1 relative RMS 3.2e-7–1.3e-4, max 0.001–0.006 µV, ends settled in 20.5–23.0 s except subject 39 (170 s, interior max 0.021 µV: its F4 reaches 237 mV, and the ends' difference grows with the signal) | |
 | AJ6 P3 level B | passed | Claude (Linux, 2026-12-07): group 6.365 µV, SD 3.528, d_z 1.80, N 34, within [5.11, 7.47] µV. Per subject, 22–40 rare letters kept of 27–40 binned (fewest: subjects 22, 5, 1), scores within 3.4 µV of theirs (largest: 32, 3, 4, 25) | |
+| AJ7 N400 level A | passed | Claude (Linux, 2026-12-07, `--component N400 --fetch`, all 39 from OSF, 25 min with level B): every score within 0.0005 µV of theirs; group -7.610 µV, SD 3.268, d_z 2.33, N 39, as their scores (published -7.61, 3.27, 2.33); no notes (their bins, with the 1500 ms response rule); ERP max 0.002–0.090 µV; ICA removed 9.6e-8–2.2e-7; Part 1 relative RMS 9.9e-8–1.2e-4, ends settled in 20.5–23 s except subjects 30 (41.5 s), 29 (103 s), 16 (145 s), 4 (156 s) and 39 (186 s), whose interior max (0.02–0.044 µV, against ≤ 0.006 µV) also stands out: each has a channel reaching 36 to 234 mV (16 VEOG_lower 211 mV, 29 P4 234 mV, 39 Oz 189 mV), and the difference grows with the signal (relative RMS ≤ 4.6e-6), as the P3's subject 39 | |
+| AJ8 N400 level B | passed | Claude (Linux, 2026-12-07): group -8.349 µV, SD 3.746, d_z 2.23, N 39, within [-8.67, -6.55] µV. Per subject, 25–60 unrelated targets kept (fewest: subjects 17, 25 of 58; 33, 26 of 58), scores within 5.7 µV of theirs (largest: 29, 35, 4, 25) | |

@@ -1,4 +1,4 @@
-"""ERP CORE replication (M12.3): the MMN and the P3, at levels A and B.
+"""ERP CORE replication (M12.3): the MMN, the P3 and the N400, at levels A and B.
 
 ERP CORE (Kappenman, Farrens, Zhang, Stewart & Luck 2021, NeuroImage
 225:117465, doi:10.1016/j.neuroimage.2020.117465) published, for 40 people,
@@ -23,6 +23,11 @@ and compares the group effect with the published one.
   26 ms later (the display's delay; ``pop_erplabShiftEventCodes``, to the
   sample before: 26 samples at 1024 Hz); level B does the same to the input
   (by decision: a fact of their recording, not a processing step).
+- **N400** (word pairs): unrelated target words (221, 222) minus related
+  ones (211, 212), each followed by a correct response (201) 200 to 1500 ms
+  later, at CPz, 300 to 500 ms; published -7.61 µV (SD 3.27, d_z 2.33,
+  N 39). Their script 1 moves the words (primes 111 to 122 and targets)
+  26 ms later, as the P3's letters, and level B does the same.
 
 The values are the paper's Table 3 (mean amplitude of the difference wave),
 with N from its Table 1; the window and channel are read from their
@@ -36,23 +41,26 @@ them when it runs:
   (``lucklab/ERP_CORE`` ``c18b43d``): which components, which channels, the
   subjects measured, the window and the channel;
 - their data from OSF (``https://doi.org/10.18115/D5JW4R``; each ERP is one
-  of the project's components, e.g. the MMN ``5q4xs``, the P3 ``etdkz``):
-  from its folder *… All Data and Scripts*, ``--fetch`` downloads, through
-  OSF's API, only the files the run reads (each subject's, 100 to 160 MB,
-  and their scores; not the whole folder) into ``--cache``, once. Or
-  download that folder yourself and give ``--data`` the folder with the
-  subject folders ``1`` … ``40`` and ``EEG_ERP_Processing`` in it.
+  of the project's components: the MMN ``5q4xs``, the P3 ``etdkz``, the
+  N400 ``29xpq``): from its folder *… All Data and Scripts*, ``--fetch``
+  downloads, through OSF's API, only the files the run reads (each
+  subject's, 100 to 160 MB, and their scores; not the whole folder) into
+  ``--cache``, once. Or download that folder yourself and give ``--data``
+  the folder with the subject folders ``1`` … ``40`` and
+  ``EEG_ERP_Processing`` in it.
 
 ::
 
     uv run python tools/erpcore_replication.py --fetch -o erpcore-mmn.md
     uv run python tools/erpcore_replication.py --component P3 --fetch -o erpcore-p3.md
+    uv run python tools/erpcore_replication.py --component N400 --fetch -o n400.md
     uv run python tools/erpcore_replication.py --data PATH/TO/MMN -o erpcore-mmn.md
 
 ``--level A`` or ``--level B`` runs one level (default: both).
 
 **Level A** compares each step with theirs, in two parts (``N`` the subject,
-``C`` the component; the P3's files have ``_shifted`` after ``C``).
+``C`` the component; the P3's and the N400's files have ``_shifted``
+after ``C``).
 
 **Part 1** (raw to high-pass): ``N_C.set`` (1024 Hz) → Resample 256 Hz →
 Re-reference to the mean of P9 and P10 → Pick channels (their 31, without P9
@@ -87,7 +95,7 @@ and d_z with the paper's.
 **Level B** (MeegXer's automatic pipeline, by decision): ``N_C.set`` with
 the electrodes' positions from the 10-05 montage (as their script looks them
 up in a 10-5 cap file) and the three EOG electrodes typed EOG (and the P3's
-letters shifted, as above) → part 1's steps
+letters and the N400's words shifted, as above) → part 1's steps
 (Resample 256 Hz, Re-reference to P9 and P10, Pick their 31, high-pass 0.1 Hz)
 → ICA (Picard, ICLabel; only the eye class removed, at 0.9: the kind of
 component ERP CORE removed by eye; fitted and classified on the chain's
@@ -99,7 +107,7 @@ interpolated: the detector only proposes bad channels). The same ERPs, score
 and subjects. It passes when MeegXer's group mean falls within the 95%
 confidence interval of the published mean (the paper gives none: it is
 computed from its mean, SD and N, t-based, by decision: MMN [-2.26, -1.46]
-µV, P3 [5.11, 7.47] µV).
+µV, P3 [5.11, 7.47] µV, N400 [-8.67, -6.55] µV).
 """
 
 from __future__ import annotations
@@ -158,6 +166,15 @@ def mmn_bins(codes: list[int], onsets: list[float]) -> list[int]:
     return out
 
 
+def answered(codes: list[int], onsets: list[float], k: int, latest: float) -> bool:
+    """Their bin descriptors' ``{t<200-latest>201}``: the next event is a
+    correct response (201), 200 to ``latest`` ms later, both included."""
+    if k + 1 >= len(codes) or codes[k + 1] != 201:
+        return False
+    gap = round((onsets[k + 1] - onsets[k]) * 1000, 6)  # ms, without float noise
+    return 200 <= gap <= latest
+
+
 P3_RARE = (11, 22, 33, 44, 55)  # the letter named for the block
 P3_STIMULI = tuple(10 * a + b for a in range(1, 6) for b in range(1, 6))
 
@@ -168,10 +185,26 @@ def p3_bins(codes: list[int], onsets: list[float]) -> list[int]:
     200 to 1000 ms later, the next event; 0 otherwise."""
     out = []
     for k, c in enumerate(codes):
-        gap = round((onsets[k + 1] - onsets[k]) * 1000, 6) if k + 1 < len(codes) else 0
-        answered = k + 1 < len(codes) and codes[k + 1] == 201 and 200 <= gap <= 1000
-        if c in P3_STIMULI and answered:
+        if c in P3_STIMULI and answered(codes, onsets, k, 1000):
             out.append(1 if c in P3_RARE else 2)
+        else:
+            out.append(0)
+    return out
+
+
+N400_UNRELATED = (221, 222)  # target words (the second of a pair)
+N400_RELATED = (211, 212)
+N400_WORDS = (111, 112, 121, 122, 211, 212, 221, 222)  # primes and targets
+
+
+def n400_bins(codes: list[int], onsets: list[float]) -> list[int]:
+    """``BDF_N400.txt`` (``.{221;222}{t<200-1500>201}``): bin 1 an unrelated
+    target word, bin 2 a related one (``{211;212}``), each followed by a
+    correct response (201) 200 to 1500 ms later, the next event; 0 otherwise."""
+    out = []
+    for k, c in enumerate(codes):
+        if c in N400_UNRELATED + N400_RELATED and answered(codes, onsets, k, 1500):
+            out.append(1 if c in N400_UNRELATED else 2)
         else:
             out.append(0)
     return out
@@ -181,7 +214,7 @@ def p3_bins(codes: list[int], onsets: list[float]) -> list[int]:
 class Component:
     """What differs between ERP CORE's components, as their scripts have it."""
 
-    name: str  # their folder and file name: MMN, P3
+    name: str  # their folder and file name: MMN, P3, N400
     node: str  # its OSF component (of project thsqg)
     bins: Callable[[list[int], list[float]], list[int]]  # their bin descriptor
     labels: tuple[str, str]  # bins 1 and 2, as MeegXer's events
@@ -207,6 +240,11 @@ COMPONENTS = {
                     ("Rare", "Frequent"), "rare minus frequent",
                     {"mean": 6.29, "sd": 3.39, "dz": 1.86, "n": 34},
                     shift=(P3_STIMULI, 0.026)),
+    # the same shift, of the primes and the targets
+    "N400": Component("N400", "29xpq", n400_bins, ("unrelated", "related"),
+                      ("Unrelated", "Related"), "unrelated minus related",
+                      {"mean": -7.61, "sd": 3.27, "dz": 2.33, "n": 39},
+                      shift=(N400_WORDS, 0.026)),
 }  # fmt: skip
 
 
