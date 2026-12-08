@@ -1489,3 +1489,76 @@ AJ14) and the ERN's 36 (AJ15, AJ16).
 | AJ14 LRP level B | passed | Claude (Linux, 2026-12-07): group -2.376 µV, SD 1.057, d_z 2.25, N 37, within [-2.71, -2.09] µV. Per subject, 11–198 left-hand responses kept (fewest: 33, 11 of 188; 12, 16 of 156: the Amplitude detector's marks on their large signals), scores within 1.6 µV of theirs (largest: 33, 26, 12, 10) | |
 | AJ15 ERN level A | passed | Claude (Linux, 2026-12-07, `--component ERN --fetch`, all 36 from OSF): every score within 0.0005 µV of theirs; group -9.264 µV, SD 5.900, d_z 1.57, N 36, as their scores (published -9.26, 5.90, 1.57); no notes (their response-locked bins: a target 200 to 1000 ms before, incorrect or correct by the response code); ERP max below 0.0001 µV for every subject (subject 1's difference wave at FCz agrees with theirs to 2e-6 µV); ICA removed 1.0e-7–2.2e-7; Part 1 as AJ13 (the same recordings): relative RMS 1.1e-7–1.3e-4, ends settled in 20.4–23 s except subjects 33, 39, 36, 35 and 34 (40 to 375 s; a channel reaching 221 to 465 mV) | |
 | AJ16 ERN level B | passed | Claude (Linux, 2026-12-07): group -10.202 µV, SD 6.455, d_z 1.58, N 36, within [-11.26, -7.26] µV. Per subject, 1–82 incorrect responses kept (fewest: 33, 1 of 17: the Amplitude detector's marks on its large signal; 9, 8 of 8; 12, 9 of 70; 20, 10 of 10), scores within 8.6 µV of theirs (largest: 33, 37, 12, 36; few error trials) | |
+
+## AK. 1.0.0rc1: what changed since 0.5.0b4
+
+The release candidate's changes, for a run on Windows (the lab PC: Thai
+regional format) before the tag. The usability round (`docs/USABILITY.md`)
+then uses the published rc1. Pull `main`, `uv sync --all-packages`, then
+build both images again (`meegxer sterile build`, `meegxer-plugin octave
+build`): the specs changed, and the images carry them.
+
+Already run by Claude on Linux (2026-12-08, `main` with the usability
+protocol): every step below, the CLI directly and the GUI steps in the real
+window offscreen against the daemon, on the sample data downloaded as a new
+user's would be (the ERP CORE sample, EEGBCI subjects 001 to 003); the
+results are in the table. Left to Windows: the same in a real window, and
+the images built on Docker Desktop.
+
+1. **Old files still load.** Run a pipeline saved by 0.5.0b4 (any from
+   §AH or §AI, or `meegxer new erp old.json` on 0.5.0b4) with this version:
+   `meegxer run old.json …`. It runs, with a warning that the pipeline was
+   written for spec 0.2.x, "deprecated since 1.x: it still loads until 2.0;
+   save it again to write it for 1.0.0". Open it in the window (*Open…*):
+   it opens and runs (the window gives no warning); *Save…* it: the file now
+   says `"spec_version": "1.0.0"`.
+2. **A newer file is refused in words.** Change that file's
+   `spec_version` to `"2.0.0"` and run it: refused with "the pipeline was
+   written for spec 2.0.0, newer than this MeegXer reads (1.x): update
+   MeegXer to read it" (no schema error).
+3. **Remove components.** `uv run python tools/eeglab_ica_demo.py
+   OUT_DIR` writes `ica_demo.set` (19 channels, EEGLAB's own decomposition
+   of 18 components). In the window: open it with *Recording…*, add
+   *+ Add strip → Preprocessing → Artifact removal → Remove components*
+   after the input,
+   type `1, 3`, run offline, and save as `.set` (`clean.set`). The signal
+   changes, and the log says the `.set` writer stored the decomposition
+   with 16 components (EEGLAB keeps the components left, as `pop_subcomp`).
+   The same from the CLI: a pipeline *File input → Remove components
+   (`1, 3`)*, `meegxer run P.json -i ica_demo.set -o clean.set`.
+4. **One subject, *Any task*.** *New… → ERP study*, *Use the sample data*;
+   on the Input strip pick *Subject* 001 and leave *Task* at *Any task*;
+   *Run offline*. It finishes ("Offline run done") and the log says
+   *Saved …\derivatives\meegxer\sub-001\eeg\sub-001_task-flanker_desc-clean_epo.fif*
+   (the ERPs, `_ave.fif`, beside it). Before, it failed at the end with
+   "BIDS output needs task".
+5. **A rerun keeps the old file, and says so.** *Run offline* again: the
+   status line says *1 file not saved: existed (see the log)*, and the log
+   says "Not saved: … exists, so the file from before is kept. Turn on
+   Overwrite on the BIDS epochs and ERPs strip to replace it." Turn on that
+   strip's *Overwrite* and run again: *Saved …* again.
+6. **Choose subjects.** *New… → Resting-state spectra*, *Use the sample
+   data*; *⚙ Settings → Processing → Workers (all subjects)* 3. On the Input
+   strip, *Subject → Choose subjects…*: a list of the dataset's subjects
+   with *All* and *None*; *None*, tick 001, 002 and 003, *OK*. The Subject
+   shows *3 subjects: 001, 002, 003* and the log says *Run offline runs 3
+   subjects*. *Run offline*: three recordings done (the first two in
+   workers), *Saved to* the derivatives folder, and *QC summary* opens
+   `qc.html`. In Advanced mode the Subject also takes a typed list
+   (`001, 002, 003`).
+7. **Done recordings are skipped, and the choice is remembered.** *Run
+   offline* again: the three are skipped, and the log says to turn on
+   *Overwrite* on the BIDS writer to run them again. Close MeegXer, start
+   it again, *New… → Resting-state spectra* with the sample: the Subject
+   shows the same 3 subjects (the log says it is the choice from before).
+   Pick *Every subject* to go back.
+
+| Item | Result | Notes |
+|---|---|---|
+| AK1 Old files load | passed | Claude (Linux, 2026-12-08): a spec 0.2.24 pipeline (*File input → Remove components → .set writer*) runs from the CLI with the warning quoted; *Open…* in the window opens and runs it with no warning, and *Save…* writes it for 1.0.0 | |
+| AK2 A newer file refused | passed | Claude: `spec_version` 2.0.0 refused with the message quoted | |
+| AK3 Remove components | passed | Claude: `ica_demo.set` (18 components), components `1, 3`: the CLI and the window (the old pipeline of AK1) each write a `.set` whose signal differs and which stores 16 components with their ICLabel classes ("stored the ICA decomposition (16 components, with its ICLabel classes)") | |
+| AK4 One subject, *Any task* | passed | Claude, in the window offscreen: *New… → ERP study* with the ERP CORE sample, *Subject* 001, *Task* *Any task*: done in 17 s, *Saved …/sub-001_task-flanker_desc-clean_epo.fif* (`_ave.fif` and `_epo.json` beside it) | |
+| AK5 A rerun keeps the old file | passed | Claude: the second run: status *offline: done · 1 file not saved: existed (see the log)*, the log's *Not saved* line naming the file and the *BIDS epochs and ERPs* strip | |
+| AK6 Choose subjects | passed | Claude, in the window offscreen, the EEGBCI sample (109 subjects; the list: *Every subject*, *Choose subjects…*, 001, …), Workers 3: *None*, then 001–003 ticked: *3 subjects: 001, 002, 003*; the six recordings (eyes open and closed) done in 15 s, *Saved to* the derivatives folder, the QC summary named | |
+| AK7 Skipped, remembered | passed after a fix | Claude: the rerun skipped the six with the log's line on *Overwrite*; after a restart, *New… → Resting-state spectra* showed the same 3 subjects ("as chosen last time"). The rerun also printed three *Not saved* lines for the last recording (run again for the views, its files kept as it was done), one telling to turn on *Overwrite* on a writer the run added, which has no strip: fixed (#282; a finished recording's writers no longer report their kept files) | |

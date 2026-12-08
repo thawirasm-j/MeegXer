@@ -7,28 +7,51 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-- **Run some subjects of a BIDS dataset from the window** (found in the
-  usability round's dry run). The BIDS input's *Subject* list has *Choose
-  subjects…*: tick the subjects Run offline runs (with *Settings → Processing
-  → Workers*, several at once), as `meegxer run --subjects` does; in Advanced
-  mode a list can be typed too (`001,002,003`). It is a choice for the run,
-  not part of the pipeline (which still names every subject); the window
-  remembers it per dataset. Before, the window ran one subject or every one
-  (the EEGBCI sample: 218 recordings), and a typed list failed.
-- **The window says where a run saved its files** (found in the usability
-  round's dry run). An offline run's log names each file its writers saved
-  (*Saved …*; an all-subjects run: *Saved to* the derivatives folder). A file
-  that already existed is kept, and the status line now says so (*N files not
-  saved: existed*), with the log naming the file and the strip whose
-  *Overwrite* replaces it: a rerun with new settings left the old results with
-  only a log line to tell. The BIDS writer's own *Overwrite* now also runs a
-  recording an earlier all-subjects run finished (it was skipped as done
-  unless `--overwrite` was given on the command line).
-- **Fixed: a BIDS input's one subject with "Any task" failed at the end**
-  (found in the usability round's dry run). With *Subject* picked and *Task*
-  left at *Any task*, the input read the dataset's only task, but the BIDS
-  writers did not: the run failed after processing with "BIDS output needs
-  task: … use a BIDS input". They now name their files as the input reads it.
+## 1.0.0rc1 (proposed): Frozen and validated
+
+The first release candidate of 1.0 (M12). The specs are frozen: pipelines,
+sessions, plugins and BIDS derivatives written for 1.0 load in every 1.x.
+Every built-in strip with a numerical method is compared with a reference
+implementation (`docs/VALIDATION.md`), and the seven ERP CORE components are
+replicated from their raw recordings (`docs/ERP_CORE.md`). A new strip
+removes the ICA components you name, as EEGLAB's `pop_subcomp`. And three
+fixes from the usability round's dry run: the window runs a chosen set of
+subjects, says where a run saved its files, and no longer fails a subject
+run with *Any task*. This candidate is the build for the usability round
+(`docs/USABILITY.md`): its fixes go into rc2.
+
+Checked in `docs/TESTING.md` §AK by Claude on Linux (the CLI, the real
+window offscreen against the daemon, the sample data downloaded), with the
+Windows steps left to the maintainer.
+
+### Upgrading from 0.5.0b4
+
+- Install or upgrade with `--prerelease allow` (as above): 1.0.0rc1 is a
+  pre-release.
+- **Pipelines, sessions and plugins from 0.5.0b4 load**: the CLI warns
+  that they are deprecated until they are saved again (sessions: run them
+  again with `--session`), and the window saves them for 1.0.0. MeegXer now saves them for spec 1.0.0, which 0.5.0b4
+  cannot read. Settings are unchanged (`state.json` adds the subjects
+  chosen per dataset).
+- **Rebuild the Sterile and Octave images** after upgrading:
+  `meegxer sterile build` and `meegxer-plugin octave build`.
+- **EOG regression** is now version 0.2.0 (it centres the EOG; below): a
+  session saved with a calibrated 0.1.0 model needs the strip calibrated
+  again (`--allow-version-mismatch` drops the old model).
+- No new dependencies.
+
+### What's new
+
+- **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
+  pipeline, the session file, the plugin protocol and the BIDS-derivatives
+  layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,
+  sessions and plugins written for 0.2.x still load, with a deprecation
+  warning until they are saved again (sessions: run them again with
+  `--session`); MeegXer now saves them for 1.0.0. A plugin built with the
+  0.2 SDK keeps working; rebuild it with the new SDK to drop the warning. A
+  manifest that declares `latency_samples` is told it is deprecated (it was
+  only ever informational). After updating, build the Sterile and Octave
+  images again (`meegxer sterile build`, `meegxer-plugin octave build`).
 - **A validation report** (`docs/VALIDATION.md`, M12.2): each built-in strip
   against a reference implementation of its method (MNE, SciPy, mne-connectivity,
   antropy, specparam, scikit-learn, EEGLAB), with the measured error and the
@@ -43,14 +66,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   the Epochs strip and the ERP tap against the EEGLAB calls ERPLAB makes
   (`pop_epoch`, `pop_rmbase`, the mean per bin): the same epochs and ERPs, to
   rounding, where EEGLAB leaves out the sample at the epoch's end.
-- **The FIR filters' help says how their transition bands are set** (MNE's
-  rule, each edge its own) and that a band-stop narrower than its two
-  transition bands stops fully only near its middle, unlike EEGLAB's.
-- **EOG regression centres the EOG on its calibration mean** (version
-  0.2.0), as MNE's `apply` centres it over the data: the output is now
-  exactly MNE's on the calibration data, where it differed by a constant per
-  channel. Sessions saved with 0.1.0 need the strip calibrated again
-  (`--allow-version-mismatch` drops its model).
+- **ERP CORE replicated** (M12.3, `docs/ERP_CORE.md`). The seven ERP
+  CORE components (MMN, P3, N400, N170, N2pc, LRP, ERN; Kappenman et al.
+  2021) from their raw recordings, on every subject they measured: with ERP
+  CORE's own choices run in MeegXer, every subject's score is within
+  0.0005 µV of theirs; with MeegXer's own automatic pipeline (ICA with
+  ICLabel, the Amplitude detector), every group mean falls within the
+  published 95% CI. `tools/erpcore_replication.py` (in the repository) runs
+  it; the data are fetched, never shipped.
 - **Remove components** (a new strip, *Artifact removal*): removes the ICA
   components you list (`2, 5` or `IC02, IC05`) from the signal, as EEGLAB's
   `pop_subcomp`, using the decomposition of the ICs rail before it (an EEGLAB
@@ -61,16 +84,25 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   `pop_subcomp` and MNE's `ICA.apply` in the validation report; a `.set`
   written after it keeps the components left, as EEGLAB does. A strip that
   reads a rail nobody wrote (e.g. the ICs of a file without ICA) now says so.
-- **The specs are frozen at 1.0** (spec 1.0.0). The node manifest, the
-  pipeline, the session file, the plugin protocol and the BIDS-derivatives
-  layout are stable: until 2.0 they only grow (`spec/README.md`). Pipelines,
-  sessions and plugins written for 0.2.x still load, with a deprecation
-  warning until they are saved again (sessions: run them again with
-  `--session`); MeegXer now saves them for 1.0.0. A plugin built with the
-  0.2 SDK keeps working; rebuild it with the new SDK to drop the warning. A
-  manifest that declares `latency_samples` is told it is deprecated (it was
-  only ever informational). After updating, build the Sterile and Octave
-  images again (`meegxer sterile build`, `meegxer-plugin octave build`).
+- **Run some subjects of a BIDS dataset from the window** (found in the
+  usability round's dry run). The BIDS input's *Subject* list has *Choose
+  subjects…*: tick the subjects Run offline runs (with *Settings → Processing
+  → Workers*, several at once), as `meegxer run --subjects` does; in Advanced
+  mode a list can be typed too (`001,002,003`). It is a choice for the run,
+  not part of the pipeline (which still names every subject); the window
+  remembers it per dataset. Before, the window ran one subject or every one
+  (the EEGBCI sample: 218 recordings), and a typed list failed.
+- **The window says where a run saved its files** (found in the usability
+  round's dry run). An offline run's log names each file its writers saved
+  (*Saved …*; an all-subjects run: *Saved to* the derivatives folder). A file
+  that already existed is kept, and the status line now says so (*N files not
+  saved: existed*), with the log naming the file and the strip whose
+  *Overwrite* replaces it: a rerun with new settings left the old results with
+  only a log line to tell. A recording an all-subjects rerun skips as done
+  is not listed (its files are kept, as the log's line on *Overwrite* says).
+  The BIDS writer's own *Overwrite* now also runs a
+  recording an earlier all-subjects run finished (it was skipped as done
+  unless `--overwrite` was given on the command line).
 - **Files for a newer spec are refused clearly** (spec 0.2.24). A pipeline,
   session or plugin manifest written for a spec this MeegXer does not read yet
   (1.0, say) is refused with a message naming that version and saying to update
@@ -93,14 +125,30 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   window opens with marked every fitted strip after it "needs refit" and ran
   the rest of the pipeline again; these settings now only change the display.
   A plugin can mark its own such settings `display_only` in its manifest.
-- **Fixed: a `recording` block on a processor was ignored.** A pipeline file
-  that put channel or event settings on a processing strip instead of the
-  input loaded as if they were not there; it is now refused, naming the
-  strip, as the spec says (`spec/pipeline.md`).
 - **A renamed setting no longer refuses a pipeline** (spec 0.2.24). A
   pipeline that picks settings to show on a strip (advanced mode) loads even
   when the strip no longer has one of them (renamed in a later version, say):
   that name is dropped with a warning. It only chose what the strip shows.
+- **The FIR filters' help says how their transition bands are set** (MNE's
+  rule, each edge its own) and that a band-stop narrower than its two
+  transition bands stops fully only near its middle, unlike EEGLAB's.
+- **EOG regression centres the EOG on its calibration mean** (version
+  0.2.0), as MNE's `apply` centres it over the data: the output is now
+  exactly MNE's on the calibration data, where it differed by a constant per
+  channel. Sessions saved with 0.1.0 need the strip calibrated again
+  (`--allow-version-mismatch` drops its model).
+
+### Fixed
+
+- **Fixed: a BIDS input's one subject with "Any task" failed at the end**
+  (found in the usability round's dry run). With *Subject* picked and *Task*
+  left at *Any task*, the input read the dataset's only task, but the BIDS
+  writers did not: the run failed after processing with "BIDS output needs
+  task: … use a BIDS input". They now name their files as the input reads it.
+- **Fixed: a `recording` block on a processor was ignored.** A pipeline file
+  that put channel or event settings on a processing strip instead of the
+  input loaded as if they were not there; it is now refused, naming the
+  strip, as the spec says (`spec/pipeline.md`).
 - **Fixed: a plugin that changes the channels lost their types and
   positions.** A plugin or custom script returning new channel info (one
   channel dropped, say) left every channel without its type, electrode
@@ -129,6 +177,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   run (`KeyError: 'ep-epochs'`): it looked its file name up as a node. It now
   writes `…_ep-epochs_features.tsv` and its sidecar names the rail's strip
   (found by the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
+
+### Known issues
+
+- **A pin of MeegXer on the Windows taskbar may not stay** after MeegXer
+  closes (as in 0.5.0b4; `docs/TESTING.md` §AH7). The Start menu and
+  desktop shortcuts work.
 
 ## 0.5.0b4 (2026-12-02): Faster Sterile, reviewed exports
 
