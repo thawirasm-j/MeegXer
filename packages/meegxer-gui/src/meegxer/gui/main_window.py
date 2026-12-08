@@ -2039,6 +2039,8 @@ class MainWindow(QMainWindow):
             verb = "Saved to" if recordings else "Saved"  # all subjects: the folders
             for path in offline.get("saved", []):
                 self.log(f"{verb} {path}")
+            for note in offline.get("notes", []):  # as `meegxer run`'s "note:"
+                self.log(self._strip_note(str(note)))
             for note in offline.get("skipped", []):
                 self.log(self._not_saved(str(note)))
         elif state == "error":
@@ -2183,6 +2185,19 @@ class MainWindow(QMainWindow):
                 saved = (f"Epoch review saved ({kept} of {len(params['epochs'])} "
                          "kept); the run goes on.")  # fmt: skip
             self.log(saved if method == "submit_review" else "Review cancelled.")
+
+    def _strip_note(self, note: str) -> str:
+        """A strip's note on the run (``node: text``; all subjects:
+        ``recording: node: text``) with the strip's name for its id."""
+        who, _, text = note.partition(": ")
+        label, node_id = "", who
+        if text and who not in {s.id for s in self.doc.strips}:  # a recording
+            node_id, _, text = text.partition(": ")
+            label = f"{who}: "
+        strip = next((s for s in self.doc.strips if s.id == node_id), None)
+        if strip is None or not text:
+            return f"Note: {note}"
+        return f"{label}{title(strip.node, strip.params)}: {text}"
 
     def _not_saved(self, note: str) -> str:
         """A skipped save in words: an existing file kept names its strip's
