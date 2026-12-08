@@ -86,5 +86,8 @@ def test_spin_boxes_have_arrows() -> None:
 
     css = stylesheet(load_theme("dark"))
     urls = re.findall(r"url\(([^)]+)\)", css)
-    assert len(urls) == 4 and all(Path(u).is_file() for u in urls)
-    assert "<polyline" in Path(urls[0]).read_text()
+    assert all(Path(u).is_file() for u in urls)
+    arrows = [u for u in urls if "/arrow-" in u]
+    assert len(arrows) == 4 and "<polyline" in Path(arrows[0]).read_text()
+    # and a ticked box's check mark (a styled indicator draws none either)
+    assert len([u for u in urls if "/tick-" in u]) == 1

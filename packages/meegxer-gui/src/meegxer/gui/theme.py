@@ -98,6 +98,23 @@ def _arrow(colour: str, up: bool) -> str:
     return path.as_posix()
 
 
+def _tick(colour: str) -> str:
+    """A check mark image in ``colour`` for a ticked box (a styled indicator
+    draws none of its own), written once per colour, as ``_arrow``."""
+    folder = Path(tempfile.gettempdir()) / "meegxer-icons"
+    path = folder / f"tick-{colour.lstrip('#')}.svg"
+    if not path.is_file():
+        folder.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">'
+            f'<polyline points="2.5,6.5 5,9 9.5,3.5" fill="none" stroke="{colour}" '
+            'stroke-width="1.8" stroke-linecap="round" '
+            'stroke-linejoin="round"/></svg>',
+            encoding="utf-8",
+        )
+    return path.as_posix()
+
+
 def stylesheet(t: Theme, scale: float = 1.0) -> str:
     """Qt stylesheet for the whole window; ``scale`` sizes the text (Settings →
     Appearance)."""
@@ -157,9 +174,11 @@ QPlainTextEdit {{ background: {t.surface}; border: 1px solid {t.border};
     border-radius: 6px; color: {t.text_muted}; font-family: monospace; }}
 QScrollArea {{ border: none; }}
 QCheckBox {{ background: transparent; }}
-QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {t.text_muted};
-    border-radius: 3px; background: {t.surface_alt}; }}
-QCheckBox::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}
+QCheckBox::indicator, QAbstractItemView::indicator {{ width: 14px; height: 14px;
+    border: 1px solid {t.text_muted}; border-radius: 3px;
+    background: {t.surface_alt}; }}
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {{
+    background: {t.accent}; border-color: {t.accent}; image: url({_tick(t.surface)}); }}
 QToolTip {{ background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; }}
 QSplitter::handle {{ background: {t.background}; }}
 QScrollBar:horizontal {{ background: {t.surface_alt}; height: 12px; border: none;
