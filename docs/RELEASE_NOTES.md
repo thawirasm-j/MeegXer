@@ -21,8 +21,8 @@ run with *Any task*. This candidate is the build for the usability round
 (`docs/USABILITY.md`): its fixes go into rc2.
 
 Checked in `docs/TESTING.md` §AK by Claude on Linux (the CLI, the real
-window offscreen against the daemon, the sample data downloaded), with the
-Windows steps left to the maintainer.
+window offscreen against the daemon, the sample data downloaded), then on
+Windows in a real window, with both images built on Docker Desktop.
 
 ### Upgrading from 0.5.0b4
 
@@ -177,12 +177,30 @@ Windows steps left to the maintainer.
   run (`KeyError: 'ep-epochs'`): it looked its file name up as a node. It now
   writes `…_ep-epochs_features.tsv` and its sidecar names the rail's strip
   (found by the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
+- **Fixed: the Input strip's card said "every subject"** when subjects were
+  chosen for the run; it now shows them (*2 subjects: 01, 03*) (found in
+  the Windows check, `docs/TESTING.md` §AK6).
+- **Fixed: the window's log left out a run's notes.** `meegxer run` prints
+  what a strip says at the end of a run (the `.set` writer: "stored the ICA
+  decomposition (16 components …)"); the window now logs the same, naming
+  the strip (§AK3).
+- **Fixed: a ticked row in a list showed a bare ✓ in the dark theme**
+  (*Choose subjects*). It shows a box and a tick, in both themes (§AK6).
+- **Fixed: the live status said Sterile only after the first block.** Right
+  after start, `meegxer status` and the window showed a Sterile run as not
+  Sterile (found by a test that failed on Windows, §AK).
 
 ### Known issues
 
 - **A pin of MeegXer on the Windows taskbar may not stay** after MeegXer
   closes (as in 0.5.0b4; `docs/TESTING.md` §AH7). The Start menu and
   desktop shortcuts work.
+- **The GUI tests can go past the test timeout on a loaded Windows PC.**
+  On the lab PC, with an image building at the same time, three GUI tests
+  took over pytest-timeout's 120 s (the app-wide stylesheet repolishing the
+  widgets earlier tests left), and the process then crashed on exit. With
+  `--timeout=900` they pass; CI's Windows jobs pass. For rc2. This is the
+  test suite only, not MeegXer.
 
 ## 0.5.0b4 (2026-12-02): Faster Sterile, reviewed exports
 
