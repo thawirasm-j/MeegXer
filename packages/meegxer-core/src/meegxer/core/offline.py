@@ -392,6 +392,7 @@ class OfflineJob:
         self.error = ""
         self.skipped: list[str] = []  # saves skipped: the file existed
         self.saved: list[str] = []  # the files written (all subjects: the folders)
+        self.notes: list[str] = []  # what the sinks said (as `meegxer run`'s "note:")
         self.started = 0.0
         self.finished = 0.0
         self.n_total = 0
@@ -595,6 +596,7 @@ class OfflineJob:
             if not prepared.done:  # a rerun for the views keeps its files and
                 notes += result.skipped  # report: its sinks' notes say nothing new
                 notes += qc_or_note(graph, prepared.target, prepared.label)
+                self.notes.extend(f"{prepared.label}: {n}" for n in result.notes)
             self.skipped.extend(f"{prepared.label}: {s}" for s in notes)
         self.saved = sorted({o.root for o in outcomes if o.root and o.label in done})
         summary = [str(p) for p in write_summaries(outcomes) if p.suffix == ".html"]
@@ -612,6 +614,7 @@ class OfflineJob:
             else:
                 result = self._run_graph(self.graph)
                 self.skipped, self.saved = result.skipped, result.saved
+                self.notes = list(result.notes)
             self.state = "done"
         except (ReviewCancelled, RunStopped) as exc:
             if self._stop.is_set():  # stop(): what was finished is kept
@@ -637,6 +640,7 @@ class OfflineJob:
             "review": request.to_wire() if request is not None else None,
             "skipped": list(self.skipped),
             "saved": list(self.saved),
+            "notes": list(self.notes),  # MeegXer 1.0.0rc1
             # an all-subjects BIDS run: the recording being run (counted from
             # 1), of how many, and how each went
             "recordings": dict(self.progress),

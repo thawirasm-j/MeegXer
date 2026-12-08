@@ -109,7 +109,7 @@ remote GUI).
 - `overruns`: blocks whose processing took longer than their duration.
 - `latency`: clock at the sinks minus the LSL timestamp of the block's last sample.
 - `source_*`: present when the source stream carries a `SAMPLE_INDEX` channel.
-- `offline`: present after `run_offline`: `{state, error, skipped, saved, elapsed_s, n_samples,
+- `offline`: present after `run_offline`: `{state, error, skipped, saved, notes, elapsed_s, n_samples,
   sfreq, models, probes, features, recordings, review, stopping}` (0.2.19:
   `stopping` while a stopped run finishes its strip), where `state` is `running`,
   `review` (0.2.8: the run waits at a review strip for `submit_review` or
@@ -136,7 +136,10 @@ remote GUI).
   otherwise `null`), `done`, `error` or (0.2.19) `stopped` (`stop_offline`),
   `skipped` lists the saves a writer skipped because its file existed (without
   `overwrite`; the run still finished), `saved` (MeegXer 1.0.0rc1) the files the
-  writers wrote (an all-subjects run: the derivatives folders written to), `recordings` (0.2.7) is empty except for
+  writers wrote (an all-subjects run: the derivatives folders written to), `notes` (MeegXer 1.0.0rc1) what the
+  strips said about what they did, `node: note` as `meegxer run`'s `note:` lines (a writer: "stored the ICA
+  decomposition (16 components)"; an all-subjects run: `recording: node: note`, of the recordings run in the
+  daemon), `recordings` (0.2.7) is empty except for
   an all-subjects run (below), `n_samples` is the length of the input and
   `sfreq` its rate, `models` lists the
   nodes with a fitted model once the run is done (offline runs fit on the whole

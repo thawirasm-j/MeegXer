@@ -69,6 +69,12 @@ def test_offline_run_writes_bids_derivatives(
         ) in log
         pump(qapp, 1.5)  # the status line follows on the next poll
         assert "not saved: existed (see the log)" in win.status_line.text()
+        # a strip's note on the run (as `meegxer run`'s "note:") names the strip
+        writer = win.doc.strips[-1].id
+        assert win._strip_note(f"{writer}: wrote it") == "BIDS dataset: wrote it"
+        assert (win._strip_note(f"sub-01: {writer}: wrote it")
+                == "sub-01: BIDS dataset: wrote it")  # fmt: skip
+        assert win._strip_note("nobody: said") == "Note: nobody: said"
     finally:
         win.close()
 

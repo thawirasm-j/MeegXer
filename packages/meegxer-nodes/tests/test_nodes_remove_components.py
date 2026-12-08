@@ -192,6 +192,25 @@ def test_through_a_run_as_mne_applies_the_files_ica(
     assert mne_dec is not None and mne_dec.excluded == tuple(removed)
 
 
+def test_an_offline_run_reports_the_writers_note(tmp_path: Path) -> None:
+    """The window's offline run (the daemon's job) carries the strips' notes
+    in its status, as ``meegxer run`` prints them ("note: …")."""
+    from meegxer.core.offline import OfflineJob
+
+    graph = Graph.from_dict({"spec_version": SPEC_VERSION, "nodes": [
+        {"id": "input", "node": "meegxer.core.file",
+         "params": {"path": str(write_set(tmp_path / "rec.set"))}},
+        REMOVE_STRIP,
+        {"id": "set", "node": "meegxer.core.set_writer",
+         "params": {"path": str(tmp_path / "out.set")}},
+    ]}, Registry.from_entry_points())  # fmt: skip
+    job = OfflineJob(graph, folder=tmp_path / "job")
+    job.start()
+    job.join(60)
+    assert job.state == "done", job.error
+    assert "set: stored the ICA decomposition (15 components)" in job.status()["notes"]
+
+
 def test_eog_channels_in_the_decomposition_are_cleaned_too(tmp_path: Path) -> None:
     """EEGLAB decomposes any channel it is given (ERP CORE: the EOG
     electrodes too); the strip sees every channel type."""
