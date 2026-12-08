@@ -591,8 +591,9 @@ class OfflineJob:
                 continue
             (skipped if prepared.done else done).append(prepared.label)
             outcomes.append(Outcome(prepared.label, "done", root=root))
-            notes = [*prepared.notes, *result.skipped]
-            if not prepared.done:  # a rerun for the views keeps its report
+            notes = list(prepared.notes)
+            if not prepared.done:  # a rerun for the views keeps its files and
+                notes += result.skipped  # report: its sinks' notes say nothing new
                 notes += qc_or_note(graph, prepared.target, prepared.label)
             self.skipped.extend(f"{prepared.label}: {s}" for s in notes)
         self.saved = sorted({o.root for o in outcomes if o.root and o.label in done})
