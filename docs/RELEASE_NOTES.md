@@ -7,7 +7,7 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
-## 1.0.0rc1 (proposed): Frozen and validated
+## 1.0.0rc1 (2026-12-08): Frozen and validated
 
 The first release candidate of 1.0 (M12). The specs are frozen: pipelines,
 sessions, plugins and BIDS derivatives written for 1.0 load in every 1.x.
