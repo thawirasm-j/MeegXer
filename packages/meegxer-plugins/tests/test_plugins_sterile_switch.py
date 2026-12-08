@@ -111,6 +111,30 @@ def test_a_live_run_switched_on(local_worker: None) -> None:
     assert SterileProcessor not in processors(g)  # local again after the run
 
 
+def test_the_status_says_sterile_before_the_first_block(local_worker: None) -> None:
+    """Right after start, before any block (an LSL input still resolving),
+    the status already says the run is Sterile, and not once it ends."""
+    real_run = RealtimeScheduler._run
+    go = threading.Event()
+
+    def held(self: RealtimeScheduler) -> None:
+        go.wait(10)
+        real_run(self)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(RealtimeScheduler, "_run", held)
+        scheduler = RealtimeScheduler(graph(), max_block=25, sterile=True)
+        scheduler.start()
+        try:
+            status = scheduler.status()
+            assert status["running"] is True
+            assert status["sterile"] is True
+        finally:
+            go.set()
+            assert scheduler.wait(20), "the live run did not end"
+    assert scheduler.status()["sterile"] is False
+
+
 def test_the_daemon_says_and_builds(
     local_worker: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
