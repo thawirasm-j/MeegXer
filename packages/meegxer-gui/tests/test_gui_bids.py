@@ -169,8 +169,10 @@ def test_chosen_subjects_run_and_are_remembered(
         assert state["run_subjects"] == {str(root): ["01", "03"]}
         # the Input strip's card says so too, not "every subject"
         pump(qapp, 0.2)
-        cards = [lb.text() for lb in win.chain.findChildren(QLabel)]
-        assert "2 subjects: 01, 03" in cards, cards
+        # (by its tooltip: a narrow card wraps or elides the value, as the
+        # Windows font does)
+        tips = [lb.toolTip() for lb in win.chain.findChildren(QLabel)]
+        assert "Subject: 2 subjects: 01, 03" in tips, tips
         win.start()
         deadline = time.monotonic() + 120
         while win.offline_state != "done":
