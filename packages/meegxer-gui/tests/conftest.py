@@ -1,11 +1,37 @@
 import os
 import socket
 import subprocess
+import sys
 from collections.abc import Iterator
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+_STATUS = pytest.StashKey[int]()
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    session.config.stash[_STATUS] = int(exitstatus)
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """Leave with pytest's status once every result is reported, without
+    Python freeing the Qt objects (``os._exit``, as ``pyqtgraph.exit()``
+    does: "a variety of bugs in PyQt and PySide that cause crashes on
+    exit"). Left to interpreter exit, the windows the tests made are freed
+    in no set order, some after the application, and one's destructor could
+    crash the process after every test passed (CI: exit 139 on Linux, 1 on
+    Windows). The atexit callbacks are skipped too: one of them freeing a
+    window crashed the same way (a plugin a test left running reads EOF on
+    its stdin and exits)."""
+    status = config.stash.get(_STATUS, None)
+    if status is None:
+        return
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(status)
 
 
 def free_endpoints(n: int) -> list[str]:
