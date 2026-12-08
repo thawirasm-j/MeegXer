@@ -52,6 +52,7 @@ from meegxer.gui.pipeline_doc import (
     MAX_STRIP_PARAMS,
     PipelineDoc,
     StripNode,
+    subjects_text,
 )
 from meegxer.gui.plain import tip as plain_tip
 from meegxer.gui.plain import web_link
@@ -477,12 +478,6 @@ BIDS_ANY = {"subject": "Every subject", "session": "Any session", "task": "Any t
 # the subjects chosen there (a run option, PipelineDoc.run_subjects)
 CHOOSE_SUBJECTS = "\x00choose"
 CHOSEN_SUBJECTS = "\x00chosen"
-
-
-def subjects_text(subjects: list[str]) -> str:
-    """``3 subjects: 001, 002, 003`` (the first four, then …)."""
-    shown = ", ".join(subjects[:4]) + (", …" if len(subjects) > 4 else "")
-    return f"{len(subjects)} subjects: {shown}"
 
 
 def bids_combo(

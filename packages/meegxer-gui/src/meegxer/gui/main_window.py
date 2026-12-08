@@ -92,7 +92,6 @@ from meegxer.gui.inspector import (
     CHOOSE_SUBJECTS,
     CHOSEN_SUBJECTS,
     Inspector,
-    subjects_text,
 )
 from meegxer.gui.labels import param_label
 from meegxer.gui.names import title
@@ -101,6 +100,7 @@ from meegxer.gui.pipeline_doc import (
     ERP_PROBE,
     LIVE_ONLY_SOURCES,
     PipelineDoc,
+    subjects_text,
     tap_id,
 )
 from meegxer.gui.recording_window import RecordingWindow
