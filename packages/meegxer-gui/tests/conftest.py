@@ -1,3 +1,4 @@
+import faulthandler
 import os
 import socket
 import subprocess
@@ -34,11 +35,20 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     sys.stderr.write(f"conftest: leaving with pytest's status {status}\n")
     sys.stdout.flush()
     sys.stderr.flush()
+    faulthandler.enable()  # pytest's own was switched off before this hook
     if sys.platform == "win32":
         import ctypes
+        from ctypes import wintypes
 
-        kernel32 = ctypes.windll.kernel32
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.TerminateProcess.restype = wintypes.BOOL
         kernel32.TerminateProcess(kernel32.GetCurrentProcess(), status)
+        sys.stderr.write(
+            f"conftest: TerminateProcess failed ({ctypes.get_last_error()})\n"
+        )
+        sys.stderr.flush()
     os._exit(status)
 
 
