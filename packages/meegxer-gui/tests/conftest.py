@@ -25,12 +25,20 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     crash the process after every test passed (CI: exit 139 on Linux, 1 on
     Windows). The atexit callbacks are skipped too: one of them freeing a
     window crashed the same way (a plugin a test left running reads EOF on
-    its stdin and exits)."""
+    its stdin and exits). On Windows ``os._exit`` still detaches every DLL,
+    running Qt's global destructors under the live windows, so the process
+    is ended with ``TerminateProcess``, which does not."""
     status = config.stash.get(_STATUS, None)
     if status is None:
         return
+    sys.stderr.write(f"conftest: leaving with pytest's status {status}\n")
     sys.stdout.flush()
     sys.stderr.flush()
+    if sys.platform == "win32":
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.TerminateProcess(kernel32.GetCurrentProcess(), status)
     os._exit(status)
 
 
