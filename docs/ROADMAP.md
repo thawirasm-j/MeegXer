@@ -261,7 +261,9 @@ reference.
    screenshots; a strip reference generated from the manifests; accessibility
    (keyboard navigation, a high-contrast theme).
 9. **Usability round:** 3–5 people from the lab, System Usability Scale, fixes
-   before the last release candidate.
+   before the last release candidate. The protocol, tasks and results are in
+   `docs/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated
+   think-aloud, the offline path and the live demo).
 10. **Publication:** Zenodo DOI per release, a dependency licence audit (GPL-3.0
     compatibility, the ICLabel weights), the JOSS paper (statement of need,
     state of the field, validation summary); the methods paper drafted from the
