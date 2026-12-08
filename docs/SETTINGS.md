@@ -84,7 +84,8 @@ The **☀** button is a quick theme switch: it changes the theme setting.
 sessions (the *Open…* button's menu), whether the log is shown,
 Friendly/Advanced, the time span,
 the spectrum view (band, power, 1/f removal, colour, range, smoothing, head plot on or off), the
-last folder and the last pipeline. A view's last state wins over its default
+last folder and the last pipeline, and per BIDS dataset folder the subjects
+chosen with *Choose subjects…* (offered again while the input names none). A view's last state wins over its default
 setting; changing that default in Settings replaces it, and **Forget remembered
 view** returns everything to the settings.
 

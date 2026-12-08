@@ -9,7 +9,7 @@ whose session file is already there counts as done (``spec/bids-derivatives.md``
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -41,16 +41,20 @@ def is_all_subjects(source: object) -> bool:
     return isinstance(source, BidsSource) and not str(source.params["subject"])
 
 
-def recordings_of(source: BidsSource) -> list[dict[str, str]]:
-    """The recordings an all-subjects BIDS input stands for: every subject's,
-    narrowed by its task, session and run when given."""
+def recordings_of(
+    source: BidsSource, subjects: Sequence[str] = ()
+) -> list[dict[str, str]]:
+    """The recordings an all-subjects BIDS input stands for: every subject's
+    (or those of ``subjects``, as ``--subjects`` does), narrowed by its task,
+    session and run when given."""
     p = source.params
 
     def only(name: str) -> list[str]:
         return [str(p[name])] if str(p[name]) else []
 
     return find_recordings(Path(str(p["root"])).resolve(), tasks=only("task"),
-                           sessions=only("session"), runs=only("run"))  # fmt: skip
+                           sessions=only("session"), runs=only("run"),
+                           subjects=list(subjects) or None)  # fmt: skip
 
 
 @dataclass

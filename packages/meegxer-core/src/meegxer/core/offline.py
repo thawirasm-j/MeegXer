@@ -23,7 +23,7 @@ import threading
 import time
 import traceback
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -361,6 +361,7 @@ class OfflineJob:
         rebuild: Callable[[], Graph] | None = None,
         document: dict[str, Any] | None = None,
         reviewer: str = "",
+        subjects: Sequence[str] = (),
     ) -> None:
         online_only = [n.id for n in graph.nodes if not n.manifest.runs_offline]
         if online_only:
@@ -382,10 +383,11 @@ class OfflineJob:
             assert isinstance(source, BidsSource)
             if rebuild is None:
                 raise GraphError("an all-subjects BIDS run needs its pipeline")
-            self.recordings = recordings_of(source)
+            self.recordings = recordings_of(source, subjects)
             if not self.recordings:
                 root_dir = source.params["root"]
-                raise GraphError(f"no matching EEG recordings in {root_dir}")
+                of = f" of subjects {', '.join(subjects)}" if subjects else ""
+                raise GraphError(f"no matching EEG recordings{of} in {root_dir}")
         self.state = "pending"
         self.error = ""
         self.skipped: list[str] = []  # saves skipped: the file existed

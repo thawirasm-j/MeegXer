@@ -659,24 +659,31 @@ class Daemon:
             return [dict(r) for r in self._recoveries.values()]
 
     def run_offline(
-        self, pipeline: dict[str, Any], reviewer: str = ""
+        self,
+        pipeline: dict[str, Any],
+        reviewer: str = "",
+        subjects: list[str] | None = None,
     ) -> dict[str, Any]:
         """Run ``pipeline`` over its whole (finite) input in the background; its
         probes become scrollable envelopes (``offline_window``), its sinks write
         files. Independent of the live pipeline, but not while it runs.
         ``reviewer``: who reviews at its review strips (saved with each review,
-        docs/REVIEW.md)."""
+        docs/REVIEW.md). ``subjects``: an all-subjects BIDS input runs only
+        these (``meegxer run --subjects``); the pipeline is not changed."""
         if self._scheduler is not None and self._scheduler.running:
             raise RuntimeError("stop the live pipeline before an offline run")
         if self._offline is not None and self._offline.busy:
             raise RuntimeError("an offline run is already in progress")
         graph = Graph.from_dict(pipeline, self.registry)
+        if subjects and not is_all_subjects(graph.source.impl):
+            raise ValueError("subjects: only for a BIDS input running every subject")
         if is_all_subjects(graph.source.impl):  # models fitted per recording
             registry = self.registry
             job = OfflineJob(graph, rebuild=lambda: Graph.from_dict(pipeline, registry),
                              document={"meegxer_session": SESSION_FORMAT,
                                        "pipeline": pipeline},
-                             reviewer=str(reviewer))  # fmt: skip
+                             reviewer=str(reviewer),
+                             subjects=[str(s) for s in subjects or []])  # fmt: skip
             self._offline_models = None
         else:
             if self._offline_models is not None:

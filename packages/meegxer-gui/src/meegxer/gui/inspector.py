@@ -473,16 +473,38 @@ def _editor(
 # what an empty BIDS entity means for the BIDS input
 BIDS_ANY = {"subject": "Every subject", "session": "Any session", "task": "Any task",
             "run": "Any run"}  # fmt: skip
+# the Subject list's entries that are not subjects: open the checklist, and
+# the subjects chosen there (a run option, PipelineDoc.run_subjects)
+CHOOSE_SUBJECTS = "\x00choose"
+CHOSEN_SUBJECTS = "\x00chosen"
+
+
+def subjects_text(subjects: list[str]) -> str:
+    """``3 subjects: 001, 002, 003`` (the first four, then …)."""
+    shown = ", ".join(subjects[:4]) + (", …" if len(subjects) > 4 else "")
+    return f"{len(subjects)} subjects: {shown}"
 
 
 def bids_combo(
-    entity: str, value: str, choices: list[str] | None, editable: bool, note: str = ""
+    entity: str,
+    value: str,
+    choices: list[str] | None,
+    editable: bool,
+    note: str = "",
+    chosen: list[str] | None = None,
 ) -> QComboBox:
     """A BIDS input's subject, session, task or run, picked from the values its
     dataset has (``choices``; None: the folder is not listed yet). Editable
-    (advanced mode): anything may be typed too."""
+    (advanced mode): anything may be typed too, the subject also as a list
+    (``001,002``). The subject offers *Choose subjects…* (several), and shows
+    those ``chosen`` when it names none."""
     combo = QComboBox()
     combo.addItem(BIDS_ANY[entity], "")
+    if entity == "subject" and choices:
+        combo.addItem("Choose subjects…", CHOOSE_SUBJECTS)
+        if chosen and not value:
+            combo.addItem(subjects_text(chosen), CHOSEN_SUBJECTS)
+            value = CHOSEN_SUBJECTS
     for choice in choices or []:
         combo.addItem(choice, choice)
     if value and combo.findData(value) < 0:  # typed, or another dataset's
@@ -743,7 +765,8 @@ class Inspector(QScrollArea):
                 combo = bids_combo(name, str(value or ""),
                                    self._doc.bids_choices(strip, name),
                                    self._advanced_mode,
-                                   str(listing.get("note") or ""))  # fmt: skip
+                                   str(listing.get("note") or ""),
+                                   self._doc.run_subjects)  # fmt: skip
                 editor, signals = combo, [combo.activated]
                 typed = combo.lineEdit() if combo.isEditable() else None
                 if typed is not None:

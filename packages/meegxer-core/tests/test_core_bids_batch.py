@@ -38,10 +38,12 @@ def every_subject(root: Path) -> dict[str, Any]:
     ]}  # fmt: skip
 
 
-def run(pipeline: dict[str, Any], folder: Path) -> OfflineJob:
+def run(pipeline: dict[str, Any], folder: Path, subjects: tuple[str, ...] = ()
+        ) -> OfflineJob:  # fmt: skip
     registry = Registry.from_entry_points()
     job = OfflineJob(Graph.from_dict(pipeline, registry), folder=folder,
-                     rebuild=lambda: Graph.from_dict(pipeline, registry))  # fmt: skip
+                     rebuild=lambda: Graph.from_dict(pipeline, registry),
+                     subjects=subjects)  # fmt: skip
     job.start()
     job.join(120)
     assert job.state == "done", job.error
@@ -87,6 +89,22 @@ def test_the_writers_overwrite_runs_finished_recordings_again(tmp_path: Path) ->
     rec = run(pipeline, tmp_path / "run2").status()["recordings"]
     assert rec["done"] == ["sub-01_task-rest", "sub-02_task-rest"]
     assert rec["skipped"] == []
+
+
+def test_some_subjects_run_as_the_cli_subjects_option(tmp_path: Path) -> None:
+    """An all-subjects input run for chosen subjects only (the GUI's
+    *Choose subjects…*, ``meegxer run --subjects``); the pipeline unchanged."""
+    root = make_dataset(tmp_path / "ds", ("01", "02", "03"))
+    job = run(every_subject(root), tmp_path / "run", subjects=("01", "03"))
+    rec = job.status()["recordings"]
+    assert rec["done"] == ["sub-01_task-rest", "sub-03_task-rest"]
+    deriv = root / "derivatives" / "meegxer"
+    assert sorted(p.name for p in deriv.glob("sub-*")) == ["sub-01", "sub-03"]
+    registry = Registry.from_entry_points()
+    with pytest.raises(GraphError, match="of subjects 09 in"):
+        OfflineJob(Graph.from_dict(every_subject(root), registry),
+                   rebuild=lambda: Graph.from_dict(every_subject(root), registry),
+                   subjects=("09",))  # fmt: skip
 
 
 def test_a_dataset_without_matching_recordings_is_refused(tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ from pathlib import Path
 import mne
 import mne_bids
 import numpy as np
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication
 
 
@@ -114,5 +115,75 @@ def test_empty_subject_runs_every_subject_and_shows_the_last(
         assert "one file cannot hold every recording" in log
         assert f"Saved to {deriv}" in log
         assert win.offline_total == 250 * 12  # the views show the last subject
+    finally:
+        win.close()
+
+
+def test_chosen_subjects_run_and_are_remembered(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]], tmp_path: Path
+) -> None:
+    """*Choose subjects…* (and a typed list in advanced mode) runs those
+    subjects only, as ``meegxer run --subjects``; the pipeline still names
+    every subject, and the choice is remembered for the dataset (state)."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.inspector import CHOOSE_SUBJECTS
+    from meegxer.gui.main_window import MainWindow
+    from meegxer.gui.subjects_dialog import SubjectsDialog
+
+    root = tmp_path / "ds"
+    for i, subject in enumerate(("01", "02", "03", "04")):
+        info = mne.create_info(["Fz", "Cz", "Pz"], 250.0, "eeg")
+        data = np.random.default_rng(i).standard_normal((3, 250 * 8)) * 1e-5
+        mne_bids.write_raw_bids(
+            mne.io.RawArray(data, info, verbose="error"),
+            mne_bids.BIDSPath(root=root, subject=subject, task="rest", datatype="eeg"),
+            format="EDF", allow_preload=True, verbose="error",
+        )  # fmt: skip
+    control, _ = daemon
+    state: dict[str, object] = {}
+    win = MainWindow(DaemonLink(control), state=state)
+    try:
+        win.change_source("meegxer.core.bids")
+        src = win.doc.source
+        assert src is not None
+        win.change_param(src.id, "root", str(root))
+        win.change_param(src.id, "subject", "")
+        pump(qapp, 0.5)
+        assert win.doc.bids_choices(src, "subject") == ["01", "02", "03", "04"]
+
+        # the checklist: ticked 01 and 03 (answered while it is open)
+        def answer() -> None:
+            shown = [w for w in qapp.topLevelWidgets() if w.isVisible()]
+            dialog = next(w for w in shown if isinstance(w, SubjectsDialog))
+            for i in range(dialog.list.count()):
+                item = dialog.list.item(i)
+                if item.text() in ("01", "03"):
+                    item.setCheckState(Qt.CheckState.Checked)
+            dialog.accept()
+
+        QTimer.singleShot(300, answer)
+        win.change_param(src.id, "subject", CHOOSE_SUBJECTS)
+        assert win.doc.run_subjects == ["01", "03"]
+        assert src.params["subject"] == ""  # the pipeline: every subject
+        assert "Run offline runs 2 subjects: 01, 03." in win.logbox.toPlainText()
+        assert state["run_subjects"] == {str(root): ["01", "03"]}
+        win.start()
+        deadline = time.monotonic() + 120
+        while win.offline_state != "done":
+            assert win.offline_state != "error", win.logbox.toPlainText()
+            assert time.monotonic() < deadline, "offline run did not finish"
+            pump(qapp, 0.1)
+        deriv = root / "derivatives" / "meegxer"
+        assert sorted(p.name for p in deriv.glob("sub-*")) == ["sub-01", "sub-03"]
+        assert "done 2, skipped 0 (already done), failed 0" in win.logbox.toPlainText()
+
+        # typed (advanced): a list; one not in the dataset is left out
+        win.change_param(src.id, "subject", "02, 04, 09")
+        assert win.doc.run_subjects == ["02", "04"]
+        assert "not in the dataset, left out: 09" in win.logbox.toPlainText()
+        # one subject picked from the list: that subject, no list
+        win.change_param(src.id, "subject", "02")
+        assert win.doc.run_subjects == [] and src.params["subject"] == "02"
+        assert state["run_subjects"] == {}
     finally:
         win.close()
