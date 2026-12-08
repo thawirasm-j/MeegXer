@@ -74,6 +74,8 @@ def test_every_subject_is_run_skipped_once_done_and_failures_go_on(
     assert rec["done"] == [] and len(rec["failed"]) == 1
     assert again.status()["probes"]["main"]["n_filled"] > 0
     assert again.status()["saved"] == []  # nothing new written
+    # its writers' files were kept as the recording was done: not "not saved"
+    assert not [s for s in again.status()["skipped"] if "exists, not saved" in s]
 
 
 def test_the_writers_overwrite_runs_finished_recordings_again(tmp_path: Path) -> None:
