@@ -79,6 +79,12 @@ class StripNode:
 RAIL_LABELS = {"ics": "ICs", "sources": "Sources", "events": "Events"}
 
 
+def subjects_text(subjects: list[str]) -> str:
+    """``3 subjects: 001, 002, 003`` (the first four, then …)."""
+    shown = ", ".join(subjects[:4]) + (", …" if len(subjects) > 4 else "")
+    return f"{len(subjects)} subjects: {shown}"
+
+
 def rail_label(name: str) -> str:
     """A rail's name as the chain view shows it (spec 0.2.17 rail names)."""
     return RAIL_LABELS.get(name, name.replace("_", " ").capitalize())
@@ -820,6 +826,9 @@ class PipelineDoc:
         elif spec["type"] == "string":
             # empty: what that means for this setting, not a bare dash
             text = str(value) or EMPTY_TEXT.get((strip.node, name), "none")
+            if (not value and self.run_subjects and strip.node == BIDS_SOURCE
+                    and name == "subject"):  # fmt: skip
+                text = subjects_text(self.run_subjects)  # chosen for the run
             if not value and spec.get("path"):
                 text = "not chosen"
             if spec.get("path") and value:  # the name; the inspector has the path
