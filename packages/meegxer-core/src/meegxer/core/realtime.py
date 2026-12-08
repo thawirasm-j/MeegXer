@@ -393,12 +393,14 @@ class RealtimeScheduler:
         return result
 
     def status(self) -> dict[str, Any]:
-        """The newest snapshot, with ``running`` as of now: while the input
-        opens (an LSL stream resolves for up to its timeout) the run is
-        under way, not stopped, though no block has updated the snapshot."""
+        """The newest snapshot, with ``running`` and ``sterile`` as of now:
+        while the input opens (an LSL stream resolves for up to its timeout)
+        the run is under way, not stopped, and in the Sterile worker if
+        started so, though no block has updated the snapshot."""
         with self._lock:
             snapshot = dict(self._snapshot)
         snapshot["running"] = self.running
+        snapshot["sterile"] = self._isolation is not None
         return snapshot
 
     # -- the loop -----------------------------------------------------------------
