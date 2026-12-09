@@ -268,6 +268,20 @@ reference.
     compatibility, the ICLabel weights), the JOSS paper (statement of need,
     state of the field, validation summary); the methods paper drafted from the
     validation report and the replication.
+11. **Basic operations** (decided 2026-12-09, for rc2): strips that let people
+    explore EEG in the GUI without code, as BrainVision Analyzer, ERPLAB,
+    Brainstorm, OpenViBE and BCI2000 offer them. One PR each, in this order:
+    *Channel maths* (derived channels such as `HEOG = F7 - F8` or
+    `ROI = mean(P3, Pz, P4)`, a safe expression parser, never `eval`; it
+    replaces the bipolar strip planned for 1.1), *Maths* (per sample: abs,
+    square, sqrt, log, gain, offset, clip), *Smooth* (moving average,
+    moving RMS, exponential, Savitzky–Golay), *Detrend* (DC offset, linear
+    trend, baseline on continuous data), *Normalize* (z-score over the
+    recording offline, running live; min–max), *Derivative / integral*, and
+    *Threshold → events* (hysteresis, minimum duration, refractory period).
+    Each follows CLAUDE.md's basic-operations rule, passes the blockwise
+    equivalence test where it runs live, has an `export_code` hook, and is
+    additive: the frozen 1.0 specs do not change.
 
 ## After 1.0
 
@@ -285,7 +299,6 @@ the round may drop some:
 
 | Strip | Library (method) |
 |---|---|
-| Bipolar / derived channels (e.g. HEOG = F7 − F8) | `mne.set_bipolar_reference` |
 | Event bins: conditions from event sequences | ERPLAB BINLISTER (Lopez-Calderon & Luck 2014) |
 | ERSP / ITC on epochs | `mne.time_frequency` on Epochs |
 | Autoreject: automatic epoch rejection | autoreject (Jas et al. 2017) |
@@ -294,7 +307,7 @@ the round may drop some:
 | Classifiers: Riemannian MDM and tangent space, SVM, logistic regression | pyriemann, scikit-learn |
 | Feature scaling before a classifier | scikit-learn `StandardScaler` |
 
-Primitive maths (abs, log, scale, a moving average) stays in custom scripts
-(`transform(data, state)`, `docs/CUSTOM_SCRIPTS.md`): it has no published
-method to cite, and many small strips would crowd the menu. rc2 carries only
-the usability round's fixes.
+Derived channels (bipolar, ROI means) and primitive maths moved to rc2 as
+the basic-operations strips (M12.11, decided 2026-12-09): the aim is to let
+people explore EEG in the GUI with less code; custom scripts are for a
+paper's pipeline as a script.

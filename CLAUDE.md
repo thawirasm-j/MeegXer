@@ -198,6 +198,13 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   algorithm, tested against the library or a reference. A setting MeegXer adds
   on top of a published method is said to be MeegXer's in the strip's help.
   Detectors wrap published methods only; anything else is a plugin.
+  **Basic operations** (decided 2026-12-09) are the one exception: channel
+  maths, per-sample maths, smoothing, detrending, normalizing, derivative or
+  integral, and a threshold that marks events. Each cites a DSP textbook
+  (Oppenheim & Schafer; Smith's *DSP Guide*) in `references`, computes with
+  NumPy/SciPy, is compared with NumPy/SciPy in the validation report, says
+  "basic operation" in its help, and labels a change of unit (V², log,
+  unitless). The threshold strip is the one detector allowed on that basis.
 - Ask the maintainer's decisions with the multiple-choice question prompt (the
   options, the recommended one first, each with its trade-off), not in chat text.
 - Ask before changing anything listed under "Architecture rules".
