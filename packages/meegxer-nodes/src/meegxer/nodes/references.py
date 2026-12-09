@@ -13,6 +13,11 @@ LUCK: Reference = {
     "citation": "Luck SJ (2014). An Introduction to the Event-Related Potential "
     "Technique, 2nd ed. MIT Press.",
 }
+LOPEZ_CALDERON: Reference = {
+    "citation": "Lopez-Calderon J, Luck SJ (2014). ERPLAB: an open-source toolbox "
+    "for the analysis of event-related potentials. Front Hum Neurosci 8:213.",
+    "doi": "10.3389/fnhum.2014.00213",
+}
 SCIPY: Reference = {
     "citation": "Virtanen P, Gommers R, Oliphant TE, et al. (2020). SciPy 1.0: "
     "fundamental algorithms for scientific computing in Python. Nat Methods "
@@ -240,6 +245,7 @@ BY_NODE: dict[str, list[Reference]] = {
     "meegxer.nodes.detect_blinks": [MNE],
     "meegxer.nodes.rereference": [],
     "meegxer.nodes.pick_channels": [],
+    "meegxer.nodes.channel_maths": [LUCK, LOPEZ_CALDERON],
     "meegxer.nodes.resample": [SCIPY],
     "meegxer.nodes.epochs": [LUCK, MNE],
     "meegxer.nodes.ica": [MNE, PICARD, EXTENDED_INFOMAX, INFOMAX, ICLABEL,
@@ -270,6 +276,7 @@ CATEGORIES = {
     "meegxer.nodes.fir_filter_zerophase": "filters",
     "meegxer.nodes.rereference": "reference",
     "meegxer.nodes.pick_channels": "reference",
+    "meegxer.nodes.channel_maths": "reference",
     "meegxer.nodes.resample": "rate",
     "meegxer.nodes.epochs": "epochs",
     "meegxer.nodes.interpolate_bads": "reference",

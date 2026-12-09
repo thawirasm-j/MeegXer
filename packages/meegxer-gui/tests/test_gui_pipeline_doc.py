@@ -266,6 +266,7 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     assert pre["Channels & reference"] == [
         f"{n}pick_channels",
         f"{n}rereference",
+        f"{n}channel_maths",
         f"{n}interpolate_bads",
         f"{n}csd",
     ]

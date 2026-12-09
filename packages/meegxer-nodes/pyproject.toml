@@ -49,6 +49,7 @@ dependencies = [
 "meegxer.nodes.detect_blinks" = "meegxer.nodes.detectors:BlinkDetector"
 "meegxer.nodes.rereference" = "meegxer.nodes.reference:Rereference"
 "meegxer.nodes.pick_channels" = "meegxer.nodes.reference:PickChannels"
+"meegxer.nodes.channel_maths" = "meegxer.nodes.basic:ChannelMaths"
 "meegxer.nodes.resample" = "meegxer.nodes.resample:Resample"
 "meegxer.nodes.epochs" = "meegxer.nodes.epochs:Epochs"
 "meegxer.nodes.ica" = "meegxer.nodes.ica:ICAClean"

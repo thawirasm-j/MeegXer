@@ -7,6 +7,16 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+### Added
+
+- *Channel maths* (Channels & reference), the first basic-operation strip
+  (`docs/ROADMAP.md` M12.11). It makes channels from expressions on the
+  others, such as `HEOG = F7 - F8; ROI = mean(P3, Pz, P4)`, as ERPLAB's
+  Channel Operations and BrainVision Analyzer's Linear Derivation do. The
+  result stays in volts. A name the recording already has replaces that
+  channel. It runs live and offline, and it is exported as MNE code. The
+  validation report compares it with `mne.set_bipolar_reference`.
+
 ## 1.0.0rc1 (2026-12-08): Frozen and validated
 
 The first release candidate of 1.0 (M12). The specs are frozen: pipelines,

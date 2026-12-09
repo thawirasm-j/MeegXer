@@ -180,7 +180,8 @@ MENU: list[tuple[str, str, list[tuple[str, set[str]]]]] = [
 # the built-in strips in the order they usually run, which the menu follows
 MENU_ORDER = [f"meegxer.{n}" for n in (
     "nodes.fir_filter", "nodes.iir_filter", "nodes.notch",
-    "nodes.pick_channels", "nodes.rereference", "nodes.interpolate_bads",
+    "nodes.pick_channels", "nodes.rereference", "nodes.channel_maths",
+    "nodes.interpolate_bads",
     "nodes.csd",
     "nodes.detect_amplitude", "nodes.detect_blinks", "nodes.detect_muscle",
     "core.review", "core.reject_segments",

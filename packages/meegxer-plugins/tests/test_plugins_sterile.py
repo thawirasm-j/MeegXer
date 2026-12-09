@@ -110,6 +110,13 @@ PIPELINES: dict[str, list[dict[str, Any]]] = {
         n("rs", "resample", sfreq=125.0),
         n("pick", "pick_channels"),
         tap("pick"),
+        n(
+            "maths",
+            "channel_maths",
+            expressions="HEOG = F7 - F8; "
+            "ROI = mean(P3, Pz, P4); Cz = Cz - (C3 + C4) / 2",
+        ),
+        tap("maths"),
     ],
     "ica": [
         n("hp", "fir_filter_zerophase", kind="highpass", low=1.0),
