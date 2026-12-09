@@ -1,4 +1,4 @@
-# MeegXer display protocol (`meegxer.display/0.4`, unstable)
+# MeegXer display protocol (`meegxer.display/0.5`, unstable)
 
 Decimated envelopes of every probe, and the windows of every Features probe,
 published by the core on a ZeroMQ PUB socket
@@ -38,6 +38,12 @@ class), in channel order:
 as in the plugin protocol's signal info (`plugin-protocol.md`, spec 0.2.19),
 e.g. `{"filters": [["highpass", 1.0, 0], ["notch", 50.0, 0]]}`. Viewers leave
 those bands out of a 1/f fit.
+
+0.5 adds `ch_units` when a strip took a channel out of volts (a basic
+operation such as a square, a log or a z-score): each channel's unit, in
+channel order, e.g. `{"ch_units": ["V^2", "V", "1"]}` (`1`: no unit). Without
+it, every channel is in volts and the payload is in volts as above; with it,
+each channel's minimum and maximum are in that channel's unit.
 
 ## Feature frames (0.2)
 
@@ -87,7 +93,8 @@ last epoch averaged.
 ```
 
 Viewers should accept 0.1 messages (envelopes without classes), 0.2 messages
-(feature windows without units) and 0.3 messages (no `counts`) as well.
+(feature windows without units), 0.3 messages (no `counts`) and 0.4
+messages (no `ch_units`: volts) as well.
 
 ## Alignment
 

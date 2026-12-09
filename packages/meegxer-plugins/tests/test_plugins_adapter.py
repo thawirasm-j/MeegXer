@@ -228,8 +228,10 @@ def test_a_reply_s_channels_keep_their_types_positions_and_classes() -> None:
         ch_types=("eeg", "eeg", "eog"),
         positions=((0.0, 0.06, 0.08), (0.0, 0.0, 0.09), None),
         ch_classes=("brain", "brain", "eye"), ch_scores=(0.9, 0.8, 0.7),
+        ch_units=("V^2", "V", "1"),
     )  # fmt: skip
     kept = _info_from({"ch_labels": ["VEOG", "Cz"]}, info)  # dropped Fz, reordered
+    assert kept.ch_units == ("1", "V")  # units: not on the wire, kept
     assert kept.ch_types == ("eog", "eeg")
     assert kept.positions == (None, (0.0, 0.0, 0.09))
     assert kept.ch_classes == ("eye", "brain") and kept.ch_scores == (0.7, 0.8)
@@ -238,5 +240,5 @@ def test_a_reply_s_channels_keep_their_types_positions_and_classes() -> None:
     # a channel the plugin makes: no position, and no type guessed for it
     made = _info_from({"ch_labels": ["Fz", "Fz-Cz"]}, info)
     assert made.positions == ((0.0, 0.06, 0.08), None)
-    assert made.ch_types == () and made.ch_classes == ()
+    assert made.ch_types == () and made.ch_classes == () and made.ch_units == ()
     assert _info_from({}, info).ch_labels == info.ch_labels  # labels not given

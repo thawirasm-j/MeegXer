@@ -17,7 +17,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from meegxer.core.block import FeatureBlock
+from meegxer.core.block import VOLTS, FeatureBlock, unit_at
 from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink
@@ -57,9 +57,13 @@ def epochs_array(
     zero = round(-times[0] * sfreq)  # samples from the window's start to its event
     events = np.array([[w.window[0] + zero, 0, event_id[label]]
                        for w, label in zip(windows, labels, strict=True)])  # fmt: skip
-    # a channel with no type is EEG, as everywhere in MeegXer
+    # a channel with no type is EEG, as everywhere in MeegXer; one a strip
+    # took out of volts (the windows' units) is misc, as in the signal files
+    units = [unit_at(first.unit, first.unit_dim, first.units, {"channel": k})
+             for k in range(len(channels))]  # fmt: skip
     types = [t if (t := (ch_types.get(c) or "eeg").lower()) in MNE_TYPES
-             else "misc" for c in channels]  # fmt: skip
+             and u in (VOLTS, "") else "misc"
+             for c, u in zip(channels, units, strict=True)]  # fmt: skip
     info = mne.create_info(channels, sfreq, types)
     known = {c: positions[c] for c in channels if positions and c in positions}
     if known:

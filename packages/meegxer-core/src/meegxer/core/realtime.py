@@ -930,7 +930,7 @@ class RealtimeScheduler:
                 self.display.publish(
                     DisplayFrame(probe_id, seq, info.ch_labels, info.sfreq, merged,
                                  bypassed, info.ch_classes, info.ch_scores,
-                                 info.filters)
+                                 info.filters, info.ch_units)
                 )  # fmt: skip
             items.clear()
         # the input's rate, only when a feature window or an ERP waits: an

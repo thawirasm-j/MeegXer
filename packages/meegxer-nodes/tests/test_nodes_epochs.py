@@ -323,3 +323,17 @@ def test_an_erp_tap_alone_reaches_the_display(tmp_path: Path) -> None:
     publisher.close()
     assert frames and isinstance(frames[-1], FeatureFrame)
     assert frames[-1].counts == (1,)
+
+
+def test_epochs_carry_a_changed_unit_and_write_it_as_misc() -> None:
+    """A strip took two channels out of volts (``ch_units``): the windows say
+    each channel's unit, and an epochs file writes those as misc."""
+    from meegxer.core.epochs_out import epochs_array
+
+    info = SignalInfo(("Fz", "Cz", "EOG1"), SFREQ, ch_units=("V^2", "V", "1"))
+    b = Block(np.zeros((3, 600)), info, 0, 0.0)
+    got = cut_epochs(b, [Event(100, "go")], params())
+    assert got[0].unit_dim == "channel" and got[0].units == ("V^2", "V", "1")
+    epochs = epochs_array(got, {"Fz": "eeg", "Cz": "eeg", "EOG1": "eog"})
+    assert epochs.get_channel_types() == ["misc", "eeg", "misc"]
+    assert cut_epochs(block(), [Event(100, "go")], params())[0].unit == "V"
