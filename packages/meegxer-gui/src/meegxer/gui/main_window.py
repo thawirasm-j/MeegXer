@@ -256,6 +256,7 @@ class MainWindow(QMainWindow):
         self._feature_cache: dict[str, tuple[tuple[Any, ...], FeatureSeries]] = {}
         self._erp_cache: dict[str, tuple[Any, float, Erp | None]] = {}
         self._offline_cache: dict[str, tuple[tuple[Any, ...], Window | None]] = {}
+        self._offline_retry: dict[str, float] = {}  # when a failed reply is asked again
         # node -> (what it was read for, when, its sensors and mixing matrix)
         self._mixing: dict[str, tuple[tuple[Any, ...], float, Any]] = {}
         app = QApplication.instance()
@@ -2337,13 +2338,16 @@ class MainWindow(QMainWindow):
         key = (start, n, int(info["n_filled"]), repr(display))
         slot = probe if display is None else f"{probe}#review"  # apart from the view
         cached = self._offline_cache.get(slot)
-        if cached is not None and cached[0] == key:
+        retry = self._offline_retry.get(slot, 0.0)  # a failed reply: a second later
+        if (cached is not None and cached[0] == key
+                and (cached[1] is not None or time.monotonic() < retry)):  # fmt: skip
             return cached[1]
         options = {"display": display} if display else {}
         reply = self.call("offline_window", probe=probe, start=start, n_samples=n,
                           max_bins=2000, **options)  # fmt: skip
         if reply is None:
-            self._offline_cache[slot] = (key, None)  # not asked again each redraw
+            self._offline_cache[slot] = (key, None)  # not asked each redraw,
+            self._offline_retry[slot] = time.monotonic() + 1.0  # but soon again
             return None
         mins = np.array(reply["mins"], dtype=float).reshape(len(reply["ch_labels"]), -1)
         maxs = np.array(reply["maxs"], dtype=float).reshape(mins.shape)

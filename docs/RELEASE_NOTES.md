@@ -189,6 +189,11 @@ Windows in a real window, with both images built on Docker Desktop.
 - **Fixed: the live status said Sterile only after the first block.** Right
   after start, `meegxer status` and the window showed a Sterile run as not
   Sterile (found by a test that failed on Windows, §AK).
+- **Fixed: one slow reply left the offline view blank.** When the engine
+  was busy (a loaded PC) and a request for the view's data timed out, the
+  window kept that failure, and the view stayed empty until it was
+  scrolled. It now asks again a second later (found by a test that failed
+  on Windows CI).
 
 ### Known issues
 
