@@ -274,3 +274,27 @@ reference.
 The Sources rail and inverse solutions, a node editor, a Rust core, a Raspberry
 Pi image and remote GUI, a plugin registry and signing, a FieldTrip buffer
 source, full installers, translations, device sources beyond LSL.
+
+### New strips in 1.1 (decided 2026-12-09)
+
+After the usability round, 1.1 adds strips for gaps in common EEGLAB, MNE
+and ERPLAB workflows. Each one is a published method computed by a library,
+so CLAUDE.md's rule holds. They are additive nodes: the frozen 1.0 specs do
+not change. Their order follows what the round's participants needed, and
+the round may drop some:
+
+| Strip | Library (method) |
+|---|---|
+| Bipolar / derived channels (e.g. HEOG = F7 − F8) | `mne.set_bipolar_reference` |
+| Event bins: conditions from event sequences | ERPLAB BINLISTER (Lopez-Calderon & Luck 2014) |
+| ERSP / ITC on epochs | `mne.time_frequency` on Epochs |
+| Autoreject: automatic epoch rejection | autoreject (Jas et al. 2017) |
+| PREP bad channels | pyprep (Bigdely-Shamlo et al. 2015) |
+| xDAWN spatial filter (ERP decoding, P300) | MNE / pyriemann (Rivet et al. 2009) |
+| Classifiers: Riemannian MDM and tangent space, SVM, logistic regression | pyriemann, scikit-learn |
+| Feature scaling before a classifier | scikit-learn `StandardScaler` |
+
+Primitive maths (abs, log, scale, a moving average) stays in custom scripts
+(`transform(data, state)`, `docs/CUSTOM_SCRIPTS.md`): it has no published
+method to cite, and many small strips would crowd the menu. rc2 carries only
+the usability round's fixes.
