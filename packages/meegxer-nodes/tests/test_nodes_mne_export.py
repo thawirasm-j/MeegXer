@@ -80,6 +80,11 @@ CASES = {
     "interpolate bads": [strip("i", "meegxer.nodes.interpolate_bads")],
     "csd": [strip("c", "meegxer.nodes.csd", stiffness=3.0)],
     "hilbert envelope": [strip("h", "meegxer.nodes.hilbert_envelope")],
+    "channel maths": [strip("m", "meegxer.nodes.channel_maths",
+                            expressions="HEOG = Fz - EOG1; ROI = mean(C3, Cz, Oz)"
+                                        "; Cz = Cz - (C3 + C4) / 2")],
+    "channel maths only": [strip("m", "meegxer.nodes.channel_maths", keep=False,
+                                 kind="eog", expressions="d = abs(C3 - C4)")],
     "csd after interpolation": [strip("i", "meegxer.nodes.interpolate_bads"),
                                 strip("c", "meegxer.nodes.csd")],
 }  # fmt: skip
