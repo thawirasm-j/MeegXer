@@ -3,6 +3,7 @@
 import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 import mne
 import numpy as np
@@ -112,7 +113,7 @@ def test_offline_view_scrolls_and_marks_events(
             pump(qapp, 0.1)
         main, _ = win._shown()
         assert main is not None
-        first = win._offline_window(main, 10.0)
+        first = _window_soon(qapp, win, main)  # a slow reply is asked again
         assert first is not None and first.t[0] == pytest.approx(0.0, abs=0.01)
         win.timeline.bar.setValue(250 * 25)  # scroll to 25 s
         later = win._offline_window(main, 10.0)
@@ -121,6 +122,62 @@ def test_offline_view_scrolls_and_marks_events(
         pump(qapp, 0.3)
         visible = [m for m in win.view.plot._marks if m.isVisible()]
         assert [m.value() for m in visible] == [30.0]  # only the event at 30 s
+    finally:
+        win.close()
+
+
+def _window_soon(qapp: QApplication, win: Any, probe: str) -> Any:
+    """The view's window of ``probe``, waiting out a failed (slow) reply."""
+    deadline = time.monotonic() + 5
+    while (got := win._offline_window(probe, 10.0)) is None:
+        if time.monotonic() > deadline:
+            return None
+        pump(qapp, 0.2)
+    return got
+
+
+def test_a_slow_offline_window_is_asked_again(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]], recording: Path
+) -> None:
+    """One reply that times out (the engine busy, as on a loaded PC) left the
+    view empty until it was scrolled: the failure was kept for good. It is
+    kept a second, so redraws do not ask again each time, then asked again."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+
+    control, _ = daemon
+    link = DaemonLink(control)
+    win = MainWindow(link)
+    try:
+        win.change_source("meegxer.core.file")
+        assert win.doc.source is not None
+        win.doc.source.params["path"] = str(recording)
+        win.start()
+        deadline = time.monotonic() + 30
+        while win.offline_state != "done":
+            assert time.monotonic() < deadline, "offline run did not finish"
+            pump(qapp, 0.1)
+        main, _ = win._shown()
+        assert main is not None
+        win._render.stop()  # only the calls below ask for windows
+        win._offline_cache.clear()
+        real, asked = link.call, []
+
+        def slow_once(method: str, **params: object) -> object:
+            if method == "offline_window":
+                asked.append(params)
+                if len(asked) == 1:
+                    raise TimeoutError("the processing engine is not answering")
+            return real(method, **params)
+
+        link.call = slow_once  # type: ignore[method-assign]
+        assert win._offline_window(main, 10.0) is None  # timed out
+        assert win._offline_window(main, 10.0) is None  # not asked at once again
+        assert len(asked) == 1
+        time.sleep(1.1)
+        again = win._offline_window(main, 10.0)
+        assert again is not None and len(asked) == 2
+        assert again.t[0] == pytest.approx(0.0, abs=0.01)
     finally:
         win.close()
 
