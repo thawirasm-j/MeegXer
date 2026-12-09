@@ -158,6 +158,7 @@ class ErpProbe(Probe):
         self.channels: tuple[str, ...] = ()
         self.times: tuple[float, ...] = ()
         self.unit = ""
+        self.units: tuple[str, ...] = ()  # per channel, when a strip changed one
         self.window: tuple[int, int] | None = None  # first to last epoch's samples
         self.changed = False  # since the display last sent it
         self._input = ""
@@ -169,9 +170,13 @@ class ErpProbe(Probe):
             return
         channels = tuple(str(c) for c in block.coords.get("channel", ()))
         times = tuple(float(t) for t in block.coords.get("time", ()))
-        if (channels, times, block.unit) != (self.channels, self.times, self.unit):
-            self.reset()  # another epoch shape or montage: start over
+        units = block.units if block.unit_dim == "channel" else ()
+        if (channels, times, block.unit, units) != (
+            self.channels, self.times, self.unit, self.units
+        ):  # fmt: skip
+            self.reset()  # another epoch shape, montage or unit: start over
             self.channels, self.times, self.unit = channels, times, block.unit
+            self.units = units
         label = str(block.coords["epoch"][0])
         x = np.asarray(block.data[0], dtype=np.float64)
         n = self.counts.get(label, 0) + 1
@@ -221,4 +226,5 @@ class ErpProbe(Probe):
         return FeatureBlock(
             data, ("stat", "condition", "channel", "time"), self.window or (0, 0),
             0.0, coords, unit=self.unit,
+            unit_dim="channel" if self.units else "", units=self.units,
         )  # fmt: skip

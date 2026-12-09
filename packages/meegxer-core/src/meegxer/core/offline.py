@@ -730,6 +730,7 @@ class OfflineJob:
             "values": _nested(erp.data),  # a single epoch's SEM: NaN as null
             "counts": [tap.counts[str(c)] for c in erp.coords["condition"]],
             "unit": erp.unit,
+            "units": list(erp.units),  # per channel when a strip changed one
         }
 
     @property
