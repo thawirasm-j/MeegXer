@@ -55,6 +55,7 @@ dependencies = [
 "meegxer.nodes.detrend" = "meegxer.nodes.basic:Detrend"
 "meegxer.nodes.normalize" = "meegxer.nodes.basic:Normalize"
 "meegxer.nodes.derivative" = "meegxer.nodes.basic:Calculus"
+"meegxer.nodes.threshold" = "meegxer.nodes.basic:Threshold"
 "meegxer.nodes.resample" = "meegxer.nodes.resample:Resample"
 "meegxer.nodes.epochs" = "meegxer.nodes.epochs:Epochs"
 "meegxer.nodes.ica" = "meegxer.nodes.ica:ICAClean"

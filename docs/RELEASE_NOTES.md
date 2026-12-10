@@ -16,6 +16,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Threshold → events*, a basic operation: an event (onset and duration)
+  for each span where a channel passes a level, above or below it, in µV
+  for volts. A hysteresis keeps noise around the level from splitting a
+  span; spans shorter than a shortest span are dropped, and spans starting
+  within a refractory period after one are skipped (both MeegXer's
+  settings). Live, an event is sent when its span ends. The validation
+  report compares the spans with NumPy's runs above the level.
 - *Derivative / integral*, a basic operation: the derivative by central
   differences (`numpy.gradient`; live, one sample late) or the integral as
   the cumulative trapezoid from the first sample

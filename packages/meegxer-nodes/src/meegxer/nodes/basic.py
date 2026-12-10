@@ -22,6 +22,7 @@ from meegxer.core.block import (
     CHANNEL_TYPES,
     VOLTS,
     Block,
+    Event,
     SignalInfo,
     match_channels,
 )
@@ -1018,3 +1019,226 @@ class Calculus(Processor):
             imports=("import numpy as np",),
             definitions=(CALCULUS_CODE, UNITS_TABLE),
         )
+
+
+DIRECTIONS = ("above", "below")
+
+
+def threshold_spans(
+    s: np.ndarray, on: float, off: float, start: int, open_at: int | None,
+    quiet: bool, blocked: int, shortest: int, refractory: int,
+) -> tuple[list[tuple[int, int]], int | None, bool, int]:  # fmt: skip
+    """The spans of ``s`` (one channel, its first sample at index ``start``)
+    that rise above ``on`` and end at the first sample back at or below
+    ``off`` (hysteresis: ``off <= on``). ``open_at``: the onset of a span still
+    open from before (None: none), ``quiet`` if it started before ``blocked``
+    (in a refractory period: it is skipped whole). Spans shorter than
+    ``shortest`` samples are dropped; a kept one blocks spans starting in the
+    ``refractory`` samples after its end. Returns the closed spans (onset,
+    end), the open one, whether it is quiet, and ``blocked``. Vectorized: it
+    steps from crossing to crossing, not sample by sample."""
+    ups, downs = np.flatnonzero(s > on), np.flatnonzero(s <= off)
+    spans, pos = [], 0
+    while True:
+        if open_at is None:
+            k = int(np.searchsorted(ups, pos))
+            if k == ups.size:
+                break
+            open_at, pos = start + int(ups[k]), int(ups[k]) + 1
+            quiet = open_at < blocked
+        else:
+            k = int(np.searchsorted(downs, pos))
+            if k == downs.size:
+                break
+            end, pos = start + int(downs[k]), int(downs[k]) + 1
+            if not quiet and end - open_at >= shortest:
+                spans.append((open_at, end))
+                blocked = end + refractory
+            open_at = None
+    return spans, open_at, quiet, blocked
+
+
+THRESHOLD = '''def threshold_events(raw, picks, units, direction, level, hysteresis,
+                     shortest, refractory, label, names):
+    """A Threshold strip: an event per span where a channel passes ``level``
+    (in the shown unit) until it comes back past ``level`` minus (or, for
+    ``below``, plus) ``hysteresis``; spans shorter than ``shortest`` s are
+    dropped, and spans starting in the ``refractory`` s after a kept one's
+    end are skipped. A span still open at the end lasts to the end."""
+    sfreq = raw.info["sfreq"]
+    sign = 1.0 if direction == "above" else -1.0
+    shortest, refractory = round(shortest * sfreq), round(refractory * sfreq)
+    found = []
+    for i in picks:
+        name = raw.ch_names[i]
+        if names and name not in names:
+            continue
+        factor = {"V": 1e6, "V^2": 1e12}.get(units.get(name, "V"), 1.0)
+        s = sign * raw.get_data(picks=[i])[0] * factor
+        ups = np.flatnonzero(s > sign * level)
+        downs = np.flatnonzero(s <= sign * level - hysteresis)
+        onset, pos, blocked = None, 0, 0
+        while True:
+            if onset is None:
+                k = np.searchsorted(ups, pos)
+                if k == ups.size:
+                    break
+                onset, pos = int(ups[k]), int(ups[k]) + 1
+                quiet = onset < blocked  # in a refractory period: skipped
+            else:
+                k = np.searchsorted(downs, pos)
+                end = int(downs[k]) if k < downs.size else s.size
+                pos = end + 1
+                if not quiet and end - onset >= shortest:
+                    found.append((onset, end, name))
+                    blocked = end + refractory
+                onset = None
+                if end == s.size:
+                    break
+    for onset, end, name in found:
+        raw.annotations.append(raw.first_time + onset / sfreq,
+                               (end - onset) / sfreq, label, ch_names=[[name]])
+'''
+
+
+class Threshold(Processor):
+    """Mark where a channel passes a level (a basic operation; the one
+    detector allowed on that basis, CLAUDE.md): an event per span, at its
+    onset and lasting until the signal comes back (decided 2026-12-10).
+
+    A span starts at the first sample above ``level`` (``below``: under it)
+    and ends at the first sample back at or below ``level - hysteresis``
+    (``below``: at or above ``level + hysteresis``), a Schmitt trigger, so
+    noise around the level does not split one span into many. Spans shorter
+    than ``min_span`` are dropped; a span starting within ``refractory``
+    seconds of a kept span's end is skipped whole, so every event starts at
+    a crossing (the shortest span and the refractory period are MeegXer's
+    settings). Levels are in the unit the
+    channel is shown in: µV for a signal in volts. Each event carries the
+    channel in its payload. The signal passes on unchanged.
+
+    Live, an event is sent once its span ends, so it arrives as late as the
+    span is long; a span still open when the stream ends lasts to its end.
+    Exact block by block (Smith's *DSP Guide*; NumPy)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.threshold",
+        "0.1.0",
+        [
+            {"name": "level", "type": "float", "default": 50.0, "unit": "µV",
+             "primary": True,
+             "description": "The level a span starts past (in the shown "
+                            "unit: µV for volts)"},
+            {"name": "direction", "type": "enum", "default": "above",
+             "choices": list(DIRECTIONS), "primary": True,
+             "description": "Mark spans above the level or below it"},
+            {"name": "hysteresis", "type": "float", "default": 0.0, "min": 0.0,
+             "unit": "µV",
+             "description": "How far back past the level the signal must come "
+                            "for a span to end (shown unit)"},
+            {"name": "min_span", "type": "float", "default": 0.0, "min": 0.0,
+             "unit": "s",
+             "description": "Shorter spans are dropped (MeegXer's setting)"},
+            {"name": "refractory", "type": "float", "default": 0.0, "min": 0.0,
+             "unit": "s",
+             "description": "Spans starting this soon after one ends are "
+                            "skipped (MeegXer's setting)"},
+            {"name": "event_label", "type": "string", "default": "threshold",
+             "description": "The events' name"},
+            {"name": "on_channels", "type": "string", "default": "",
+             "description": "Comma-separated channels to watch (empty: every "
+                            "channel the strip takes)"},
+        ],
+        description="Basic operation: an event (onset, duration) for each span "
+                    "where a channel passes a level, with hysteresis, a "
+                    "shortest span and a refractory period.",
+    )  # fmt: skip
+
+    @staticmethod
+    def _watched(info: SignalInfo, params: Params) -> list[int]:
+        names = [n.strip() for n in str(params["on_channels"]).split(",") if n.strip()]
+        missing = [n for n in names if n not in info.ch_labels]
+        if missing:
+            raise ValueError(f"threshold: no channel {', '.join(missing)}")
+        if not str(params["event_label"]).strip():
+            raise ValueError("threshold: the events need a name")
+        return [i for i, n in enumerate(info.ch_labels) if not names or n in names]
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        info = block.info
+        watched = self._watched(info, params)
+        n = len(watched)
+        if not state:  # per channel: an open span's onset (-1: none), whether
+            # it is skipped, and where the refractory period ends
+            state = {"open": np.full(n, -1), "quiet": np.zeros(n, dtype=bool),
+                     "blocked": np.zeros(n, dtype=int)}  # fmt: skip
+        sign = 1.0 if params["direction"] == "above" else -1.0
+        level, hysteresis = float(params["level"]), float(params["hysteresis"])
+        shortest = round(float(params["min_span"]) * info.sfreq)
+        refractory = round(float(params["refractory"]) * info.sfreq)
+        opened = [int(v) for v in np.asarray(state["open"])]
+        quiet = [bool(v) for v in np.asarray(state["quiet"])]
+        blocked = [int(v) for v in np.asarray(state["blocked"])]
+        found: list[tuple[int, int, int]] = []  # (end, channel, onset)
+        for k, i in enumerate(watched):
+            s = sign * block.data[i] * _display_factor(info.unit(i))[0]
+            spans, now, quiet[k], blocked[k] = threshold_spans(
+                s, sign * level, sign * level - hysteresis, block.sample_index,
+                None if opened[k] < 0 else opened[k], quiet[k], blocked[k],
+                shortest, refractory)  # fmt: skip
+            opened[k] = -1 if now is None else now
+            found.extend((end, i, onset) for onset, end in spans)
+        new: State = {
+            "open": np.asarray(opened, dtype=int),
+            "quiet": np.asarray(quiet, dtype=bool),
+            "blocked": np.asarray(blocked, dtype=int),
+            "end": block.stop_index,
+            "t_end": block.timestamp + block.n_samples / info.sfreq,
+        }
+        return TransformResult(block, new, self._events(found, info, params))
+
+    def flush(
+        self, info: SignalInfo, model: State, state: State | None, params: Params
+    ) -> TransformResult | None:
+        """Spans still open at the end of the stream, lasting to its end."""
+        if not state or "end" not in state:
+            return None
+        end = int(cast(int, state["end"]))
+        watched = self._watched(info, params)
+        opened = [int(v) for v in np.asarray(state["open"])]
+        quiet = [bool(v) for v in np.asarray(state["quiet"])]
+        shortest = round(float(params["min_span"]) * info.sfreq)
+        found = [(end, i, onset)
+                 for i, onset, q in zip(watched, opened, quiet, strict=True)
+                 if onset >= 0 and not q and end - onset >= shortest]  # fmt: skip
+        if not found:
+            return None
+        empty = Block(np.empty((info.n_channels, 0)), info, end,
+                      float(cast(float, state["t_end"])))  # fmt: skip
+        return TransformResult(empty, {}, self._events(found, info, params))
+
+    @staticmethod
+    def _events(found: list[tuple[int, int, int]], info: SignalInfo,
+                params: Params) -> tuple[Event, ...]:  # fmt: skip
+        """Events in the order their spans ended (then by channel), so they
+        come out the same whatever the block sizes."""
+        label = str(params["event_label"]).strip()
+        return tuple(Event(onset, label, end - onset,
+                           payload={"channel": info.ch_labels[i]})
+                     for end, i, onset in sorted(found))  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        names = [n.strip() for n in str(params["on_channels"]).split(",") if n.strip()]
+        args = ", ".join(repr(float(params[k])) for k in
+                         ("level", "hysteresis", "min_span", "refractory"))  # fmt: skip
+        direction, label = str(params["direction"]), str(params["event_label"]).strip()
+        return ExportCode(
+            comment=f"threshold: '{label}' events where a channel is {direction} "
+                    f"{float(params['level']):g} (NumPy)",
+            lines=(f"threshold_events(raw, picks, UNITS, {direction!r}, {args}, "
+                   f"{label!r}, {names!r})",),
+            imports=("import numpy as np",),
+            definitions=(THRESHOLD, UNITS_TABLE),
+        )  # fmt: skip
