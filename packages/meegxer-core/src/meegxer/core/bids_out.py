@@ -96,6 +96,14 @@ def _manifest(name: str, input_type: str, description: str) -> Manifest:
     })  # fmt: skip
 
 
+def _bids_types(info: SignalInfo) -> list[str]:
+    """Each channel's BIDS type; MISC for one a strip took out of volts (its
+    unit in channels.tsv), as the data file writes it."""
+    types = info.ch_types or ("",) * info.n_channels
+    return [BIDS_TYPES.get(t, "MISC") if info.in_volts(i) else "MISC"
+            for i, t in enumerate(types)]  # fmt: skip
+
+
 @dataclass(frozen=True)
 class Target:
     """Where a recording's derivative files go."""
@@ -453,9 +461,7 @@ class BidsWriter(_BidsSink):
             if raw_json.is_file():
                 sidecar = json.loads(raw_json.read_text(encoding="utf-8"))
         info = whole.info
-        types = [
-            BIDS_TYPES.get(t, "MISC") for t in (info.ch_types or [""] * info.n_channels)
-        ]
+        types = _bids_types(info)
         for key in COUNT_KEYS.values():
             sidecar.pop(key, None)
         for bids_type, key in COUNT_KEYS.items():
@@ -476,10 +482,9 @@ class BidsWriter(_BidsSink):
 
     @staticmethod
     def _channels(target: Target, info: SignalInfo) -> Path:
-        types = info.ch_types or ("",) * info.n_channels
-        rows = [[label, BIDS_TYPES.get(t, "MISC"), "V",
-                 "bad" if label in info.bads else "good"]
-                for label, t in zip(info.ch_labels, types, strict=True)]  # fmt: skip
+        rows = [[label, t, info.unit(i), "bad" if label in info.bads else "good"]
+                for i, (label, t) in enumerate(zip(info.ch_labels, _bids_types(info),
+                                                   strict=True))]  # fmt: skip
         path = target.path("channels.tsv")
         _write_tsv(path, ["name", "type", "units", "status"], rows)
         return path

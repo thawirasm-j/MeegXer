@@ -27,6 +27,7 @@ Position = tuple[float, float, float]
 Filter = tuple[str, float, float]
 FILTER_KINDS = ("highpass", "lowpass", "bandstop", "notch")
 
+VOLTS = "V"  # a signal's unit unless a strip changed it (SignalInfo.ch_units)
 CHANNEL_TYPES = ("eeg", "eog", "emg", "ecg", "resp", "stim", "misc")
 DEFAULT_PROCESSED_TYPES = ("eeg",)
 type JSONValue = (
@@ -77,6 +78,9 @@ class SignalInfo:
     ``filters`` lists the filters the stream has been through, in order (filter
     nodes add theirs; spec 0.2.19): metadata, so it takes no part in equality and
     a live change of a cutoff does not split the stream.
+    ``ch_units`` (decided 2026-12-09) is each channel's unit when a strip
+    changed it (``V^2``, ``log10(V)``, ``1`` for none), or empty: every
+    channel in volts (``V``), as a signal is unless a strip says otherwise.
     """
 
     ch_labels: tuple[str, ...]
@@ -88,6 +92,7 @@ class SignalInfo:
     ch_classes: tuple[str, ...] = ()
     ch_scores: tuple[float, ...] = ()
     filters: tuple[Filter, ...] = field(default=(), compare=False)
+    ch_units: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         labels = tuple(self.ch_labels)
@@ -122,8 +127,15 @@ class SignalInfo:
         if unknown_kinds:
             raise ValueError(f"unknown filter kinds: {unknown_kinds}")
         object.__setattr__(self, "filters", filters)
+        units = tuple(str(u) for u in self.ch_units)
+        if any(not u for u in units):
+            raise ValueError("a channel's unit must be a non-empty string")
+        if units and all(u == VOLTS for u in units):
+            units = ()  # all in volts: as if none were given
+        object.__setattr__(self, "ch_units", units)
         per_channel = (("ch_types", types), ("positions", positions),
-                       ("ch_classes", classes), ("ch_scores", scores))  # fmt: skip
+                       ("ch_classes", classes), ("ch_scores", scores),
+                       ("ch_units", units))  # fmt: skip
         for name, values in per_channel:
             if values and len(values) != len(labels):
                 raise ChannelMismatchError(
@@ -143,11 +155,20 @@ class SignalInfo:
             tuple(self.ch_classes[i] for i in idx) if self.ch_classes else (),
             tuple(self.ch_scores[i] for i in idx) if self.ch_scores else (),
             self.filters,
+            tuple(self.ch_units[i] for i in idx) if self.ch_units else (),
         )
 
     def filtered(self, *filters: Filter) -> SignalInfo:
         """This description with ``filters`` added after the earlier ones."""
         return dataclasses.replace(self, filters=self.filters + tuple(filters))
+
+    def unit(self, index: int) -> str:
+        """Channel ``index``'s unit (``V`` unless a strip changed it)."""
+        return self.ch_units[index] if self.ch_units else VOLTS
+
+    def in_volts(self, index: int) -> bool:
+        """Whether channel ``index`` is still a voltage (``V``)."""
+        return self.unit(index) == VOLTS
 
     @property
     def n_channels(self) -> int:

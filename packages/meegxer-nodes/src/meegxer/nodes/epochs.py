@@ -275,6 +275,8 @@ def cut_epochs(block: Block, events: list[Event], params: Params) -> list[Featur
             data[np.newaxis], ("epoch", "channel", "time"), (lo, hi),
             block.timestamp + (lo - block.sample_index) / sfreq,
             {"epoch": (e.label,), "channel": block.info.ch_labels, "time": times},
-            unit="V",
+            # per channel when a strip took one out of volts (ch_units)
+            **({"unit_dim": "channel", "units": block.info.ch_units}
+               if block.info.ch_units else {"unit": "V"}),
         ))  # fmt: skip
     return out

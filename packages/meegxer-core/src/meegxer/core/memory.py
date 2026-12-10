@@ -123,7 +123,8 @@ class RawOutput(Sink):
         info = first.info
         header = {"ch_labels": list(info.ch_labels), "sfreq": info.sfreq,
                   "bads": list(info.bads), "sample_index": first.sample_index,
-                  "events": self._events, "boundaries": self._boundaries}  # fmt: skip
+                  "events": self._events, "boundaries": self._boundaries,
+                  "ch_units": list(info.ch_units)}  # fmt: skip
         if self.components:
             types: list[str] = ["misc"] * info.n_channels
         else:  # a channel with no type is EEG, as everywhere in MeegXer

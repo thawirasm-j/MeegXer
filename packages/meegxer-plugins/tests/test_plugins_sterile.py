@@ -250,7 +250,8 @@ def test_values_travel_exactly() -> None:
     """The codec keeps dtypes (float64 stays float64; complex and int16 too),
     non-finite floats, tuples, mappings and MeegXer's block types."""
     info = SignalInfo(("Cz", "Pz"), 250.0, "amp", bads=("Pz",),
-                      positions=((0.0, 0.1, 0.2), None))  # fmt: skip
+                      positions=((0.0, 0.1, 0.2), None),
+                      ch_units=("V^2", "V"))  # fmt: skip
     block = Block(np.arange(6.0).reshape(2, 3), info, 10, 1.5)
     coords: dict[str, Any] = {"channel": ("Cz", "Pz"), "f": (1.0, 2.0)}
     window = FeatureBlock(np.ones((2, 2), np.float32), ("channel", "f"), (0, 250),

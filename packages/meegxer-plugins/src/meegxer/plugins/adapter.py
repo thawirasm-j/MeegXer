@@ -129,7 +129,7 @@ def _plain(payload: object) -> bool:
 def _info_from(new: Mapping[str, Any], info: SignalInfo) -> SignalInfo:
     """A plugin's result info (labels, rate, bads, filters) with what the wire
     does not carry kept from the input by channel label: types, positions,
-    classes and scores (a plugin dropping one channel left every other one
+    classes, scores and units (a plugin dropping one channel left every other one
     without them: BIDS wrote EEG and no electrodes). A channel the plugin
     adds has no position, and the other fields are kept only when every
     channel is the input's. Bads it does not name are the input's kept ones."""
@@ -154,6 +154,9 @@ def _info_from(new: Mapping[str, Any], info: SignalInfo) -> SignalInfo:
         positions=carried(info.positions, new_ones=True),
         ch_classes=carried(info.ch_classes),
         ch_scores=carried(info.ch_scores),
+        # the plugin protocol (frozen at 1.0) does not carry units: a plugin's
+        # channels keep the input's (MeegXer's built-ins say when they change)
+        ch_units=carried(info.ch_units),
         # a result's filters (spec 0.2.19), else the input's: a plugin that
         # filters lists what the stream has been through
         filters=filters_from_wire(new["filters"]) if "filters" in new else info.filters,

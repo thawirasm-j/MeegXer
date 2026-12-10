@@ -101,6 +101,7 @@ class DirectoryCache:
                     for p in positions
                 ),
                 filters=filters_from_wire(json.loads(str(npz["filters"]))),
+                ch_units=tuple(str(x) for x in npz.get("ch_units", ())),
             )
             block = Block(
                 npz["data"], info, int(npz["sample_index"]), float(npz["timestamp"])
@@ -123,6 +124,7 @@ class DirectoryCache:
                     stream_id=np.array(block.info.stream_id),
                     bads=np.array(block.info.bads, dtype=str),
                     ch_types=np.array(block.info.ch_types, dtype=str),
+                    ch_units=np.array(block.info.ch_units, dtype=str),
                     filters=np.array(json.dumps(filters_wire(block.info.filters))),
                     positions=np.array(
                         [

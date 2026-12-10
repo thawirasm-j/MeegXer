@@ -27,7 +27,7 @@ from typing import IO, Any, ClassVar, Literal
 
 import numpy as np
 
-from meegxer.core.block import Block, Event, FeatureBlock
+from meegxer.core.block import VOLTS, Block, Event, FeatureBlock
 from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink
@@ -152,10 +152,18 @@ def make_raw(
     input's and the strips', ``file_events``), and a ``boundary`` event at each
     cut a Reject segments strip made (``boundaries``: ``[position in data,
     samples cut]``); with the channels' ``positions`` (metres, head
-    coordinates) where given."""
+    coordinates) where given. A channel a strip took out of volts (the
+    header's ``ch_units``: V^2, log10(V), ...) is written as ``misc``, its
+    values as they are, so no reader takes it for EEG in volts."""
     import mne
 
-    info = mne.create_info(list(header["ch_labels"]), header["sfreq"], ch_types)
+    labels = list(header["ch_labels"])
+    units = header.get("ch_units") or []
+    if units:
+        kinds = [ch_types] * len(labels) if isinstance(ch_types, str) else ch_types
+        ch_types = [k if u == VOLTS else "misc"
+                    for k, u in zip(kinds, units, strict=True)]  # fmt: skip
+    info = mne.create_info(labels, header["sfreq"], ch_types)
     info["bads"] = list(header["bads"])
     if positions:
         montage = mne.channels.make_dig_montage(dict(positions), coord_frame="head")
@@ -184,6 +192,24 @@ def write_raw(path: Path, fmt: Literal["eeglab", "edf"], data: np.ndarray,
     mne.export.export_raw(path, raw, fmt=fmt, overwrite=overwrite, verbose="ERROR")
     if fmt == "eeglab":
         stamp_mat_header(path)
+    elif header.get("ch_units"):
+        mark_edf_units(path, dict(zip(header["ch_labels"], header["ch_units"],
+                                      strict=True)))  # fmt: skip
+
+
+def mark_edf_units(path: Path, units: Mapping[str, str]) -> None:
+    """Write each channel's unit as its EDF physical dimension where a strip
+    changed it (MNE writes a misc channel with none). EDF allows 8 ASCII
+    characters there."""
+    import edfio
+
+    edf = edfio.read_edf(path)
+    for signal in edf.signals:
+        unit = units.get(signal.label, VOLTS)
+        if unit != VOLTS:
+            text = unit.encode("ascii", "replace").decode("ascii")
+            signal.physical_dimension = text[:8]
+    edf.write(path)
 
 
 def stamp_mat_header(path: Path) -> None:
@@ -410,6 +436,8 @@ class _RawFileSink(Sink):
                         "sample_index": block.sample_index,
                         "timestamp": block.timestamp,
                         "dtype": "<f8", "order": "sample-major"}  # fmt: skip
+        if info.ch_units:  # a strip changed a unit: written as misc (make_raw)
+            self._header["ch_units"] = list(info.ch_units)
         self._write_header()
         self._spool = data_path.open("wb")
         _register(self.path)

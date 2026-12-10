@@ -666,6 +666,7 @@ class OfflineJob:
                     "ch_classes": list(p.info.ch_classes),
                     "ch_scores": list(p.info.ch_scores),
                     "filters": filters_wire(p.info.filters),
+                    "ch_units": list(p.info.ch_units),
                 }
                 for pid, p in list(self.probes.items())
             },
