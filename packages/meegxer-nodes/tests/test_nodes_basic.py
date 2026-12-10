@@ -1,4 +1,5 @@
-"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths and Maths."""
+"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths and
+Smooth."""
 
 from __future__ import annotations
 
@@ -9,7 +10,14 @@ from meegxer.core.block import Block, ChannelMismatchError, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.core.validation import Recorder
-from meegxer.nodes.basic import ChannelMaths, Maths, maths_unit, parse_expressions
+from meegxer.nodes.basic import (
+    SMOOTHERS,
+    ChannelMaths,
+    Maths,
+    Smooth,
+    maths_unit,
+    parse_expressions,
+)
 
 LABELS = ("F7", "F8", "P3", "Pz", "P4", "C3-A2", "EOG1")
 INFO = SignalInfo(LABELS, 100.0, bads=("P4",),
@@ -213,3 +221,66 @@ def test_maths_matches_numpy(validation: Recorder) -> None:
                            reference=f"numpy ({operation})",
                            data="noise, 1 ch, 100 Hz, 3 s",
                            rtol=1e-12, atol=1e-30)  # fmt: skip
+
+
+def smooth(block: Block = BLOCK, **params: object) -> Block:
+    """A whole block through Smooth, its delayed end flushed."""
+    stage = Stage(Smooth(), params)
+    out = stage.transform(block, signal_fingerprint(block.info))
+    assert isinstance(out.block, Block)
+    parts = [out.block]
+    tail = stage.flush(signal_fingerprint(block.info))
+    if tail is not None:
+        assert isinstance(tail.block, Block)
+        parts.append(tail.block)
+    data = np.concatenate([p.data for p in parts], axis=1)
+    return Block(data, parts[0].info, parts[0].sample_index, parts[0].timestamp)
+
+
+def test_smooth_matches_scipy_over_the_whole_recording(validation: Recorder) -> None:
+    """Centred windows with the ends repeated (SciPy's mode="nearest"); the
+    exponential average causal, from the first sample."""
+    from scipy import ndimage
+    from scipy import signal as sps
+
+    x = DATA[:6]
+    a = 1.0 - np.exp(-1.0 / (0.05 * 100.0))
+    zi = sps.lfilter_zi([a], [1.0, a - 1.0])[None, :] * x[:, :1]
+    want = {
+        "moving_average": ndimage.uniform_filter1d(x, 21, axis=1, mode="nearest"),
+        "moving_rms": np.sqrt(ndimage.uniform_filter1d(x**2, 21, axis=1,
+                                                       mode="nearest")),
+        "savgol": sps.savgol_filter(x, 21, 3, axis=1, mode="nearest"),
+        "exponential": sps.lfilter([a], [1.0, a - 1.0], x, axis=1, zi=zi)[0],
+    }  # fmt: skip
+    for method, values in want.items():
+        out = smooth(method=method, window=0.2, polyorder=3, tau=0.05)
+        assert out.sample_index == 0 and out.n_samples == DATA.shape[1]
+        np.testing.assert_array_equal(out.data[6], DATA[6])  # EOG: not its type
+        validation.compare(out.data[:6], values, node="meegxer.nodes.smooth",
+                           reference=f"scipy ({method})",
+                           data="noise, 6 ch, 100 Hz, 3 s, 0.2 s window",
+                           rtol=1e-9, atol=1e-18)  # fmt: skip
+
+
+def test_live_the_centred_windows_come_half_a_window_late() -> None:
+    stage = Stage(Smooth(), {"window": 0.2})  # 21 samples: 10 late
+    first = stage.transform(BLOCK.slice(0, 50), signal_fingerprint(INFO)).block
+    assert isinstance(first, Block)
+    assert (first.sample_index, first.n_samples) == (0, 40)
+    later = stage.transform(BLOCK.slice(50, 55), signal_fingerprint(INFO)).block
+    assert isinstance(later, Block)
+    assert (later.sample_index, later.n_samples) == (40, 5)
+    exp = Stage(Smooth(), {"method": "exponential"})
+    out = exp.transform(BLOCK.slice(0, 50), signal_fingerprint(INFO)).block
+    assert isinstance(out, Block) and out.n_samples == 50  # no delay
+
+
+def test_a_polynomial_as_long_as_its_window_is_refused() -> None:
+    with pytest.raises(ValueError, match="polynomial order"):
+        smooth(method="savgol", window=0.02, polyorder=3)
+
+
+@pytest.mark.parametrize("method", list(SMOOTHERS))
+def test_smooth_is_blockwise_equivalent(method: str) -> None:
+    check_blockwise_equivalence(Smooth(), BLOCK, {"method": method, "window": 0.15})

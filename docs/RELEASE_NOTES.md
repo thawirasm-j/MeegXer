@@ -16,6 +16,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Smooth*, a basic operation: moving average, moving RMS, Savitzky-Golay
+  (each over a window centred on the sample) or an exponential moving
+  average (time constant, causal). Past the recording's ends the first and
+  last samples are repeated, so the edges do not sink towards zero. Live,
+  the centred windows come half a window late (decided 2026-12-10);
+  offline there is no delay, and the exponential has none either. It runs
+  live and offline, is exported as SciPy code, and the validation report
+  compares it with SciPy (`uniform_filter1d`, `savgol_filter`, `lfilter`).
 - *Maths*, a basic operation on each sample: absolute value, square, square
   root, log (base 10), gain, offset or clip, on the channel types the strip
   is set to (EEG by default). Amounts are typed in the unit a channel is

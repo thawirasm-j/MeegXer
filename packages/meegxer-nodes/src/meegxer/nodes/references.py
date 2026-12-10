@@ -22,6 +22,11 @@ SMITH: Reference = {
     "citation": "Smith SW (1997). The Scientist and Engineer's Guide to Digital "
     "Signal Processing. California Technical Publishing.",
 }
+SAVITZKY_GOLAY: Reference = {
+    "citation": "Savitzky A, Golay MJE (1964). Smoothing and differentiation of "
+    "data by simplified least squares procedures. Anal Chem 36(8):1627-1639.",
+    "doi": "10.1021/ac60214a047",
+}
 NUMPY: Reference = {
     "citation": "Harris CR, Millman KJ, van der Walt SJ, et al. (2020). Array "
     "programming with NumPy. Nature 585:357-362.",
@@ -256,6 +261,7 @@ BY_NODE: dict[str, list[Reference]] = {
     "meegxer.nodes.pick_channels": [],
     "meegxer.nodes.channel_maths": [LUCK, LOPEZ_CALDERON],
     "meegxer.nodes.maths": [SMITH, NUMPY],
+    "meegxer.nodes.smooth": [SMITH, SAVITZKY_GOLAY, SCIPY],
     "meegxer.nodes.resample": [SCIPY],
     "meegxer.nodes.epochs": [LUCK, MNE],
     "meegxer.nodes.ica": [MNE, PICARD, EXTENDED_INFOMAX, INFOMAX, ICLABEL,
@@ -288,6 +294,7 @@ CATEGORIES = {
     "meegxer.nodes.pick_channels": "reference",
     "meegxer.nodes.channel_maths": "reference",
     "meegxer.nodes.maths": "basic",
+    "meegxer.nodes.smooth": "basic",
     "meegxer.nodes.resample": "rate",
     "meegxer.nodes.epochs": "epochs",
     "meegxer.nodes.interpolate_bads": "reference",

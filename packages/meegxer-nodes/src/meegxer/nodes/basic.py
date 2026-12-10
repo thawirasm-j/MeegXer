@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import ClassVar, cast
 
 import numpy as np
+import scipy.signal as sps
 
 from meegxer.core.block import (
     CHANNEL_TYPES,
@@ -528,3 +529,168 @@ class Maths(Processor):
             definitions=(MATHS, "UNITS = {}  # each channel's unit, when a strip "
                                 "changed it"),
         )  # fmt: skip
+
+
+SMOOTHERS = ("moving_average", "moving_rms", "exponential", "savgol")
+
+
+def smooth_taps(params: Params, sfreq: float) -> tuple[int, np.ndarray]:
+    """A centred smoother's half-length ``h`` and its ``2h + 1`` taps (for
+    ``scipy.signal.convolve``): a moving average (also under the RMS) or
+    Savitzky-Golay's (``scipy.signal.savgol_coeffs``)."""
+    half = max(1, round(float(params["window"]) * sfreq / 2))
+    n = 2 * half + 1
+    if params["method"] == "savgol":
+        order = int(cast(float, params["polyorder"]))
+        if order >= n:
+            raise ValueError(f"smooth: the polynomial order ({order}) must be below "
+                             f"the window's length ({n} samples)")  # fmt: skip
+        return half, sps.savgol_coeffs(n, order)
+    return half, np.full(n, 1.0 / n)
+
+
+def exponential_coefficient(params: Params, sfreq: float) -> float:
+    """The weight of each new sample: ``1 - exp(-1 / (tau * sfreq))``."""
+    return float(1.0 - np.exp(-1.0 / (float(params["tau"]) * sfreq)))
+
+
+SMOOTH = '''def smooth(raw, picks, method, window, polyorder, tau):
+    """A Smooth strip over the whole recording (SciPy): centred windows with
+    the first and last sample repeated past the ends; exponential causal,
+    from the first sample."""
+    from scipy import ndimage
+
+    sfreq = raw.info["sfreq"]
+    x = raw.get_data(picks=picks)
+    n = 2 * max(1, round(window * sfreq / 2)) + 1
+    if method == "moving_average":
+        y = ndimage.uniform_filter1d(x, n, axis=1, mode="nearest")
+    elif method == "moving_rms":
+        y = np.sqrt(np.maximum(
+            ndimage.uniform_filter1d(x**2, n, axis=1, mode="nearest"), 0.0))
+    elif method == "savgol":
+        y = signal.savgol_filter(x, n, polyorder, axis=1, mode="nearest")
+    else:
+        a = 1.0 - np.exp(-1.0 / (tau * sfreq))
+        zi = signal.lfilter_zi([a], [1.0, a - 1.0])[None, :] * x[:, :1]
+        y, _ = signal.lfilter([a], [1.0, a - 1.0], x, axis=1, zi=zi)
+    raw.apply_function(lambda _: y, picks=picks, channel_wise=False)
+'''
+
+
+class Smooth(Processor):
+    """Smoothing (a basic operation): a ``moving_average``, a ``moving_rms``
+    (the square root of the moving mean of the squares), Savitzky-Golay's
+    least-squares polynomial (``savgol``, of ``polyorder``; Savitzky & Golay
+    1964), each over a ``window`` centred on the sample (an odd number of
+    samples), or an ``exponential`` moving average of time constant ``tau``.
+
+    The centred windows need the samples after each one, so live their output
+    comes half a window late (decided 2026-12-10); offline it has no delay.
+    Past the stream's ends the first and last samples are repeated (SciPy's
+    ``mode="nearest"``), so the edges do not sink towards zero. The
+    exponential average is causal and has no delay; it starts from the
+    stream's first sample. The unit stays. Exact block by block (Smith's
+    *DSP Guide*, ch. 15 and 19; SciPy)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.smooth",
+        "0.1.0",
+        [
+            {"name": "method", "type": "enum", "default": "moving_average",
+             "choices": list(SMOOTHERS), "primary": True,
+             "description": "How each sample is smoothed"},
+            {"name": "window", "type": "float", "default": 0.1, "min": 0.001,
+             "unit": "s",
+             "description": "Length of the centred window (moving average, RMS, "
+                            "Savitzky-Golay); live, the output is half of it late"},
+            {"name": "polyorder", "type": "int", "default": 2, "min": 0,
+             "max": 10,
+             "description": "Savitzky-Golay: order of the polynomial fitted"},
+            {"name": "tau", "type": "float", "default": 0.1, "min": 0.0001,
+             "unit": "s",
+             "description": "Exponential: the time constant (no delay)"},
+        ],
+        description="Basic operation: moving average, moving RMS, exponential or "
+                    "Savitzky-Golay smoothing.",
+    )  # fmt: skip
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        started = state is not None and ("tail" in state or "zi" in state)
+        if block.info.n_channels == 0 or (not started and not block.n_samples):
+            return TransformResult(block, state or {})  # nothing to start from
+        if params["method"] == "exponential":
+            return self._exponential(block, state, params)
+        half, taps = smooth_taps(params, block.info.sfreq)
+        x = block.data
+        if not state or "tail" not in state:  # the first sample before the stream
+            state = {"tail": np.repeat(x[:, :1], half, axis=1),
+                     "next": block.sample_index, "t_ref": block.timestamp,
+                     "i_ref": block.sample_index}  # fmt: skip
+        return self._centred(x, half, taps, state, block.info, params)
+
+    def flush(
+        self, info: SignalInfo, model: State, state: State | None, params: Params
+    ) -> TransformResult | None:
+        """The last half window: the last sample repeated after the stream."""
+        if not state or params["method"] == "exponential" or "tail" not in state:
+            return None
+        half, taps = smooth_taps(params, info.sfreq)
+        tail = np.asarray(state["tail"])
+        out = self._centred(np.repeat(tail[:, -1:], half, axis=1), half, taps, state,
+                            info, params)  # fmt: skip
+        return out if cast(Block, out.block).n_samples else None
+
+    @staticmethod
+    def _centred(x: np.ndarray, half: int, taps: np.ndarray, state: State,
+                 info: SignalInfo, params: Params) -> TransformResult:  # fmt: skip
+        """Every output whose window the samples so far fill: ``taps`` over
+        the samples kept from before (``tail``) and ``x``."""
+        y = np.concatenate([np.asarray(state["tail"]), x], axis=1)
+        nxt = int(cast(int, state["next"]))
+        t_ref, i_ref = (
+            float(cast(float, state["t_ref"])),
+            int(cast(int, state["i_ref"])),
+        )
+        n_out = max(0, y.shape[1] - 2 * half)
+        if n_out:
+            rms = params["method"] == "moving_rms"
+            z = y**2 if rms else y
+            out = sps.convolve(z, taps[np.newaxis, :], mode="valid", method="direct")
+            if rms:
+                out = np.sqrt(np.maximum(out, 0.0))
+        else:
+            out = np.empty((y.shape[0], 0))
+        new: State = {**state, "tail": y[:, max(0, y.shape[1] - 2 * half):],
+                      "next": nxt + n_out}  # fmt: skip
+        return TransformResult(
+            Block(out, info, nxt, t_ref + (nxt - i_ref) / info.sfreq), new
+        )
+
+    @staticmethod
+    def _exponential(block: Block, state: State | None, params: Params
+                     ) -> TransformResult:  # fmt: skip
+        a = exponential_coefficient(params, block.info.sfreq)
+        b, den = [a], [1.0, a - 1.0]
+        if not block.n_samples:
+            return TransformResult(block, state or {})
+        if not state or "zi" not in state:  # settled on the first sample
+            zi = sps.lfilter_zi(b, den)[np.newaxis, :] * block.data[:, :1]
+        else:
+            zi = np.asarray(state["zi"])
+        y, zi = sps.lfilter(b, den, block.data, axis=1, zi=zi)
+        return TransformResult(Block(y, block.info, block.sample_index,
+                                     block.timestamp), {"zi": zi})  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        method = str(params["method"])
+        window, tau = float(params["window"]), float(params["tau"])
+        order = int(cast(float, params["polyorder"]))
+        return ExportCode(
+            comment=f"smooth: {method} (SciPy)",
+            lines=(f"smooth(raw, picks, {method!r}, {window!r}, {order}, {tau!r})",),
+            imports=("import numpy as np", "from scipy import signal"),
+            definitions=(SMOOTH,),
+        )
