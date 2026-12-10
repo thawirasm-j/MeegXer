@@ -274,7 +274,7 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     assert pre["Marking & review"][-2:] == ["meegxer.core.review",
                                             "meegxer.core.reject_segments"]  # fmt: skip
     assert pre["Transforms"] == [f"{n}resample", f"{n}hilbert_envelope"]
-    assert pre["Basic operations"] == [f"{n}maths", f"{n}smooth"]
+    assert pre["Basic operations"] == [f"{n}maths", f"{n}smooth", f"{n}detrend"]
     assert pre["Other"] == ["script.loose"]  # no category: last
     # Epochs: listed in the section itself, from any group
     assert sections["Epochs"] == [("", [f"{n}epochs", "meegxer.core.epoch_review",

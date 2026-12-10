@@ -1,5 +1,5 @@
-"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths and
-Smooth."""
+"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths,
+Smooth and Detrend."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from meegxer.core.validation import Recorder
 from meegxer.nodes.basic import (
     SMOOTHERS,
     ChannelMaths,
+    Detrend,
     Maths,
     Smooth,
     maths_unit,
@@ -284,3 +285,62 @@ def test_a_polynomial_as_long_as_its_window_is_refused() -> None:
 @pytest.mark.parametrize("method", list(SMOOTHERS))
 def test_smooth_is_blockwise_equivalent(method: str) -> None:
     check_blockwise_equivalence(Smooth(), BLOCK, {"method": method, "window": 0.15})
+
+
+TREND = DATA + np.linspace(0, 1, DATA.shape[1]) * 3e-5 + 2e-5  # drift and offset
+DRIFTING = Block(TREND, INFO, 0, 0.0)
+
+
+def detrended(calibration: Block, block: Block = DRIFTING, **params: object
+              ) -> Block:  # fmt: skip
+    stage = Stage(Detrend(), params)
+    stage.fit(calibration, signal_fingerprint(calibration.info))
+    out = stage.transform(block, signal_fingerprint(block.info)).block
+    assert isinstance(out, Block)
+    return out
+
+
+def test_detrend_over_the_whole_recording_is_scipys(validation: Recorder) -> None:
+    from scipy import signal as sps
+
+    x = TREND[:6]
+    for method in ("constant", "linear"):
+        out = detrended(DRIFTING, method=method)
+        np.testing.assert_array_equal(out.data[6], TREND[6])  # EOG: not its type
+        validation.compare(out.data[:6], sps.detrend(x, axis=1, type=method),
+                           node="meegxer.nodes.detrend",
+                           reference=f"scipy.signal.detrend ({method})",
+                           data="noise + line, 6 ch, 100 Hz, 3 s",
+                           rtol=1e-9, atol=1e-18)  # fmt: skip
+    base = detrended(DRIFTING, method="baseline", baseline_start=0.5,
+                     baseline_end=1.2)  # fmt: skip
+    validation.compare(base.data[:6], x - x[:, 50:120].mean(axis=1, keepdims=True),
+                       node="meegxer.nodes.detrend",
+                       reference="numpy.mean (baseline 0.5-1.2 s)",
+                       data="noise + line, 6 ch, 100 Hz, 3 s",
+                       rtol=1e-12, atol=1e-18)  # fmt: skip
+
+
+def test_live_the_calibrations_line_goes_on_by_sample_index() -> None:
+    calibration = DRIFTING.slice(0, 100)
+    later = DRIFTING.slice(200, 300)
+    out = detrended(calibration, later, method="linear")
+    t = np.arange(100.0)
+    slope, offset = np.polyfit(t, TREND[0, :100], 1)
+    line = offset + slope * (t + 200)
+    np.testing.assert_allclose(out.data[0], TREND[0, 200:] - line)
+    with pytest.raises(ValueError, match="not inside the calibration"):
+        detrended(calibration, method="baseline", baseline_start=0.5,
+                  baseline_end=2.0)  # fmt: skip
+    with pytest.raises(ValueError, match="after its start"):
+        detrended(calibration, method="baseline", baseline_start=0.5,
+                  baseline_end=0.5)  # fmt: skip
+
+
+@pytest.mark.parametrize("method", ["constant", "linear", "baseline"])
+def test_detrend_is_blockwise_equivalent(method: str) -> None:
+    check_blockwise_equivalence(
+        Detrend(), DRIFTING,
+        {"method": method, "baseline_start": 0.2, "baseline_end": 0.8},
+        calibration=DRIFTING,
+    )  # fmt: skip

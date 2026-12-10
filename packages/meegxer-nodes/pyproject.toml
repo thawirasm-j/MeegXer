@@ -52,6 +52,7 @@ dependencies = [
 "meegxer.nodes.channel_maths" = "meegxer.nodes.basic:ChannelMaths"
 "meegxer.nodes.maths" = "meegxer.nodes.basic:Maths"
 "meegxer.nodes.smooth" = "meegxer.nodes.basic:Smooth"
+"meegxer.nodes.detrend" = "meegxer.nodes.basic:Detrend"
 "meegxer.nodes.resample" = "meegxer.nodes.resample:Resample"
 "meegxer.nodes.epochs" = "meegxer.nodes.epochs:Epochs"
 "meegxer.nodes.ica" = "meegxer.nodes.ica:ICAClean"

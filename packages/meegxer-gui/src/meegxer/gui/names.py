@@ -27,6 +27,7 @@ TITLES = {
     "meegxer.nodes.channel_maths": "Channel maths",
     "meegxer.nodes.maths": "Maths",
     "meegxer.nodes.smooth": "Smooth",
+    "meegxer.nodes.detrend": "Detrend",
     "meegxer.nodes.resample": "Resample",
     "meegxer.nodes.epochs": "Epochs",
     "meegxer.core.review": "Review",
