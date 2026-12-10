@@ -138,6 +138,7 @@ CATEGORY_NAMES = {
     "events": "Marking & review",
     "artifacts": "Artifact removal",
     "rate": "Transforms",
+    "basic": "Basic operations",
     "epochs": "Epochs",
     "spectral": "Spectral",
     "time-frequency": "Time–frequency",  # noqa: RUF001
@@ -163,6 +164,7 @@ MENU: list[tuple[str, str, list[tuple[str, set[str]]]]] = [
         ("Marking & review", {"events"}),
         ("Artifact removal", {"artifacts"}),
         ("Transforms", {"rate", "time-frequency"}),
+        ("Basic operations", {"basic"}),
     ]),
     ("Epochs", "", [("", {"epochs"})]),
     ("Feature extraction", "features", [
@@ -186,7 +188,7 @@ MENU_ORDER = [f"meegxer.{n}" for n in (
     "nodes.detect_amplitude", "nodes.detect_blinks", "nodes.detect_muscle",
     "core.review", "core.reject_segments",
     "nodes.eog_regression", "nodes.ica", "nodes.remove_components",
-    "nodes.resample", "nodes.hilbert_envelope",
+    "nodes.resample", "nodes.hilbert_envelope", "nodes.maths",
     "nodes.epochs", "core.epoch_review",
     "nodes.psd", "nodes.band_power", "nodes.specparam", "nodes.morlet",
     "nodes.connectivity", "nodes.complexity",

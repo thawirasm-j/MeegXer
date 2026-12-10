@@ -117,6 +117,8 @@ PIPELINES: dict[str, list[dict[str, Any]]] = {
             "ROI = mean(P3, Pz, P4); Cz = Cz - (C3 + C4) / 2",
         ),
         tap("maths"),
+        n("sq", "maths", operation="square"),
+        tap("sq"),
     ],
     "ica": [
         n("hp", "fir_filter_zerophase", kind="highpass", low=1.0),

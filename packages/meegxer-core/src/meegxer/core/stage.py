@@ -497,8 +497,14 @@ def _merge(
             for label in full.ch_labels
             if label in (processed.info.bads if label in picked else others.info.bads)
         )
+        # each channel's unit: the processed ones' may have changed (a square)
+        unit = {c: full.unit(i) for i, c in enumerate(full.ch_labels)}
+        unit.update((c, processed.info.unit(i)) for i, c in enumerate(picked))
         # the filters are what the processed (EEG) channels went through
-        info = dataclasses.replace(full, bads=bads, filters=processed.info.filters)
+        info = dataclasses.replace(
+            full, bads=bads, filters=processed.info.filters,
+            ch_units=tuple(unit[c] for c in full.ch_labels),
+        )  # fmt: skip
         return Block(
             data, info, processed.sample_index, processed.timestamp, processed.bypassed
         )
@@ -516,6 +522,8 @@ def _merge(
         if a.positions or b.positions
         else (),
         filters=a.filters,  # what the processed (EEG) channels went through
+        ch_units=tuple(a.unit(i) for i in range(a.n_channels))
+        + tuple(b.unit(i) for i in range(b.n_channels)),
     )
     return Block(
         np.vstack([processed.data, others.data]),

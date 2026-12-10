@@ -16,6 +16,16 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Maths*, a basic operation on each sample: absolute value, square, square
+  root, log (base 10), gain, offset or clip, on the channel types the strip
+  is set to (EEG by default). Amounts are typed in the unit a channel is
+  shown in (µV for volts). The unit follows the operation (V² after a
+  square, V after its square root, log10(µV) for a log), and Channel maths
+  keeps it (it refuses to add channels in different units). Values below
+  the square root's or the log's domain are lifted to 0 or to the log floor,
+  so no NaN reaches the strips after it (decided 2026-12-10). It runs live
+  and offline, is exported as NumPy code, and the validation report compares
+  it with NumPy. It is listed under *Preprocessing › Basic operations*.
 - A signal can carry its unit (decided 2026-12-09), for the basic-operation
   strips that take channels out of volts (a square, a log, a z-score). The
   unit travels with the data, through the offline cache, the display

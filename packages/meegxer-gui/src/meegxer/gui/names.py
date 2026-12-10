@@ -25,6 +25,7 @@ TITLES = {
     "meegxer.nodes.rereference": "Re-reference",
     "meegxer.nodes.pick_channels": "Pick channels",
     "meegxer.nodes.channel_maths": "Channel maths",
+    "meegxer.nodes.maths": "Maths",
     "meegxer.nodes.resample": "Resample",
     "meegxer.nodes.epochs": "Epochs",
     "meegxer.core.review": "Review",

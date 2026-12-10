@@ -47,7 +47,7 @@ AFTER_A_CUT = frozenset({
     "meegxer.nodes.epochs", "meegxer.core.epoch_review", "meegxer.core.review",
     "meegxer.core.reject_segments", "meegxer.nodes.rereference",
     "meegxer.nodes.pick_channels", "meegxer.nodes.interpolate_bads",
-    "meegxer.nodes.csd", "meegxer.nodes.channel_maths",
+    "meegxer.nodes.csd", "meegxer.nodes.channel_maths", "meegxer.nodes.maths",
 })  # fmt: skip
 # in a strip's lines, its node id (a Review strip names its marks file by it)
 STRIP_ID = "__strip_id__"

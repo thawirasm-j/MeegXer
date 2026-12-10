@@ -258,7 +258,8 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
                               "Output"]  # fmt: skip
     pre = dict(sections["Preprocessing"])
     assert list(pre) == ["Filters", "Channels & reference", "Marking & review",
-                         "Artifact removal", "Transforms", "Other"]  # fmt: skip
+                         "Artifact removal", "Transforms", "Basic operations",
+                         "Other"]  # fmt: skip
     # in the order strips usually run, the user's after the built-ins
     n = "meegxer.nodes."
     assert pre["Filters"] == [f"{n}fir_filter", f"{n}iir_filter", f"{n}notch",
@@ -273,6 +274,7 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
     assert pre["Marking & review"][-2:] == ["meegxer.core.review",
                                             "meegxer.core.reject_segments"]  # fmt: skip
     assert pre["Transforms"] == [f"{n}resample", f"{n}hilbert_envelope"]
+    assert pre["Basic operations"] == [f"{n}maths"]
     assert pre["Other"] == ["script.loose"]  # no category: last
     # Epochs: listed in the section itself, from any group
     assert sections["Epochs"] == [("", [f"{n}epochs", "meegxer.core.epoch_review",
