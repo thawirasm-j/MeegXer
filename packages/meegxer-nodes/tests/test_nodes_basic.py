@@ -1,4 +1,4 @@
-"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths."""
+"""Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths and Maths."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from meegxer.core.block import Block, ChannelMismatchError, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.core.validation import Recorder
-from meegxer.nodes.basic import ChannelMaths, parse_expressions
+from meegxer.nodes.basic import ChannelMaths, Maths, maths_unit, parse_expressions
 
 LABELS = ("F7", "F8", "P3", "Pz", "P4", "C3-A2", "EOG1")
 INFO = SignalInfo(LABELS, 100.0, bads=("P4",),
@@ -133,3 +133,83 @@ def test_matches_mne_set_bipolar_reference_and_numpy(validation: Recorder) -> No
                        reference="numpy.mean (mean(P3, Pz, P4))",
                        data="noise, 7 ch, 100 Hz, 3 s",
                        rtol=1e-12, atol=1e-18)  # fmt: skip
+
+
+def maths(block: Block = BLOCK, channel_types: tuple[str, ...] | None = None,
+          **params: object) -> Block:  # fmt: skip
+    stage = Stage(Maths(), params, channel_types=channel_types)
+    out = stage.transform(block, signal_fingerprint(block.info))
+    assert isinstance(out.block, Block)
+    return out.block
+
+
+def test_maths_on_each_sample_with_amounts_in_microvolts() -> None:
+    eeg = DATA[:6]
+    cases = {
+        "abs": np.abs(eeg),
+        "square": eeg**2,
+        "sqrt": np.sqrt(np.maximum(eeg, 0.0)),  # a negative sample is 0
+        "log10": np.log10(np.maximum(eeg * 1e6, 1e-12)),  # of µV, floored
+        "gain": eeg * 2.5,
+        "offset": eeg + 10e-6,  # 10 µV
+        "clip": np.clip(eeg, -5e-6, 3e-6),
+    }
+    for operation, want in cases.items():
+        out = maths(operation=operation, gain=2.5, offset=10.0, clip_low=3.0,
+                    clip_high=-5.0)  # fmt: skip
+        np.testing.assert_allclose(out.data[:6], want, rtol=1e-12, atol=0)
+        np.testing.assert_array_equal(out.data[6], DATA[6])  # EOG: not its type
+    assert not np.isnan(maths(operation="log10").data).any()
+
+
+def test_the_unit_follows_and_the_others_keep_theirs() -> None:
+    squared = maths(operation="square")
+    assert squared.info.ch_units == ("V^2",) * 6 + ("V",)
+    rms = maths(squared, operation="sqrt")
+    assert rms.info.ch_units == ()  # back to volts everywhere
+    np.testing.assert_allclose(rms.data[:6], np.abs(DATA[:6]), rtol=1e-12)
+    logged = maths(squared, operation="log10")
+    assert logged.info.unit(0) == "log10(µV^2)"
+    np.testing.assert_allclose(logged.data[0], np.log10(DATA[0] ** 2 * 1e12))
+    # amounts on V^2 are in µV²; on another unit, in that unit
+    shifted = maths(squared, operation="offset", offset=4.0)
+    np.testing.assert_allclose(shifted.data[0], DATA[0] ** 2 + 4e-12)
+    assert maths(logged, operation="offset", offset=1.0).data[0] == \
+        pytest.approx(logged.data[0] + 1.0)  # fmt: skip
+    assert [maths_unit(op, "1") for op in ("square", "sqrt", "abs")] == ["1"] * 3
+    assert maths_unit("square", "log10(µV)") == "(log10(µV))^2"
+    assert maths_unit("sqrt", "V") == "sqrt(V)"
+
+
+def test_channel_maths_keeps_units_and_refuses_to_mix_them() -> None:
+    squared = maths(operation="square")
+    out = run(squared, expressions="P = mean(P3, Pz); E = 2 * EOG1")
+    assert out.info.unit(out.info.ch_labels.index("P")) == "V^2"
+    assert out.info.unit(out.info.ch_labels.index("E")) == "V"
+    assert out.info.unit(0) == "V^2"
+    with pytest.raises(ValueError, match="different units"):
+        run(squared, expressions="d = F7 - EOG1")
+
+
+@pytest.mark.parametrize("operation", ["abs", "square", "log10", "offset", "clip"])
+def test_maths_is_blockwise_equivalent(operation: str) -> None:
+    check_blockwise_equivalence(Maths(), BLOCK, {"operation": operation})
+
+
+def test_maths_matches_numpy(validation: Recorder) -> None:
+    """Each operation as NumPy computes it (Smith's DSP Guide, ch. 2)."""
+    want = {"abs": np.abs(DATA[0]), "square": np.square(DATA[0]),
+            "sqrt": np.sqrt(np.square(DATA[0])),
+            "log10": np.log10(np.square(DATA[0]) * 1e12),
+            "clip": np.clip(DATA[0], -1e-5, 1e-5)}  # fmt: skip
+    squared = maths(operation="square")
+    got = {"abs": maths(operation="abs").data[0], "square": squared.data[0],
+           "sqrt": maths(squared, operation="sqrt").data[0],
+           "log10": maths(squared, operation="log10").data[0],
+           "clip": maths(operation="clip", clip_low=-10.0,
+                         clip_high=10.0).data[0]}  # fmt: skip
+    for operation, values in got.items():
+        validation.compare(values, want[operation], node="meegxer.nodes.maths",
+                           reference=f"numpy ({operation})",
+                           data="noise, 1 ch, 100 Hz, 3 s",
+                           rtol=1e-12, atol=1e-30)  # fmt: skip

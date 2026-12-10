@@ -10,13 +10,20 @@ functions are allowed, and nothing is ever compiled or evaluated as Python.
 from __future__ import annotations
 
 import ast
+import dataclasses
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import ClassVar, cast
 
 import numpy as np
 
-from meegxer.core.block import CHANNEL_TYPES, Block, SignalInfo, match_channels
+from meegxer.core.block import (
+    CHANNEL_TYPES,
+    VOLTS,
+    Block,
+    SignalInfo,
+    match_channels,
+)
 from meegxer.core.manifest import Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import Params, Processor, TransformResult
@@ -300,11 +307,24 @@ class ChannelMaths(Processor):
         bads = [c for c in labels
                 if (c in info.bads and c not in by_name) or c in bad_reads]  # fmt: skip
         keep_types = bool(info.ch_types) or any(t != "eeg" for t in out_types)
+        unit_of = {c: info.unit(i) for i, c in enumerate(info.ch_labels)}
+        units: list[str] = []
+        for c in labels:
+            if c in by_name:  # made: the unit of the channels it reads
+                read = {unit_of[r] for r in reads[c]}
+                if len(read) > 1:
+                    raise ValueError(
+                        f"channel maths: {c} reads channels in "
+                        f"different units ({', '.join(sorted(read))})"
+                    )
+                units.append(read.pop() if read else VOLTS)
+            else:
+                units.append(unit_of[c])
         out = SignalInfo(
             tuple(labels), info.sfreq, info.stream_id, tuple(bads),
             tuple(out_types) if keep_types else (),
             tuple(positions) if any(p is not None for p in positions) else (),
-            filters=info.filters,
+            filters=info.filters, ch_units=tuple(units),
         )  # fmt: skip
         return out, source
 
@@ -347,3 +367,164 @@ class ChannelMaths(Processor):
         data = np.array(rows, dtype=float).reshape(len(rows), n)
         return TransformResult(Block(data, info, block.sample_index,
                                      block.timestamp), {})  # fmt: skip
+
+
+OPERATIONS = ("abs", "square", "sqrt", "log10", "gain", "offset", "clip")
+SAME_UNIT = frozenset({"abs", "gain", "offset", "clip"})
+FLOOR = 1e-12  # sqrt and log10 lift values below their floor (decided 2026-12-10)
+
+
+def _display_factor(unit: str) -> tuple[float, str]:
+    """A unit's factor to the unit it is shown and typed in (µV for volts, as
+    ``meegxer.gui.signal_view.display_unit``), and that unit's name."""
+    if unit == "V":
+        return 1e6, "µV"
+    if unit == "V^2":
+        return 1e12, "µV^2"
+    return 1.0, unit
+
+
+def _wrapped(unit: str) -> str:
+    """``unit`` inside a longer unit: in brackets unless a single word."""
+    return unit if unit.isalnum() else f"({unit})"
+
+
+def maths_unit(operation: str, unit: str) -> str:
+    """A channel's unit after ``operation`` (V -> V^2 for ``square``, ...)."""
+    if operation in SAME_UNIT or (unit == "1" and operation != "log10"):
+        return unit
+    if operation == "square":
+        return "V^2" if unit == "V" else f"{_wrapped(unit)}^2"
+    if operation == "sqrt":
+        return "V" if unit == "V^2" else f"sqrt({unit})"
+    return f"log10({_display_factor(unit)[1]})"  # log10 of the shown value
+
+
+def maths(x: np.ndarray, operation: str, unit: str, params: Params) -> np.ndarray:
+    """One channel's samples (``x``, in ``unit``) after ``operation``. Amounts
+    (offset, clip limits, the floor) are in the shown unit (µV for volts)."""
+    factor = _display_factor(unit)[0]
+    if operation == "abs":
+        return np.abs(x)
+    if operation == "square":
+        return np.square(x)
+    if operation == "sqrt":
+        return np.asarray(np.sqrt(np.maximum(x, 0.0)))
+    if operation == "log10":
+        return np.log10(np.maximum(x * factor, float(params["floor"])))
+    if operation == "gain":
+        return np.asarray(x * float(params["gain"]))
+    if operation == "offset":
+        return np.asarray(x + float(params["offset"]) / factor)
+    low, high = float(params["clip_low"]), float(params["clip_high"])
+    return np.asarray(np.clip(x, min(low, high) / factor, max(low, high) / factor))
+
+
+MATHS = '''def maths(raw, picks, units, operation, gain, offset, low, high, floor):
+    """A Maths strip on raw's picks, sample by sample; ``units``: each
+    channel's unit (V unless a strip changed it), updated here."""
+    def shown(unit):
+        return {"V": (1e6, "µV"), "V^2": (1e12, "µV^2")}.get(unit, (1.0, unit))
+
+    def wrapped(unit):
+        return unit if unit.isalnum() else f"({unit})"
+
+    x = raw.get_data(picks=picks)
+    for row, i in enumerate(picks):
+        name = raw.ch_names[i]
+        unit = units.get(name, "V")
+        factor = shown(unit)[0]
+        if operation == "abs":
+            x[row] = np.abs(x[row])
+        elif operation == "square":
+            x[row] = np.square(x[row])
+        elif operation == "sqrt":
+            x[row] = np.sqrt(np.maximum(x[row], 0.0))
+        elif operation == "log10":
+            x[row] = np.log10(np.maximum(x[row] * factor, floor))
+        elif operation == "gain":
+            x[row] = x[row] * gain
+        elif operation == "offset":
+            x[row] = x[row] + offset / factor
+        else:
+            x[row] = np.clip(x[row], min(low, high) / factor, max(low, high) / factor)
+        if operation in ("abs", "gain", "offset", "clip") or (
+                unit == "1" and operation != "log10"):
+            new = unit
+        elif operation == "square":
+            new = "V^2" if unit == "V" else f"{wrapped(unit)}^2"
+        elif operation == "sqrt":
+            new = "V" if unit == "V^2" else f"sqrt({unit})"
+        else:
+            new = f"log10({shown(unit)[1]})"
+        units[name] = new  # its type stays: the strips after it read it as such
+    raw.apply_function(lambda _: x, picks=picks, channel_wise=False)
+'''
+
+
+class Maths(Processor):
+    """One operation on each sample (a basic operation): ``abs``, ``square``,
+    ``sqrt``, ``log10``, ``gain`` (times a number), ``offset`` (plus an amount)
+    or ``clip`` (between ``clip_low`` and ``clip_high``).
+
+    Amounts are in the unit the channel is shown in: µV for a signal in volts,
+    µV² after a square, else the channel's own unit. ``square``, ``sqrt`` and
+    ``log10`` change the unit, and the channel carries its new one (V² after a
+    square, V after the square root of V², log10(µV) for the log of a signal
+    shown in µV); a file writes such a channel as *misc*, its values as they
+    are. MeegXer lifts values below the domain so that no NaN reaches the
+    strips after it (decided 2026-12-10): ``sqrt`` takes a negative sample as
+    0, and ``log10`` takes any value below ``floor`` (in the shown unit) as
+    ``floor``. Stateless, sample by sample (Smith's *DSP Guide*; NumPy)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.maths",
+        "0.1.0",
+        [
+            {"name": "operation", "type": "enum", "default": "abs",
+             "choices": list(OPERATIONS), "primary": True,
+             "description": "What each sample becomes"},
+            {"name": "gain", "type": "float", "default": 1.0,
+             "description": "gain: the factor each sample is multiplied by"},
+            {"name": "offset", "type": "float", "default": 0.0, "unit": "µV",
+             "description": "offset: the amount added (in the shown unit: µV "
+                            "for volts)"},
+            {"name": "clip_low", "type": "float", "default": -100.0, "unit": "µV",
+             "description": "clip: the lowest value kept (shown unit)"},
+            {"name": "clip_high", "type": "float", "default": 100.0, "unit": "µV",
+             "description": "clip: the highest value kept (shown unit)"},
+            {"name": "floor", "type": "float", "default": FLOOR, "min": 1e-30,
+             "advanced": True,
+             "description": "log10: values below it are taken as it (MeegXer's "
+                            "setting, so no log of 0 or a negative)"},
+        ],
+        description="Basic operation: abs, square, sqrt, log10, gain, offset or "
+                    "clip on each sample; the unit follows.",
+        live_params=["operation", "gain", "offset", "clip_low", "clip_high", "floor"],
+    )  # fmt: skip
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        operation = str(params["operation"])
+        info = block.info
+        units = tuple(info.unit(i) for i in range(info.n_channels))
+        data = np.empty_like(block.data, dtype=float)
+        for i, unit in enumerate(units):
+            data[i] = maths(block.data[i], operation, unit, params)
+        new = tuple(maths_unit(operation, u) for u in units)
+        out = dataclasses.replace(info, ch_units=new)
+        return TransformResult(Block(data, out, block.sample_index,
+                                     block.timestamp), {})  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        operation = str(params["operation"])
+        keys = ("gain", "offset", "clip_low", "clip_high", "floor")
+        args = ", ".join(repr(float(params[k])) for k in keys)
+        return ExportCode(
+            comment=f"maths: {operation} on each sample (NumPy)",
+            lines=(f"maths(raw, picks, UNITS, {operation!r}, {args})",),
+            imports=("import numpy as np",),
+            definitions=(MATHS, "UNITS = {}  # each channel's unit, when a strip "
+                                "changed it"),
+        )  # fmt: skip

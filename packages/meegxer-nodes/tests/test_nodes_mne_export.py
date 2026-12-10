@@ -85,6 +85,12 @@ CASES = {
                                         "; Cz = Cz - (C3 + C4) / 2")],
     "channel maths only": [strip("m", "meegxer.nodes.channel_maths", keep=False,
                                  kind="eog", expressions="d = abs(C3 - C4)")],
+    "maths square then log": [strip("q", "meegxer.nodes.maths", operation="square"),
+                              strip("l", "meegxer.nodes.maths", operation="log10")],
+    "maths clip": [strip("c", "meegxer.nodes.maths", operation="clip",
+                         clip_low=-8.0, clip_high=8.0)],
+    "maths offset": [strip("o", "meegxer.nodes.maths", operation="offset",
+                           offset=5.0)],
     "csd after interpolation": [strip("i", "meegxer.nodes.interpolate_bads"),
                                 strip("c", "meegxer.nodes.csd")],
 }  # fmt: skip

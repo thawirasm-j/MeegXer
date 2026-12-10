@@ -18,6 +18,15 @@ LOPEZ_CALDERON: Reference = {
     "for the analysis of event-related potentials. Front Hum Neurosci 8:213.",
     "doi": "10.3389/fnhum.2014.00213",
 }
+SMITH: Reference = {
+    "citation": "Smith SW (1997). The Scientist and Engineer's Guide to Digital "
+    "Signal Processing. California Technical Publishing.",
+}
+NUMPY: Reference = {
+    "citation": "Harris CR, Millman KJ, van der Walt SJ, et al. (2020). Array "
+    "programming with NumPy. Nature 585:357-362.",
+    "doi": "10.1038/s41586-020-2649-2",
+}
 SCIPY: Reference = {
     "citation": "Virtanen P, Gommers R, Oliphant TE, et al. (2020). SciPy 1.0: "
     "fundamental algorithms for scientific computing in Python. Nat Methods "
@@ -246,6 +255,7 @@ BY_NODE: dict[str, list[Reference]] = {
     "meegxer.nodes.rereference": [],
     "meegxer.nodes.pick_channels": [],
     "meegxer.nodes.channel_maths": [LUCK, LOPEZ_CALDERON],
+    "meegxer.nodes.maths": [SMITH, NUMPY],
     "meegxer.nodes.resample": [SCIPY],
     "meegxer.nodes.epochs": [LUCK, MNE],
     "meegxer.nodes.ica": [MNE, PICARD, EXTENDED_INFOMAX, INFOMAX, ICLABEL,
@@ -277,6 +287,7 @@ CATEGORIES = {
     "meegxer.nodes.rereference": "reference",
     "meegxer.nodes.pick_channels": "reference",
     "meegxer.nodes.channel_maths": "reference",
+    "meegxer.nodes.maths": "basic",
     "meegxer.nodes.resample": "rate",
     "meegxer.nodes.epochs": "epochs",
     "meegxer.nodes.interpolate_bads": "reference",
