@@ -526,8 +526,7 @@ class Maths(Processor):
             comment=f"maths: {operation} on each sample (NumPy)",
             lines=(f"maths(raw, picks, UNITS, {operation!r}, {args})",),
             imports=("import numpy as np",),
-            definitions=(MATHS, "UNITS = {}  # each channel's unit, when a strip "
-                                "changed it"),
+            definitions=(MATHS, UNITS_TABLE),
         )  # fmt: skip
 
 
@@ -875,4 +874,147 @@ class Normalize(Processor):
             lines=(f"normalize(raw, picks, {method!r})",),
             imports=("import numpy as np",),
             definitions=(NORMALIZE,),
+        )
+
+
+CALCULUS = ("derivative", "integral")
+UNITS_TABLE = "UNITS = {}  # each channel's unit, when a strip changed it"
+
+
+def calculus_unit(operation: str, unit: str) -> str:
+    """A channel's unit after a derivative (per second) or integral (times a
+    second): V -> V/s, V*s."""
+    return f"{_wrapped(unit)}/s" if operation == "derivative" else f"{_wrapped(unit)}*s"
+
+
+CALCULUS_CODE = '''def calculus(raw, picks, units, operation):
+    """A Derivative / integral strip over the whole recording: numpy.gradient
+    (central differences, one-sided at the ends) or
+    scipy.integrate.cumulative_trapezoid from the first sample (0 there)."""
+    from scipy import integrate
+
+    dt = 1.0 / raw.info["sfreq"]
+    x = raw.get_data(picks=picks)
+    if operation == "derivative":
+        y = np.gradient(x, dt, axis=1) if x.shape[1] > 1 else np.zeros_like(x)
+    else:
+        y = integrate.cumulative_trapezoid(x, dx=dt, axis=1, initial=0)
+    for i in picks:
+        unit = units.get(raw.ch_names[i], "V")
+        unit = unit if unit.isalnum() else f"({unit})"
+        units[raw.ch_names[i]] = unit + ("/s" if operation == "derivative" else "*s")
+    raw.apply_function(lambda _: y, picks=picks, channel_wise=False)
+'''
+
+
+class Calculus(Processor):
+    """The rate of change or the running area of each channel (a basic
+    operation): ``derivative``, central differences ``(x[n+1] - x[n-1]) /
+    2dt`` with one-sided ones at the stream's ends (``numpy.gradient``), or
+    ``integral``, the cumulative trapezoid from the stream's first sample,
+    where it is 0 (``scipy.integrate.cumulative_trapezoid``).
+
+    The derivative needs the next sample, so live its output comes one sample
+    late (decided 2026-12-10). The integral is causal; it adds up any DC
+    offset without bound, so put Detrend or a high-pass filter before it. The
+    unit follows: V/s for the derivative, V*s for the integral. Exact block by
+    block (Smith's *DSP Guide*; NumPy, SciPy)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.derivative",
+        "0.1.0",
+        [
+            {"name": "operation", "type": "enum", "default": "derivative",
+             "choices": list(CALCULUS), "primary": True,
+             "description": "derivative (per second; live, one sample late) or "
+                            "integral (from the start; detrend first)"},
+        ],
+        description="Basic operation: derivative (central differences) or "
+                    "integral (cumulative trapezoid) of each channel.",
+    )  # fmt: skip
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        info = block.info
+        new_units = tuple(calculus_unit(str(params["operation"]), info.unit(i))
+                          for i in range(info.n_channels))  # fmt: skip
+        out_info = dataclasses.replace(info, ch_units=new_units)
+        dt = 1.0 / info.sfreq
+        if params["operation"] == "integral":
+            if not block.n_samples:
+                return TransformResult(Block(block.data, out_info, block.sample_index,
+                                             block.timestamp), state or {})  # fmt: skip
+            x = block.data
+            if not state or "last" not in state:
+                start, prev = np.zeros(x.shape[0]), x[:, 0]
+                steps = (x[:, :-1] + x[:, 1:]) * (dt / 2)
+                y = np.concatenate([start[:, None],
+                                    start[:, None] + np.cumsum(steps, axis=1)],
+                                   axis=1)  # fmt: skip
+            else:
+                prev = np.asarray(state["last"])
+                total = np.asarray(state["total"])
+                z = np.concatenate([prev[:, None], x], axis=1)
+                steps = (z[:, :-1] + z[:, 1:]) * (dt / 2)
+                y = total[:, None] + np.cumsum(steps, axis=1)
+            new: State = {"last": x[:, -1], "total": y[:, -1]}
+            return TransformResult(Block(y, out_info, block.sample_index,
+                                         block.timestamp), new)  # fmt: skip
+        if not state or "tail" not in state:
+            if not block.n_samples:
+                return TransformResult(Block(block.data, out_info, block.sample_index,
+                                             block.timestamp), state or {})  # fmt: skip
+            at = block.sample_index
+            state = {"tail": np.empty((info.n_channels, 0)), "first": at,
+                     "next": at, "t_ref": block.timestamp, "i_ref": at}  # fmt: skip
+        return self._derivative(block.data, state, out_info, end=False)
+
+    def flush(
+        self, info: SignalInfo, model: State, state: State | None, params: Params
+    ) -> TransformResult | None:
+        """The last sample's derivative: one-sided, backwards."""
+        if params["operation"] != "derivative" or not state or "tail" not in state:
+            return None
+        units = tuple(calculus_unit("derivative", info.unit(i))
+                      for i in range(info.n_channels))  # fmt: skip
+        out_info = dataclasses.replace(info, ch_units=units)
+        empty = np.empty((info.n_channels, 0))
+        out = self._derivative(empty, state, out_info, end=True)
+        return out if cast(Block, out.block).n_samples else None
+
+    @staticmethod
+    def _derivative(x: np.ndarray, state: State, info: SignalInfo, *, end: bool
+                    ) -> TransformResult:  # fmt: skip
+        """Outputs for every sample whose neighbours have come (``end``: also
+        the last one). ``tail`` holds the samples from the one before ``next``
+        (none at the stream's start)."""
+        dt = 1.0 / info.sfreq
+        y = np.concatenate([np.asarray(state["tail"]), x], axis=1)
+        first, nxt = int(cast(int, state["first"])), int(cast(int, state["next"]))
+        t_ref, i_ref = (
+            float(cast(float, state["t_ref"])),
+            int(cast(int, state["i_ref"])),
+        )
+        b0 = nxt if nxt == first else nxt - 1  # the index of y[:, 0]
+        stop = b0 + y.shape[1] - (0 if end else 1)  # outputs up to here
+        width = max(stop - nxt, 0)
+        if y.shape[1] > 1:  # central inside, one-sided at the stream's ends
+            out = np.gradient(y, dt, axis=1)[:, nxt - b0 : nxt - b0 + width]
+        else:  # a stream of one sample
+            out = np.zeros((y.shape[0], width))
+        new_next = max(nxt, stop)
+        keep_from = (new_next - 1 if new_next > first else first) - b0
+        new: State = {**state, "tail": y[:, keep_from:], "next": new_next}
+        return TransformResult(
+            Block(out, info, nxt, t_ref + (nxt - i_ref) / info.sfreq), new
+        )
+
+    def export_code(self, params: Params) -> ExportCode:
+        operation = str(params["operation"])
+        return ExportCode(
+            comment=f"{operation} of each channel (NumPy, SciPy)",
+            lines=(f"calculus(raw, picks, UNITS, {operation!r})",),
+            imports=("import numpy as np",),
+            definitions=(CALCULUS_CODE, UNITS_TABLE),
         )

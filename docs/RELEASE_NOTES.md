@@ -16,6 +16,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Derivative / integral*, a basic operation: the derivative by central
+  differences (`numpy.gradient`; live, one sample late) or the integral as
+  the cumulative trapezoid from the first sample
+  (`scipy.integrate.cumulative_trapezoid`; put Detrend or a high-pass first,
+  or a DC offset adds up without bound). The unit follows (V/s, V*s). The
+  validation report compares it with NumPy and SciPy.
 - *Normalize*, a basic operation: each channel as z-scores (mean 0, SD 1,
   as `scipy.stats.zscore`) or min-max scaled to 0..1; the result has no
   unit. It is fitted as Detrend (decided 2026-12-10): offline on the whole

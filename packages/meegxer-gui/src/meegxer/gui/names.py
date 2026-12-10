@@ -29,6 +29,7 @@ TITLES = {
     "meegxer.nodes.smooth": "Smooth",
     "meegxer.nodes.detrend": "Detrend",
     "meegxer.nodes.normalize": "Normalize",
+    "meegxer.nodes.derivative": "Derivative / integral",
     "meegxer.nodes.resample": "Resample",
     "meegxer.nodes.epochs": "Epochs",
     "meegxer.core.review": "Review",

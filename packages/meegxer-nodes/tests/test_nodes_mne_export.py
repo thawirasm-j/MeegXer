@@ -101,6 +101,8 @@ CASES = {
                                baseline_start=2.0, baseline_end=4.5)],
     "normalize zscore": [strip("z", "meegxer.nodes.normalize")],
     "normalize minmax": [strip("z", "meegxer.nodes.normalize", method="minmax")],
+    "derivative": [strip("d", "meegxer.nodes.derivative")],
+    "integral": [strip("i", "meegxer.nodes.derivative", operation="integral")],
     "maths offset": [strip("o", "meegxer.nodes.maths", operation="offset",
                            offset=5.0)],
     "csd after interpolation": [strip("i", "meegxer.nodes.interpolate_bads"),
