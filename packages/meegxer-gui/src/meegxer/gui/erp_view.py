@@ -30,7 +30,12 @@ from PySide6.QtWidgets import (
 
 from meegxer.gui.elided import ElidedLabel
 from meegxer.gui.epoch_review_window import ERP_COLORS
-from meegxer.gui.signal_view import AmplitudeViewBox, HeadChannelMenu, zero_line
+from meegxer.gui.signal_view import (
+    AmplitudeViewBox,
+    HeadChannelMenu,
+    display_unit,
+    zero_line,
+)
 from meegxer.gui.theme import Theme
 
 ALL = "All conditions"
@@ -49,6 +54,11 @@ class Erp:
     values: np.ndarray
     unit: str = "V"
     sem: np.ndarray | None = None
+    units: tuple[str, ...] = ()  # per channel, when a strip changed one
+
+    def unit_of(self, c: int) -> tuple[float, str]:
+        """Channel ``c``'s factor and drawn unit (µV for volts)."""
+        return display_unit(self.units[c] if self.units else self.unit or "V")
 
 
 @dataclass(frozen=True, eq=False)
@@ -199,10 +209,10 @@ class ErpView(QWidget):
         erp = self.erp
         if erp is None or not erp.conditions or not erp.channels:
             return []
-        scale = 1e6 if erp.unit == "V" else 1.0
         ms = erp.times * 1e3
 
         def curve(name: str, k: int, c: int) -> Curve:
+            scale = erp.unit_of(c)[0]
             sem = None if erp.sem is None else erp.sem[k, c] * scale
             return Curve(name, ms, erp.values[k, c] * scale, sem)
 
@@ -217,11 +227,23 @@ class ErpView(QWidget):
                 for k, (label, n) in enumerate(
                     zip(erp.conditions, erp.counts, strict=True))]  # fmt: skip
 
+    def axis_unit(self) -> str:
+        """The drawn channels' unit (µV for volts; "mixed units" if several)."""
+        erp = self.erp
+        if erp is None or not erp.channels:
+            return "µV"
+        if self.one_condition():
+            shown = self.channels.selected(erp.channels)
+        else:
+            shown = [erp.channels.index(self.channel)] if (
+                self.channel in erp.channels) else []  # fmt: skip
+        units = {erp.unit_of(c)[1] for c in shown} or {erp.unit_of(0)[1]}
+        return units.pop() if len(units) == 1 else "mixed units"
+
     def _draw(self) -> None:
         self.plot.clear()
         self.key.clear()
-        unit = "µV" if self.erp is None or self.erp.unit == "V" else self.erp.unit
-        self.plot.setLabel("left", unit)
+        self.plot.setLabel("left", self.axis_unit())
         zero = pg.InfiniteLine(0.0, angle=90, pen=pg.mkPen(
             self.theme.text_muted, style=Qt.PenStyle.DashLine))  # fmt: skip
         self.plot.addItem(zero)

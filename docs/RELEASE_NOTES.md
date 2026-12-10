@@ -25,6 +25,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   field: EDF's physical dimension, BIDS `channels.tsv` `units`, and an Epochs
   strip's windows. A `.set` file has no such field, so there only the type
   changes. Signals in volts are written as before.
+- The views draw each channel in its unit: volts in µV, V^2 in µV², any
+  other unit as it is, named on the axis (*mixed units* when the channels
+  shown differ). In the stacked view, a row in another unit is fitted to its
+  own row. The ERP view and the running ERP keep each channel's unit.
 
 ## 1.0.0rc1 (2026-12-08): Frozen and validated
 

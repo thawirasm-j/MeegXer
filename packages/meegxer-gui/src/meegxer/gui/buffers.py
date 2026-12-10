@@ -25,6 +25,7 @@ class ProbeBuffer:
         self.classes: tuple[str, ...] = ()  # e.g. ICLabel's class of each IC
         self.filters: tuple[tuple[str, float, float], ...] = ()  # gone through
         self.scores: tuple[float, ...] = ()
+        self.units: tuple[str, ...] = ()  # each channel's (empty: volts)
         self.sfreq = 0.0
         self.bin_size = 0
         self.end_bin = 0  # one past the newest bin received
@@ -61,6 +62,7 @@ class ProbeBuffer:
         self.frames += 1
         self.classes, self.scores = frame.ch_classes, frame.ch_scores
         self.filters = frame.filters
+        self.units = frame.ch_units
         start, stop = env.start_bin, env.start_bin + env.n_bins
         if start > self.end_bin:  # a gap: forget what the ring holds there
             self._clear(self.end_bin, start)

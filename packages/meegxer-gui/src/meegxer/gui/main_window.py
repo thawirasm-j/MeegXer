@@ -2311,7 +2311,7 @@ class MainWindow(QMainWindow):
         origin = 0 if self._since_start() else newest  # bin 0 = the source's sample 0
         t = (np.arange(end - n, end) - origin) / buf.bin_rate
         return Window(probe, buf.labels, t, mins, maxs, bypassed, buf.bin_rate,
-                      buf.classes, buf.scores, buf.filters)  # fmt: skip
+                      buf.classes, buf.scores, buf.filters, buf.units)  # fmt: skip
 
     def _offline_window(
         self,
@@ -2365,6 +2365,7 @@ class MainWindow(QMainWindow):
             tuple(info.get("ch_classes", ())),
             tuple(info.get("ch_scores", ())),
             filters_from_wire(info.get("filters")),
+            tuple(str(u) for u in info.get("ch_units", ())),
         )
         self._offline_cache[slot] = (key, win)
         return win
@@ -2492,7 +2493,9 @@ class MainWindow(QMainWindow):
         frame = self.erp_frames.get(probe)
         if frame is None:
             return None
-        return _erp(frame.dims, frame.coords, frame.counts, frame.values, frame.unit)
+        units = frame.units if frame.unit_dim == "channel" else ()
+        return _erp(frame.dims, frame.coords, frame.counts, frame.values, frame.unit,
+                    units)  # fmt: skip
 
     def _offline_erp(self, probe: str) -> Erp | None:
         """Read again when the run moves on (at most once a second while it
@@ -2513,7 +2516,8 @@ class MainWindow(QMainWindow):
                 values = np.array(reply["values"], dtype=float)  # null: NaN
                 erp = _erp(tuple(reply["dims"]), reply["coords"],
                            tuple(reply["counts"]), values,
-                           str(reply.get("unit", "")))  # fmt: skip
+                           str(reply.get("unit", "")),
+                           tuple(str(u) for u in reply.get("units", ())))  # fmt: skip
         self._erp_cache[probe] = (key, now, erp)
         return erp
 
@@ -2669,6 +2673,7 @@ def _erp(
     counts: tuple[int, ...],
     values: npt.NDArray[np.float64],
     unit: str,
+    units: tuple[str, ...] = (),
 ) -> Erp:
     """An ERP tap's frame or offline reply: ``(stat, condition, channel,
     time)``, the means and their SEM (display protocol 0.4)."""
@@ -2681,4 +2686,4 @@ def _erp(
     return Erp(tuple(str(c) for c in coords.get("condition", ())), counts,
                tuple(str(c) for c in coords.get("channel", ())),
                np.asarray(coords.get("time", ()), dtype=float),
-               values[stats.index("mean")], unit, sem)  # fmt: skip
+               values[stats.index("mean")], unit, sem, units)  # fmt: skip

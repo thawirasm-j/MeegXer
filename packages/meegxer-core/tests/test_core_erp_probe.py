@@ -112,3 +112,17 @@ def test_the_mean_stays_exact_over_many_epochs(n: int) -> None:
         assert np.isnan(erp.data[1, 0]).all()
     else:  # 0..n-1: sample SD sqrt(n (n + 1) / 12)
         np.testing.assert_allclose(erp.data[1, 0], np.sqrt(n * (n + 1) / 12 / n))
+
+
+def test_the_erp_keeps_each_channels_unit() -> None:
+    probe = ErpProbe()
+    data = np.ones((len(CHANNELS), len(TIMES)))
+    block = FeatureBlock(
+        data[np.newaxis], ("epoch", "channel", "time"), (0, len(TIMES)), 0.0,
+        {"epoch": ("go",), "channel": CHANNELS, "time": TIMES},
+        unit_dim="channel", units=("V", "V^2", "1"),
+    )  # fmt: skip
+    probe.tap(block)
+    erp = probe.average()
+    assert erp is not None
+    assert erp.unit_dim == "channel" and erp.units == ("V", "V^2", "1")

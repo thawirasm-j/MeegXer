@@ -20,7 +20,7 @@ channels, span and panner.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -75,6 +75,16 @@ FloatArray = npt.NDArray[np.float64]
 UV = 1e6  # display in microvolts
 
 
+def display_unit(unit: str) -> tuple[float, str]:
+    """How a channel in ``unit`` (``SignalInfo.ch_units``) is drawn: volts
+    in µV, V^2 in µV²; any other unit as it is (``1``: none)."""
+    if unit == "V":
+        return UV, "µV"
+    if unit == "V^2":
+        return UV * UV, "µV²"
+    return 1.0, "" if unit == "1" else unit
+
+
 @dataclass
 class Window:
     """Bins of one probe for the visible span; ``t`` in seconds."""
@@ -90,6 +100,25 @@ class Window:
     scores: tuple[float, ...] = ()
     # filters the stream went through: the 1/f fit leaves their bands out
     filters: tuple[tuple[str, float, float], ...] = ()
+    units: tuple[str, ...] = ()  # each channel's unit (empty: all volts)
+
+    def unit(self, c: int) -> tuple[float, str]:
+        """How channel ``c`` is drawn: the factor its values take and the
+        unit they are then in."""
+        return display_unit(self.units[c] if self.units else "V")
+
+    def factors(self) -> FloatArray:
+        """Each channel's factor (µV for volts, µV² for V^2, else 1)."""
+        return np.array([self.unit(c)[0] for c in range(len(self.labels))])
+
+    def mid(self) -> FloatArray:
+        """Each bin's mid-line, drawn in each channel's unit."""
+        return np.asarray((self.mins + self.maxs) / 2 * self.factors()[:, None])
+
+    def axis_unit(self, chans: Sequence[int]) -> str:
+        """The unit of the ``chans`` drawn on one axis (µV for volts)."""
+        shown = {self.unit(c)[1] for c in chans} or {"µV"}
+        return shown.pop() if len(shown) == 1 else "mixed units"
 
 
 # provider(probe, seconds) -> Window or None
@@ -915,7 +944,7 @@ class SignalView(QWidget):
         out = []
         live = self.panner.live
         for win in windows:
-            f, p = _psd_rows((win.mins + win.maxs) / 2 * UV, win.bin_rate)
+            f, p = _psd_rows(win.mid(), win.bin_rate)
             if live and len(f):
                 p = self.smoother.update(win.probe, win.labels, f, p, time.monotonic())
             out.append((win, f, p))
@@ -1060,8 +1089,7 @@ class SignalView(QWidget):
                     f"{self.name(main_win.probe)} − {self.name(other.probe)} "  # noqa: RUF001
                     "(what this stretch removed)"
                 )
-                mid_a = (main_win.mins + main_win.maxs) / 2 * UV
-                mid_b = (other.mins + other.maxs) / 2 * UV
+                mid_a, mid_b = main_win.mid(), other.mid()
                 for c in chans:
                     st = styles[c]
                     layers.append(
@@ -1071,7 +1099,7 @@ class SignalView(QWidget):
                             _pen(st.color, 1.6, 230, st.dashed),
                         )
                     )
-            plot.setLabel("left", "µV")
+            plot.setLabel("left", main_win.axis_unit(chans))
             plot.setLabel("bottom", "time", units="s")
             plot.setLogMode(False, False)
         elif self.mode == "spectrum":
@@ -1091,8 +1119,10 @@ class SignalView(QWidget):
                                255 if bold else alpha, st.dashed)  # fmt: skip
                     layers.append((f[1:], shown[c, 1:], pen))
             self._draw_head(spectra, has_comparison=bool(comp), waiting=waiting)
+            unit = main_win.axis_unit(chans)
+            per_hz = f"dB {unit}²/Hz" if unit == "µV" else f"dB ({unit})²/Hz"
             plot.setLabel("left", "power above 1/f (dB)" if flat
-                          else "power (dB µV²/Hz)")  # fmt: skip
+                          else f"power ({per_hz})")  # fmt: skip
             plot.setLabel("bottom", "frequency", units="Hz")
         else:
             self.legend.setText(names)
@@ -1104,9 +1134,10 @@ class SignalView(QWidget):
             ]:
                 for c in chans:
                     st = styles[c]
-                    x, y = _envelope_xy(win.t, win.mins[c] * UV, win.maxs[c] * UV)
+                    k = win.unit(c)[0]
+                    x, y = _envelope_xy(win.t, win.mins[c] * k, win.maxs[c] * k)
                     layers.append((x, y, _pen(st.color, width, alpha, st.dashed)))
-            plot.setLabel("left", "µV")
+            plot.setLabel("left", main_win.axis_unit(chans))
             plot.setLabel("bottom", "time", units="s")
         self.plot.draw(layers)
         t0, t1 = float(main_win.t[0]), float(main_win.t[-1]) + 1 / main_win.bin_rate
@@ -1236,8 +1267,10 @@ class StackedWindow(QWidget):
         styles = view._styles(top.labels, top.classes)
         normalize = self.normalize.isChecked()
         scale = np.ones(len(top.labels))  # per channel; comparisons use main's
+        top_mid = top.mid()  # in each channel's unit (µV for volts)
+        volts = [top.unit(c)[1] == "µV" for c in range(len(top.labels))]
         if normalize:
-            sd = np.nanstd((top.mins + top.maxs) / 2 * UV, axis=1)
+            sd = np.nanstd(top_mid, axis=1)
             ok = np.isfinite(sd) & (sd > 0)
             scale[ok] = 1.0 / sd[ok]
         spacing = 6.0 if normalize else float(self.spacing.currentData())
@@ -1245,12 +1278,17 @@ class StackedWindow(QWidget):
         if fixed is not None:
             spacing, scale = fixed, np.ones(len(top.labels))
         elif spacing <= 0:
-            mid = (top.mins + top.maxs) / 2 * UV
-            spread = np.nanstd(mid[chans], axis=1) if chans else np.array([1.0])
+            in_uv = [c for c in chans if volts[c]] or chans
+            spread = np.nanstd(top_mid[in_uv], axis=1) if chans else np.array([1.0])
             spacing = (
                 float(6 * np.nanmedian(spread)) if np.isfinite(spread).any() else 50.0
             )
             spacing = max(spacing, 1.0)
+        if not normalize:  # a row not in µV fits its own row, as its unit
+            for c in chans:  # has no place on a µV spacing or sensitivity
+                row_sd = float(np.nanstd(top_mid[c])) if not volts[c] else 0.0
+                if np.isfinite(row_sd) and row_sd > 0:
+                    scale[c] = spacing / 6 / row_sd
         layers: list[tuple[FloatArray, FloatArray, QPen]] = []
         for k, win in enumerate(wins):
             is_main = has_main and k == len(wins) - 1
@@ -1258,9 +1296,11 @@ class StackedWindow(QWidget):
             for row, c in enumerate(chans):
                 offset = (len(chans) - 1 - row) * spacing
                 st = self.restyle(top.labels[c], styles[c])
-                g = scale[c] if same else 1.0
+                g = (scale[c] if same or not volts[c] else 1.0) * (
+                    win if same else top
+                ).unit(c)[0]
                 x, y = _envelope_xy(
-                    win.t, win.mins[c] * UV * g + offset, win.maxs[c] * UV * g + offset
+                    win.t, win.mins[c] * g + offset, win.maxs[c] * g + offset
                 )
                 layers.append(
                     (
@@ -1288,7 +1328,11 @@ class StackedWindow(QWidget):
         axis.setTicks(
             [
                 [
-                    ((len(chans) - 1 - row) * spacing, top.labels[c])
+                    (
+                        (len(chans) - 1 - row) * spacing,
+                        top.labels[c]
+                        + ("" if volts[c] else f" ({top.unit(c)[1] or 'no unit'})"),
+                    )
                     for row, c in enumerate(chans)
                 ]
             ]
