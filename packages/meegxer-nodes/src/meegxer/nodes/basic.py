@@ -694,3 +694,111 @@ class Smooth(Processor):
             imports=("import numpy as np", "from scipy import signal"),
             definitions=(SMOOTH,),
         )
+
+
+DETRENDS = ("constant", "linear", "baseline")
+
+DETREND = '''def detrend(raw, picks, method, tmin, tmax):
+    """A Detrend strip over the whole recording: its mean (constant) or its
+    least-squares line (linear) subtracted (scipy.signal.detrend), or the
+    mean of tmin..tmax seconds (baseline)."""
+    x = raw.get_data(picks=picks)
+    if method == "baseline":
+        sfreq = raw.info["sfreq"]
+        start, stop = round(tmin * sfreq), round(tmax * sfreq)
+        if not 0 <= start < stop <= x.shape[1]:
+            raise SystemExit("detrend: the baseline range is outside the recording")
+        y = x - x[:, start:stop].mean(axis=1, keepdims=True)
+    else:
+        y = signal.detrend(x, axis=1, type=method)
+    raw.apply_function(lambda _: y, picks=picks, channel_wise=False)
+'''
+
+
+class Detrend(Processor):
+    """Remove an offset or a drift (a basic operation): each channel's mean
+    (``constant``, the DC offset), its least-squares straight line
+    (``linear``), or the mean of a ``baseline`` range of the recording
+    (``baseline_start`` to ``baseline_end`` seconds from its start, as
+    EEGLAB's ``pop_rmbase`` on continuous data), subtracted from every
+    sample.
+
+    It is fitted (decided 2026-12-10): offline on the whole recording, which
+    gives ``scipy.signal.detrend``; live on the calibration, and the mean or
+    line found there (a line continued by sample index) is subtracted from
+    then on, so a drift after the calibration is not followed. For a
+    baseline, the calibration must cover the range. The unit stays (Smith's
+    *DSP Guide*; SciPy)."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.detrend",
+        "0.1.0",
+        [
+            {"name": "method", "type": "enum", "default": "constant",
+             "choices": list(DETRENDS), "primary": True,
+             "description": "What is subtracted: the mean, the straight line, "
+                            "or a baseline range's mean"},
+            {"name": "baseline_start", "type": "float", "default": 0.0, "min": 0.0,
+             "unit": "s", "description": "Baseline: start, from the recording's"},
+            {"name": "baseline_end", "type": "float", "default": 10.0, "min": 0.0,
+             "unit": "s", "description": "Baseline: end, from the recording's"},
+        ],
+        description="Basic operation: remove each channel's DC offset, linear "
+                    "trend or a baseline range's mean (fitted on the "
+                    "calibration live, the whole recording offline).",
+        requires_fit=True,
+    )  # fmt: skip
+
+    def fit(self, calibration: Block, params: Params) -> State:
+        x = np.asarray(calibration.data, dtype=float)
+        method = str(params["method"])
+        if not x.shape[1]:
+            raise ValueError("detrend: no samples to fit on")
+        if method == "baseline":
+            sfreq = calibration.info.sfreq
+            start = round(float(params["baseline_start"]) * sfreq)
+            stop = round(float(params["baseline_end"]) * sfreq)
+            if start >= stop:
+                raise ValueError("detrend: the baseline's end must come after its "
+                                 "start")  # fmt: skip
+            first = calibration.sample_index
+            if not (first <= start and stop <= calibration.stop_index):
+                raise ValueError(
+                    f"detrend: the baseline ({start / sfreq:g}-{stop / sfreq:g} s) "
+                    "is not inside the calibration "
+                    f"({first / sfreq:g}-{calibration.stop_index / sfreq:g} s)"
+                )
+            offset = x[:, start - first : stop - first].mean(axis=1)
+            return {"offset": offset, "slope": np.zeros_like(offset), "at": 0}
+        if method == "constant":
+            offset = x.mean(axis=1)
+            return {"offset": offset, "slope": np.zeros_like(offset), "at": 0}
+        # the least-squares line over the calibration's own sample indices
+        n = x.shape[1]
+        t = np.arange(n, dtype=float)
+        slope, offset = (np.polyfit(t, x.T, 1) if n > 1
+                         else (np.zeros(x.shape[0]), x[:, 0]))  # fmt: skip
+        return {"offset": np.asarray(offset), "slope": np.asarray(slope),
+                "at": calibration.sample_index}  # fmt: skip
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        offset = np.asarray(model["offset"])[:, np.newaxis]
+        slope = np.asarray(model["slope"])[:, np.newaxis]
+        t = np.arange(block.n_samples, dtype=float) + (
+            block.sample_index - int(cast(int, model["at"]))
+        )
+        data = block.data - (offset + slope * t)
+        return TransformResult(Block(data, block.info, block.sample_index,
+                                     block.timestamp, block.bypassed), {})  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        method = str(params["method"])
+        tmin, tmax = float(params["baseline_start"]), float(params["baseline_end"])
+        return ExportCode(
+            comment=f"detrend: {method} over the whole recording (SciPy)",
+            lines=(f"detrend(raw, picks, {method!r}, {tmin!r}, {tmax!r})",),
+            imports=("from scipy import signal",),
+            definitions=(DETREND,),
+        )

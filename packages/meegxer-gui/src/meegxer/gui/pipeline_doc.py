@@ -189,7 +189,7 @@ MENU_ORDER = [f"meegxer.{n}" for n in (
     "core.review", "core.reject_segments",
     "nodes.eog_regression", "nodes.ica", "nodes.remove_components",
     "nodes.resample", "nodes.hilbert_envelope", "nodes.maths",
-    "nodes.smooth",
+    "nodes.smooth", "nodes.detrend",
     "nodes.epochs", "core.epoch_review",
     "nodes.psd", "nodes.band_power", "nodes.specparam", "nodes.morlet",
     "nodes.connectivity", "nodes.complexity",

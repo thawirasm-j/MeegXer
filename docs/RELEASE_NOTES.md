@@ -16,6 +16,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Detrend*, a basic operation: subtract each channel's mean (the DC
+  offset), its least-squares straight line, or the mean of a baseline
+  range (seconds from the recording's start, as EEGLAB's `pop_rmbase` on
+  continuous data). It is fitted (decided 2026-12-10): offline on the whole
+  recording, which gives `scipy.signal.detrend`; live on the calibration,
+  whose mean or line is then subtracted from every block. It is exported
+  as SciPy code, and the validation report compares it with SciPy.
 - *Smooth*, a basic operation: moving average, moving RMS, Savitzky-Golay
   (each over a window centred on the sample) or an exponential moving
   average (time constant, causal). Past the recording's ends the first and
