@@ -280,6 +280,7 @@ def test_the_add_strip_menu_is_grouped_by_category(doc: PipelineDoc) -> None:
         f"{n}detrend",
         f"{n}normalize",
         f"{n}derivative",
+        f"{n}threshold",
     ]
     assert pre["Other"] == ["script.loose"]  # no category: last
     # Epochs: listed in the section itself, from any group

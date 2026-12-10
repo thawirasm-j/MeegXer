@@ -30,6 +30,7 @@ TITLES = {
     "meegxer.nodes.detrend": "Detrend",
     "meegxer.nodes.normalize": "Normalize",
     "meegxer.nodes.derivative": "Derivative / integral",
+    "meegxer.nodes.threshold": "Threshold → events",
     "meegxer.nodes.resample": "Resample",
     "meegxer.nodes.epochs": "Epochs",
     "meegxer.core.review": "Review",

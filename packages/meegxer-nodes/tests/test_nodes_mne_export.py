@@ -274,6 +274,27 @@ def events(raw: Any) -> list[tuple[float, float, str]]:
 
 
 @pytest.mark.parametrize(
+    "params",
+    [{"level": 100.0},
+     {"level": 50.0, "hysteresis": 30.0, "min_span": 0.01, "refractory": 0.5},
+     {"level": -8.0, "direction": "below", "hysteresis": 2.0,
+      "on_channels": "Cz, EOG1", "event_label": "dip"}],
+    ids=["above", "hysteresis", "below"],
+)  # fmt: skip
+def test_threshold_events_are_meegxer_s(artefacts: Path, params: dict[str, Any]
+                                        ) -> None:  # fmt: skip
+    """The Threshold strip's events (EOG too, when it is a type the strip
+    takes), as MeegXer's run gives them."""
+    node = strip("t", "meegxer.nodes.threshold", **params)
+    pipe = pipeline({**node, "channel_types": ["eeg", "eog"]})
+    want = run(pipe, artefacts)
+    got, _ = exported(pipe, artefacts)
+    assert sum(label != "go" for _, _, label in events(got)) >= 5  # found some
+    assert events(got) == events(want)
+    np.testing.assert_array_equal(got.get_data(), want.get_data())  # unchanged
+
+
+@pytest.mark.parametrize(
     "detector",
     [strip("d", "meegxer.nodes.detect_amplitude", peak=150.0, bad_percent=1.0),
      strip("d", "meegxer.nodes.detect_amplitude", peak=0.0, flat=0.5),

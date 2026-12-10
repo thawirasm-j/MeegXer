@@ -1,13 +1,13 @@
 """Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths,
 Smooth, Detrend,
-Normalize and Derivative / integral."""
+Normalize, Derivative / integral and Threshold → events."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from meegxer.core.block import Block, ChannelMismatchError, SignalInfo
+from meegxer.core.block import Block, ChannelMismatchError, Event, SignalInfo
 from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.core.validation import Recorder
@@ -21,6 +21,7 @@ from meegxer.nodes.basic import (
     Maths,
     Normalize,
     Smooth,
+    Threshold,
     maths_unit,
     parse_expressions,
 )
@@ -451,3 +452,103 @@ def test_live_the_derivative_comes_one_sample_late() -> None:
 @pytest.mark.parametrize("operation", list(CALCULUS))
 def test_derivative_and_integral_are_blockwise_equivalent(operation: str) -> None:
     check_blockwise_equivalence(Calculus(), BLOCK, {"operation": operation})
+
+
+def thresholded(block: Block = BLOCK, sizes: tuple[int, ...] = (), /,
+                **params: object) -> list[tuple[Event, int]]:  # fmt: skip
+    """The events, each with the sample at which its block ended (when it was
+    sent), block by block (``sizes``; default one block), then the flush."""
+    stage = Stage(Threshold(), params)
+    fp = signal_fingerprint(block.info)
+    out, start = [], block.sample_index
+    for size in sizes or (block.n_samples,):
+        result = stage.transform(block.slice(start, start + size), fp)
+        assert result.block is not None
+        start += size
+        out += [(e, start) for e in result.events]
+    tail = stage.flush(fp)
+    out += [(e, start) for e in (tail.events if tail else ())]
+    return out
+
+
+def spans(found: list[tuple[Event, int]]) -> list[tuple[str, int, int]]:
+    return [(str(e.payload["channel"]), e.sample_index, e.duration)
+            for e, _ in found]  # fmt: skip
+
+
+def test_threshold_spans_are_numpys_runs_above_the_level(
+    validation: Recorder,
+) -> None:
+    """With no hysteresis, shortest span or refractory period, the spans are
+    the runs of samples above the level, as NumPy finds them."""
+    found = thresholded(level=10.0)
+    assert {e.label for e, _ in found} == {"threshold"}
+    for i, label in enumerate(LABELS[:6]):  # EEG only: not the EOG
+        above = np.r_[0, (DATA[i] * 1e6 > 10.0).astype(int), 0]
+        edges = np.flatnonzero(np.diff(above))
+        want = np.column_stack([edges[::2], edges[1::2] - edges[::2]])
+        got = np.array([(at, n) for ch, at, n in spans(found) if ch == label])
+        validation.compare(got, want, node="meegxer.nodes.threshold",
+                           reference="numpy (runs of x > level)",
+                           data=f"noise, {label}, 100 Hz, 3 s",
+                           rtol=0, atol=0)  # fmt: skip
+    assert "EOG1" not in {ch for ch, _, _ in spans(found)}
+
+
+ONE = SignalInfo(("Cz",), 100.0, ch_types=("eeg",))
+#         0  1   2   3   4  5  6   7  8   9  10  11 12  13
+SHAPE: list[float] = [0, 60, 45, 60, 0, 0, 60, 0, 70, 70, 70, 0, 0, 60]
+
+
+def shaped(values: list[float] = SHAPE) -> Block:
+    return Block(np.array([values], dtype=float) * 1e-6, ONE, 100, 1.0)
+
+
+def test_hysteresis_shortest_span_and_refractory_period() -> None:
+    def got(**params: object) -> list[tuple[int, int]]:
+        return [(at, n) for _, at, n in spans(thresholded(shaped(), **params))]
+
+    # each run above 50 µV; the last one still open at the end lasts to it
+    assert got(level=50.0) == [(101, 1), (103, 1), (106, 1), (108, 3), (113, 1)]
+    # hysteresis: a span ends at or below 30 µV, so 45 µV does not split it
+    assert got(level=50.0, hysteresis=20.0) == [(101, 3), (106, 1), (108, 3),
+                                                (113, 1)]  # fmt: skip
+    # shortest span 0.02 s (2 samples): the one-sample spans are dropped
+    assert got(level=50.0, min_span=0.02) == [(108, 3)]
+    # refractory 0.03 s after a kept span's end: 101 ends at 102, so 103 is
+    # skipped; 106 ends at 107, so 108 (skipped whole, though still above
+    # at 110) is too; 113 is past 110
+    assert got(level=50.0, refractory=0.03) == [(101, 1), (106, 1), (113, 1)]
+    # below: spans under the level, with the hysteresis above it
+    assert got(level=10.0, direction="below", hysteresis=40.0) == [
+        (100, 1), (104, 2), (107, 1), (111, 2)]  # fmt: skip
+    assert got(level=50.0, event_label=" burst ")[0] == (101, 1)
+    found = thresholded(shaped(), level=50.0, event_label="burst")
+    assert found[0][0].label == "burst"
+
+
+def test_live_an_event_is_sent_once_its_span_ends() -> None:
+    found = thresholded(shaped(), (2, 3, 4, 5), level=50.0, hysteresis=20.0)
+    # ended at: 104 (block to 105), 107 (to 109), 111 (to 114), the end (flush)
+    assert [(e.sample_index, sent) for e, sent in found] == [
+        (101, 105), (106, 109), (108, 114), (113, 114)]  # fmt: skip
+
+
+def test_only_the_channels_watched_and_a_name_needed() -> None:
+    found = thresholded(level=10.0, on_channels="Pz, F8")
+    assert {ch for ch, _, _ in spans(found)} == {"Pz", "F8"}
+    with pytest.raises(ValueError, match="no channel Oz"):
+        thresholded(level=10.0, on_channels="Pz, Oz")
+    with pytest.raises(ValueError, match="need a name"):
+        thresholded(level=10.0, event_label=" ")
+    out = Stage(Threshold(), {"level": 10.0}).transform(
+        BLOCK, signal_fingerprint(INFO))  # fmt: skip
+    assert isinstance(out.block, Block)
+    np.testing.assert_array_equal(out.block.data, DATA)  # passed on unchanged
+
+
+@pytest.mark.parametrize("direction", ["above", "below"])
+def test_threshold_is_blockwise_equivalent(direction: str) -> None:
+    check_blockwise_equivalence(Threshold(), BLOCK, {
+        "level": 5.0 if direction == "above" else -5.0, "direction": direction,
+        "hysteresis": 4.0, "min_span": 0.02, "refractory": 0.05})  # fmt: skip
