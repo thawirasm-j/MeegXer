@@ -123,6 +123,8 @@ PIPELINES: dict[str, list[dict[str, Any]]] = {
         tap("sm"),
         n("dt", "detrend", method="linear"),
         tap("dt"),
+        n("nz", "normalize"),
+        tap("nz"),
     ],
     "ica": [
         n("hp", "fir_filter_zerophase", kind="highpass", low=1.0),

@@ -16,6 +16,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   result stays in volts. A name the recording already has replaces that
   channel. It runs live and offline, and it is exported as MNE code. The
   validation report compares it with `mne.set_bipolar_reference`.
+- *Normalize*, a basic operation: each channel as z-scores (mean 0, SD 1,
+  as `scipy.stats.zscore`) or min-max scaled to 0..1; the result has no
+  unit. It is fitted as Detrend (decided 2026-12-10): offline on the whole
+  recording, live on the calibration, whose scale is then kept. A flat
+  channel becomes 0 rather than NaN. It is exported as NumPy code, and the
+  validation report compares it with SciPy and NumPy.
 - *Detrend*, a basic operation: subtract each channel's mean (the DC
   offset), its least-squares straight line, or the mean of a baseline
   range (seconds from the recording's start, as EEGLAB's `pop_rmbase` on
