@@ -1,5 +1,6 @@
 """Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths,
-Smooth and Detrend."""
+Smooth, Detrend and
+Normalize."""
 
 from __future__ import annotations
 
@@ -11,10 +12,12 @@ from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.core.validation import Recorder
 from meegxer.nodes.basic import (
+    NORMALIZERS,
     SMOOTHERS,
     ChannelMaths,
     Detrend,
     Maths,
+    Normalize,
     Smooth,
     maths_unit,
     parse_expressions,
@@ -344,3 +347,50 @@ def test_detrend_is_blockwise_equivalent(method: str) -> None:
         {"method": method, "baseline_start": 0.2, "baseline_end": 0.8},
         calibration=DRIFTING,
     )  # fmt: skip
+
+
+def normalized(calibration: Block, block: Block = DRIFTING, **params: object
+               ) -> Block:  # fmt: skip
+    stage = Stage(Normalize(), params)
+    stage.fit(calibration, signal_fingerprint(calibration.info))
+    out = stage.transform(block, signal_fingerprint(block.info)).block
+    assert isinstance(out, Block)
+    return out
+
+
+def test_normalize_over_the_whole_recording(validation: Recorder) -> None:
+    import scipy.stats
+
+    x = TREND[:6]
+    z = normalized(DRIFTING)
+    np.testing.assert_array_equal(z.data[6], TREND[6])  # EOG: not its type
+    assert z.info.ch_units == ("1",) * 6 + ("V",)  # no unit; the EOG keeps V
+    validation.compare(z.data[:6], scipy.stats.zscore(x, axis=1),
+                       node="meegxer.nodes.normalize",
+                       reference="scipy.stats.zscore",
+                       data="noise + line, 6 ch, 100 Hz, 3 s",
+                       rtol=1e-9, atol=1e-12)  # fmt: skip
+    m = normalized(DRIFTING, method="minmax")
+    low, high = x.min(axis=1, keepdims=True), x.max(axis=1, keepdims=True)
+    validation.compare(m.data[:6], (x - low) / (high - low),
+                       node="meegxer.nodes.normalize",
+                       reference="numpy (x - min) / (max - min)",
+                       data="noise + line, 6 ch, 100 Hz, 3 s",
+                       rtol=1e-12, atol=1e-15)  # fmt: skip
+
+
+def test_live_the_calibrations_scale_is_kept_and_a_flat_channel_is_zero() -> None:
+    calibration = DRIFTING.slice(0, 100)
+    out = normalized(calibration, DRIFTING.slice(200, 300))
+    want = (TREND[0, 200:] - TREND[0, :100].mean()) / TREND[0, :100].std()
+    np.testing.assert_allclose(out.data[0], want)
+    flat = Block(np.zeros_like(DATA), INFO, 0, 0.0)
+    for method in NORMALIZERS:
+        got = normalized(flat, flat, method=method)
+        assert not np.isnan(got.data).any() and not got.data[:6].any()
+
+
+@pytest.mark.parametrize("method", list(NORMALIZERS))
+def test_normalize_is_blockwise_equivalent(method: str) -> None:
+    check_blockwise_equivalence(Normalize(), DRIFTING, {"method": method},
+                                calibration=DRIFTING)  # fmt: skip

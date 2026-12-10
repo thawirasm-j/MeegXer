@@ -802,3 +802,77 @@ class Detrend(Processor):
             imports=("from scipy import signal",),
             definitions=(DETREND,),
         )
+
+
+NORMALIZERS = ("zscore", "minmax")
+
+NORMALIZE = '''def normalize(raw, picks, method):
+    """A Normalize strip over the whole recording: z-scores (scipy.stats.zscore)
+    or the range scaled to 0..1; a flat channel becomes 0."""
+    x = raw.get_data(picks=picks)
+    if method == "zscore":
+        centre, scale = x.mean(axis=1, keepdims=True), x.std(axis=1, keepdims=True)
+    else:
+        centre = x.min(axis=1, keepdims=True)
+        scale = x.max(axis=1, keepdims=True) - centre
+    flat = scale == 0
+    y = np.where(flat, 0.0, (x - centre) / np.where(flat, 1.0, scale))
+    raw.apply_function(lambda _: y, picks=picks, channel_wise=False)
+'''
+
+
+class Normalize(Processor):
+    """Rescale each channel (a basic operation): ``zscore`` (minus its mean,
+    over its standard deviation, as ``scipy.stats.zscore``) or ``minmax``
+    (its range mapped to 0..1). The result has no unit.
+
+    It is fitted (decided 2026-12-10, as Detrend): offline on the whole
+    recording; live on the calibration, whose mean and SD (or minimum and
+    maximum) are then used for every block, so live values can leave the
+    calibration's range. A flat channel (SD or range 0) becomes 0 rather
+    than NaN (MeegXer's choice, as the Maths strip's floor). Smith's *DSP
+    Guide*; SciPy."""
+
+    manifest: ClassVar[Manifest] = stream_manifest(
+        "meegxer.nodes.normalize",
+        "0.1.0",
+        [
+            {"name": "method", "type": "enum", "default": "zscore",
+             "choices": list(NORMALIZERS), "primary": True,
+             "description": "z-score (mean 0, SD 1) or min-max (0 to 1)"},
+        ],
+        description="Basic operation: z-score or min-max each channel (fitted on "
+                    "the calibration live, the whole recording offline); no unit.",
+        requires_fit=True,
+    )  # fmt: skip
+
+    def fit(self, calibration: Block, params: Params) -> State:
+        x = np.asarray(calibration.data, dtype=float)
+        if not x.shape[1]:
+            raise ValueError("normalize: no samples to fit on")
+        if params["method"] == "zscore":
+            centre, scale = x.mean(axis=1), x.std(axis=1)
+        else:
+            centre = x.min(axis=1)
+            scale = x.max(axis=1) - centre
+        return {"centre": centre, "scale": scale}
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        centre = np.asarray(model["centre"])[:, np.newaxis]
+        scale = np.asarray(model["scale"])[:, np.newaxis]
+        flat = scale == 0
+        data = np.where(flat, 0.0, (block.data - centre) / np.where(flat, 1.0, scale))
+        info = dataclasses.replace(block.info, ch_units=("1",) * block.info.n_channels)
+        return TransformResult(Block(data, info, block.sample_index,
+                                     block.timestamp, block.bypassed), {})  # fmt: skip
+
+    def export_code(self, params: Params) -> ExportCode:
+        method = str(params["method"])
+        return ExportCode(
+            comment=f"normalize: {method} over the whole recording (NumPy)",
+            lines=(f"normalize(raw, picks, {method!r})",),
+            imports=("import numpy as np",),
+            definitions=(NORMALIZE,),
+        )

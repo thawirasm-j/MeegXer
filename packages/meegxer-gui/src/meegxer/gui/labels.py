@@ -229,6 +229,8 @@ CHOICES: dict[tuple[str, str], str] = {
     ("kind", "emg"): "EMG",
     ("kind", "ecg"): "ECG",
     ("kind", "misc"): "Other",
+    ("method", "zscore"): "z-score (mean 0, SD 1)",
+    ("method", "minmax"): "Min-max (0 to 1)",
     ("method", "constant"): "Mean (DC offset)",
     ("method", "linear"): "Straight line (linear trend)",
     ("method", "baseline"): "Baseline range's mean",
