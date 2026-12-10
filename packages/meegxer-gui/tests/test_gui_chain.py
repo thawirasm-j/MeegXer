@@ -339,6 +339,7 @@ def test_the_signal_is_grey_and_rail_ends_are_faint() -> None:
         assert _toward_text(rail_colour(theme, "features"), theme).alphaF() < 0.6
 
 
+@pytest.mark.own_process  # restyles the whole application
 def test_strip_text_fits_the_strip(qapp: QApplication) -> None:
     """No text on a strip is clipped, whatever the platform's font: a long
     title takes two lines, the second ending in "…" if need be (measured in
@@ -384,6 +385,7 @@ def test_strip_text_fits_the_strip(qapp: QApplication) -> None:
     qapp.processEvents()
 
 
+@pytest.mark.own_process  # restyles the whole application
 def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
     """appearance.strip_width: strips keep a fixed width (a percent of 158 px)
     whatever the text size, or with "text" grow with it, so a short name such

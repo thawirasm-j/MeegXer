@@ -74,6 +74,15 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   shown differ). In the stacked view, a row in another unit is fitted to its
   own row. The ERP view and the running ERP keep each channel's unit.
 
+### Fixed
+
+- **The GUI tests no longer go past the test timeout on a slow Windows
+  machine** (rc1's known issue; seen again in CI on PR #300). The three
+  tests that restyle the whole application now each run in a pytest process
+  of their own. Before, every widget earlier tests had left (35,000 by the
+  end of the run) was restyled with them. This is the test suite only, not
+  MeegXer.
+
 ## 1.0.0rc1 (2026-12-08): Frozen and validated
 
 The first release candidate of 1.0 (M12). The specs are frozen: pipelines,

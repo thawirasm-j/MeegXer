@@ -199,6 +199,7 @@ def test_pages_group_their_rows(qapp: QApplication) -> None:
     dispose(qapp, d)
 
 
+@pytest.mark.own_process  # restyles the whole application
 def test_the_page_list_fits_its_names_at_any_text_size(qapp: QApplication) -> None:
     """At 150 % text the longest page name was wider than the fixed 170-px
     list: a horizontal scroll bar showed under the names (a Windows check,

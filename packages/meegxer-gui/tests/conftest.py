@@ -52,6 +52,47 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     os._exit(status)
 
 
+_OWN_PROCESS = "MEEGXER_TEST_OWN_PROCESS"  # set in the child running it
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "own_process: runs in a fresh pytest process (no other test's windows)",
+    )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
+    """A test marked ``own_process`` runs in a fresh pytest process. The
+    tests that restyle the whole application (``qapp.setStyleSheet``) need
+    it: Qt repolishes every widget alive, and the windows earlier tests
+    left (never freed: freeing them under their Python wrappers crashed)
+    reached 35,000 widgets, so on a slow Windows runner one such test went
+    past the 120 s timeout (CI on PR #300; rc1's known issue on the lab
+    PC). In a process of its own it restyles only its own windows."""
+    if pyfuncitem.get_closest_marker("own_process") is None or os.environ.get(
+        _OWN_PROCESS
+    ):
+        return None
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         pyfuncitem.nodeid],
+        cwd=pyfuncitem.config.rootpath,
+        env={**os.environ, _OWN_PROCESS: "1"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )  # fmt: skip
+    if result.returncode != 0:
+        pytest.fail(
+            f"in its own process (exit {result.returncode}):\n"
+            f"{result.stdout[-6000:]}\n{result.stderr[-3000:]}",
+            pytrace=False,
+        )
+    return True
+
+
 def free_endpoints(n: int) -> list[str]:
     """n distinct free ports: all bound at once, since one bound and closed
     after another can come back the same (a daemon given one port for both
