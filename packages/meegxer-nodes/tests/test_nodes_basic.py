@@ -1,6 +1,6 @@
 """Basic operations (CLAUDE.md, decided 2026-12-09): Channel maths, Maths,
-Smooth, Detrend and
-Normalize."""
+Smooth, Detrend,
+Normalize and Derivative / integral."""
 
 from __future__ import annotations
 
@@ -12,8 +12,10 @@ from meegxer.core.conformance import check_blockwise_equivalence
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.core.validation import Recorder
 from meegxer.nodes.basic import (
+    CALCULUS,
     NORMALIZERS,
     SMOOTHERS,
+    Calculus,
     ChannelMaths,
     Detrend,
     Maths,
@@ -394,3 +396,58 @@ def test_live_the_calibrations_scale_is_kept_and_a_flat_channel_is_zero() -> Non
 def test_normalize_is_blockwise_equivalent(method: str) -> None:
     check_blockwise_equivalence(Normalize(), DRIFTING, {"method": method},
                                 calibration=DRIFTING)  # fmt: skip
+
+
+def calculus(block: Block = BLOCK, **params: object) -> Block:
+    """A whole block through Derivative / integral, its delayed end flushed."""
+    stage = Stage(Calculus(), params)
+    out = stage.transform(block, signal_fingerprint(block.info))
+    assert isinstance(out.block, Block)
+    parts = [out.block]
+    tail = stage.flush(signal_fingerprint(block.info))
+    if tail is not None:
+        assert isinstance(tail.block, Block)
+        parts.append(tail.block)
+    data = np.concatenate([p.data for p in parts], axis=1)
+    return Block(data, parts[-1].info, parts[0].sample_index, parts[0].timestamp)
+
+
+def test_derivative_and_integral_are_numpys_and_scipys(validation: Recorder) -> None:
+    from scipy import integrate
+
+    x, dt = DATA[:6], 1 / INFO.sfreq
+    d = calculus()
+    assert d.sample_index == 0 and d.n_samples == DATA.shape[1]
+    np.testing.assert_array_equal(d.data[6], DATA[6])  # EOG: not its type
+    assert d.info.ch_units == ("V/s",) * 6 + ("V",)
+    validation.compare(d.data[:6], np.gradient(x, dt, axis=1),
+                       node="meegxer.nodes.derivative",
+                       reference="numpy.gradient", data="noise, 6 ch, 100 Hz, 3 s",
+                       rtol=1e-12, atol=1e-15)  # fmt: skip
+    i = calculus(operation="integral")
+    assert i.info.unit(0) == "V*s"
+    validation.compare(i.data[:6],
+                       integrate.cumulative_trapezoid(x, dx=dt, axis=1, initial=0),
+                       node="meegxer.nodes.derivative",
+                       reference="scipy.integrate.cumulative_trapezoid",
+                       data="noise, 6 ch, 100 Hz, 3 s",
+                       rtol=1e-9, atol=1e-18)  # fmt: skip
+
+
+def test_live_the_derivative_comes_one_sample_late() -> None:
+    stage = Stage(Calculus(), {})
+    fp = signal_fingerprint(INFO)
+    sizes = []
+    for start, stop in ((0, 1), (1, 5), (5, 5), (5, 9)):
+        out = stage.transform(BLOCK.slice(start, stop), fp).block
+        assert isinstance(out, Block)
+        sizes.append((out.sample_index, out.n_samples))
+    assert sizes == [(0, 0), (0, 4), (4, 0), (4, 4)]
+    one = calculus(BLOCK.slice(0, 1))
+    assert one.n_samples == 1 and not one.data[:6].any()  # one sample: 0
+    assert calculus(maths(operation="square")).info.unit(0) == "(V^2)/s"
+
+
+@pytest.mark.parametrize("operation", list(CALCULUS))
+def test_derivative_and_integral_are_blockwise_equivalent(operation: str) -> None:
+    check_blockwise_equivalence(Calculus(), BLOCK, {"operation": operation})

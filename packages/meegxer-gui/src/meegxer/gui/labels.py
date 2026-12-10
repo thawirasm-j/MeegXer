@@ -238,6 +238,8 @@ CHOICES: dict[tuple[str, str], str] = {
     ("method", "moving_rms"): "Moving RMS",
     ("method", "exponential"): "Exponential",
     ("method", "savgol"): "Savitzky-Golay",
+    ("operation", "derivative"): "Derivative (per second)",
+    ("operation", "integral"): "Integral (from the start)",
     ("operation", "abs"): "Absolute value",
     ("operation", "square"): "Square",
     ("operation", "sqrt"): "Square root",

@@ -125,6 +125,8 @@ PIPELINES: dict[str, list[dict[str, Any]]] = {
         tap("dt"),
         n("nz", "normalize"),
         tap("nz"),
+        n("dv", "derivative"),
+        tap("dv"),
     ],
     "ica": [
         n("hp", "fir_filter_zerophase", kind="highpass", low=1.0),
