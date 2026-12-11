@@ -27,11 +27,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   differences (`numpy.gradient`; live, one sample late) or the integral as
   the cumulative trapezoid from the first sample
   (`scipy.integrate.cumulative_trapezoid`; put Detrend or a high-pass first,
-  or a DC offset adds up without bound). The unit follows (V/s, V*s). The
-  validation report compares it with NumPy and SciPy.
+  or a DC offset adds up without bound). The unit follows (V/s, V*s),
+  shown on the axis in µV/s and µV·s, the units Maths' amounts and
+  Threshold's level are then typed in. The validation report compares it
+  with NumPy and SciPy.
 - *Normalize*, a basic operation: each channel as z-scores (mean 0, SD 1,
   as `scipy.stats.zscore`) or min-max scaled to 0..1; the result has no
-  unit. It is fitted as Detrend (decided 2026-12-10): offline on the whole
+  unit, and the axis says "no unit". It is fitted as Detrend (decided 2026-12-10): offline on the whole
   recording, live on the calibration, whose scale is then kept. A flat
   channel becomes 0 rather than NaN. It is exported as NumPy code, and the
   validation report compares it with SciPy and NumPy.

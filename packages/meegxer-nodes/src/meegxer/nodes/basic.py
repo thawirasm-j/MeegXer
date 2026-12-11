@@ -377,12 +377,15 @@ FLOOR = 1e-12  # sqrt and log10 lift values below their floor (decided 2026-12-1
 
 
 def _display_factor(unit: str) -> tuple[float, str]:
-    """A unit's factor to the unit it is shown and typed in (µV for volts, as
+    """A unit's factor to the unit it is shown and typed in (µV for volts,
+    µV/s and µV*s for V/s and V*s, as
     ``meegxer.gui.signal_view.display_unit``), and that unit's name."""
     if unit == "V":
         return 1e6, "µV"
     if unit == "V^2":
         return 1e12, "µV^2"
+    if unit in ("V/s", "V*s"):
+        return 1e6, "µ" + unit
     return 1.0, unit
 
 
@@ -426,7 +429,8 @@ MATHS = '''def maths(raw, picks, units, operation, gain, offset, low, high, floo
     """A Maths strip on raw's picks, sample by sample; ``units``: each
     channel's unit (V unless a strip changed it), updated here."""
     def shown(unit):
-        return {"V": (1e6, "µV"), "V^2": (1e12, "µV^2")}.get(unit, (1.0, unit))
+        return {"V": (1e6, "µV"), "V^2": (1e12, "µV^2"), "V/s": (1e6, "µV/s"),
+                "V*s": (1e6, "µV*s")}.get(unit, (1.0, unit))
 
     def wrapped(unit):
         return unit if unit.isalnum() else f"({unit})"
@@ -470,7 +474,8 @@ class Maths(Processor):
     or ``clip`` (between ``clip_low`` and ``clip_high``).
 
     Amounts are in the unit the channel is shown in: µV for a signal in volts,
-    µV² after a square, else the channel's own unit. ``square``, ``sqrt`` and
+    µV² after a square, µV/s or µV*s after a derivative or integral, else the
+    channel's own unit. ``square``, ``sqrt`` and
     ``log10`` change the unit, and the channel carries its new one (V² after a
     square, V after the square root of V², log10(µV) for the log of a signal
     shown in µV); a file writes such a channel as *misc*, its values as they
@@ -1073,7 +1078,8 @@ THRESHOLD = '''def threshold_events(raw, picks, units, direction, level, hystere
         name = raw.ch_names[i]
         if names and name not in names:
             continue
-        factor = {"V": 1e6, "V^2": 1e12}.get(units.get(name, "V"), 1.0)
+        factor = {"V": 1e6, "V^2": 1e12, "V/s": 1e6,
+                  "V*s": 1e6}.get(units.get(name, "V"), 1.0)
         s = sign * raw.get_data(picks=[i])[0] * factor
         ups = np.flatnonzero(s > sign * level)
         downs = np.flatnonzero(s <= sign * level - hysteresis)

@@ -552,3 +552,15 @@ def test_threshold_is_blockwise_equivalent(direction: str) -> None:
     check_blockwise_equivalence(Threshold(), BLOCK, {
         "level": 5.0 if direction == "above" else -5.0, "direction": direction,
         "hysteresis": 4.0, "min_span": 0.02, "refractory": 0.05})  # fmt: skip
+
+
+def test_after_a_derivative_amounts_are_in_the_shown_uv_per_s() -> None:
+    """The window shows V/s as µV/s (and V*s as µV·s): Threshold's level and
+    Maths' log10 take that unit, as they take µV for volts."""
+    d = calculus()
+    assert maths_unit("log10", "V/s") == "log10(µV/s)"
+    assert maths_unit("log10", "V*s") == "log10(µV*s)"
+    level = float(np.percentile(np.abs(d.data[0]), 99)) * 1e6  # µV/s
+    found = thresholded(d, level=level, on_channels="F7")
+    above = np.r_[0, (d.data[0] * 1e6 > level).astype(int), 0]
+    assert len(found) == len(np.flatnonzero(np.diff(above))) // 2 > 0
