@@ -260,6 +260,13 @@ reference.
 8. **Docs site:** a user guide (MkDocs on GitHub Pages) with tutorials and
    screenshots; a strip reference generated from the manifests; accessibility
    (keyboard navigation, a high-contrast theme).
+   Decided 2026-12-11: **MkDocs Material**; the site holds the user guide
+   (tutorials, how-to guides, the strip reference, explanations), and the
+   process documents (`TESTING.md`, `RELEASING.md`, `REVIEW.md`, …) move to
+   `docs/dev/`; the README is rewritten first (a screenshot in both themes,
+   PyPI, CI and licence badges, the install in two lines, links into the
+   docs; `docs/INSTALL.md` and `docs/COMMAND_LINE.md` hold what it gave up),
+   the site after rc2.
 9. **Usability round:** 3–5 people from the lab, System Usability Scale, fixes
    before the last release candidate. The protocol, tasks and results are in
    `docs/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated

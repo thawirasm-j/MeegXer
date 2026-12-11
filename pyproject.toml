@@ -58,6 +58,7 @@ mypy_path = [
     "packages/meegxer-plugins/src",
     "packages/meegxer-gui/src",
     "packages/meegxer-cli/src",
+    "tools",  # a tool importing another (readme_screenshot uses gui_screenshot)
 ]
 files = ["packages/*/src", "packages/*/tests", "tests", "tools"]
 # mypy names every tests/conftest.py "conftest"; the runtime one is checked.
