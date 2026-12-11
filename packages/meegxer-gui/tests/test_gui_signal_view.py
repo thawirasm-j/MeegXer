@@ -432,3 +432,42 @@ def test_the_folded_header_s_menu_works(qapp: QApplication) -> None:
     items["Spectrum"].trigger()
     assert view.mode == "spectrum"
     view.close()
+
+
+def test_a_comparison_in_another_unit_is_left_out_and_named(
+    qapp: QApplication,
+) -> None:
+    """One axis, one unit: under a z-score (no unit) the Input's µV traces
+    would hide Main as a flat line, so they are left out, the legend saying
+    so; Difference needs two taps in one unit (decided 2026-12-11)."""
+    import pyqtgraph as pg
+
+    def probe(p: str, s: float) -> Window:
+        w = replace(window(t0=-10.0), probe=p)
+        return replace(w, units=("1",) * len(CHANNELS)) if p[0] == "z" else w
+
+    view = SignalView(load_theme("dark"))
+    view.names = {"z": "after Normalize", "in": "Input", "in2": "after Filter"}
+    view.refresh(probe, "z", ["in", "z2"])  # one left out, one drawn
+
+    def drawn() -> int:
+        return sum(isinstance(i, pg.PlotDataItem)
+                   for i in view.plot.getPlotItem().items)  # fmt: skip
+
+    # z2 (no unit, as Main) is drawn; the Input (µV) is not, and is named
+    assert view.legend.text() == (
+        "Main: after Normalize · z2 · Input not drawn: µV, not no unit"
+    )
+    view.refresh(probe, "z", [])
+    alone = drawn()
+    view.refresh(probe, "z", ["in"])
+    assert drawn() == alone  # Main's traces only: the Input left out
+    view.refresh(probe, "in", ["in2"])  # the same unit: drawn as before
+    assert view.legend.text() == "Main: Input · after Filter"
+    view._set_mode("difference")
+    view.refresh(probe, "z", ["in"])
+    assert view.legend.text() == (
+        "Difference needs two taps in one unit: "
+        "after Normalize is in no unit, Input in µV"
+    )
+    dispose(qapp, view)
