@@ -75,14 +75,23 @@ FloatArray = npt.NDArray[np.float64]
 UV = 1e6  # display in microvolts
 
 
+NO_UNIT = "no unit"
+
+
 def display_unit(unit: str) -> tuple[float, str]:
     """How a channel in ``unit`` (``SignalInfo.ch_units``) is drawn: volts
-    in µV, V^2 in µV²; any other unit as it is (``1``: none)."""
+    in µV, V^2 in µV², V/s in µV/s, V*s in µV·s; ``1`` as "no unit"; any
+    other unit as it is. ``meegxer.nodes.basic._display_factor`` types
+    amounts in the same units."""
     if unit == "V":
         return UV, "µV"
     if unit == "V^2":
         return UV * UV, "µV²"
-    return 1.0, "" if unit == "1" else unit
+    if unit == "V/s":
+        return UV, "µV/s"
+    if unit == "V*s":
+        return UV, "µV·s"
+    return 1.0, NO_UNIT if unit == "1" else unit
 
 
 @dataclass
@@ -1120,7 +1129,8 @@ class SignalView(QWidget):
                     layers.append((f[1:], shown[c, 1:], pen))
             self._draw_head(spectra, has_comparison=bool(comp), waiting=waiting)
             unit = main_win.axis_unit(chans)
-            per_hz = f"dB {unit}²/Hz" if unit == "µV" else f"dB ({unit})²/Hz"
+            per_hz = ("dB/Hz" if unit == NO_UNIT else f"dB {unit}²/Hz"
+                      if unit == "µV" else f"dB ({unit})²/Hz")  # fmt: skip
             plot.setLabel("left", "power above 1/f (dB)" if flat
                           else f"power ({per_hz})")  # fmt: skip
             plot.setLabel("bottom", "frequency", units="Hz")
@@ -1330,8 +1340,7 @@ class StackedWindow(QWidget):
                 [
                     (
                         (len(chans) - 1 - row) * spacing,
-                        top.labels[c]
-                        + ("" if volts[c] else f" ({top.unit(c)[1] or 'no unit'})"),
+                        top.labels[c] + ("" if volts[c] else f" ({top.unit(c)[1]})"),
                     )
                     for row, c in enumerate(chans)
                 ]

@@ -14,7 +14,9 @@ from meegxer.gui.theme import load_theme
 def test_display_unit_scales_volts_only() -> None:
     assert display_unit("V") == (1e6, "µV")
     assert display_unit("V^2") == (1e12, "µV²")
-    assert display_unit("1") == (1.0, "")
+    assert display_unit("V/s") == (1e6, "µV/s")  # a derivative
+    assert display_unit("V*s") == (1e6, "µV·s")  # an integral
+    assert display_unit("1") == (1.0, "no unit")  # z-score, min-max
     assert display_unit("dB") == (1.0, "dB")
 
 

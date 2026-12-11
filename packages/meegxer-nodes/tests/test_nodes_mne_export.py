@@ -105,6 +105,9 @@ CASES = {
     "integral": [strip("i", "meegxer.nodes.derivative", operation="integral")],
     "maths offset": [strip("o", "meegxer.nodes.maths", operation="offset",
                            offset=5.0)],
+    "log10 of a derivative": [strip("d", "meegxer.nodes.derivative"),
+                              strip("l", "meegxer.nodes.maths",
+                                    operation="log10")],
     "csd after interpolation": [strip("i", "meegxer.nodes.interpolate_bads"),
                                 strip("c", "meegxer.nodes.csd")],
 }  # fmt: skip
@@ -292,6 +295,18 @@ def test_threshold_events_are_meegxer_s(artefacts: Path, params: dict[str, Any]
     assert sum(label != "go" for _, _, label in events(got)) >= 5  # found some
     assert events(got) == events(want)
     np.testing.assert_array_equal(got.get_data(), want.get_data())  # unchanged
+
+
+def test_threshold_after_a_derivative_is_in_uv_per_s(artefacts: Path) -> None:
+    """After a derivative the level is in µV/s (the window's unit), in the
+    exported code as in MeegXer."""
+    pipe = pipeline(strip("d", "meegxer.nodes.derivative"),
+                    strip("t", "meegxer.nodes.threshold", level=20000.0,
+                          refractory=0.2))  # fmt: skip
+    want = run(pipe, artefacts)
+    got, _ = exported(pipe, artefacts)
+    assert sum(label == "threshold" for _, _, label in events(got)) >= 5
+    assert events(got) == events(want)
 
 
 @pytest.mark.parametrize(
