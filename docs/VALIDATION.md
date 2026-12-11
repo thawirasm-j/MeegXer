@@ -16,7 +16,7 @@ or the bound).
 
 ## Summary
 
-- 80 comparisons, all within tolerance; 29 of 29 built-in strips with a numerical method covered.
+- 104 comparisons, all within tolerance; 36 of 36 built-in strips with a numerical method covered.
 
 ## Comparisons
 
@@ -42,6 +42,13 @@ or the bound).
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
 | output | GNU Octave pwelch, alpha bins summed | m6_eeg.npz (8 ch, 128 Hz, 30 s); 2 s windows, 1 s step | max \|MeegXer - reference\| | 5.2e-26 | 4.1e-16 | rtol=1e-09, atol=0 | pass |
+
+### `meegxer.nodes.channel_maths`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | mne.set_bipolar_reference (F7 - F8) | noise, 7 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
+| output | numpy.mean (mean(P3, Pz, P4)) | noise, 7 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
 
 ### `meegxer.nodes.complexity`
 
@@ -71,6 +78,13 @@ or the bound).
 | output | mne.decoding.CSP (filters, up to sign) | 20 trials left/right, 10 Hz on E1 or E4, 6 ch, 100 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-08, atol=0 | pass |
 | output | mne.decoding.CSP (log-variance features) | 20 trials left/right, 10 Hz on E1 or E4, 6 ch, 100 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-08, atol=0 | pass |
 
+### `meegxer.nodes.derivative`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | numpy.gradient | noise, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-15 | pass |
+| output | scipy.integrate.cumulative_trapezoid | noise, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=1e-18 | pass |
+
 ### `meegxer.nodes.detect_amplitude`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
@@ -89,6 +103,14 @@ or the bound).
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
 | output | mne.preprocessing.annotate_muscle_zscore | noise + a 125 Hz burst, 4 ch, 500 Hz, 20 s; (start, length) in samples | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+
+### `meegxer.nodes.detrend`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | scipy.signal.detrend (constant) | noise + line, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=1e-18 | pass |
+| output | scipy.signal.detrend (linear) | noise + line, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 2.7e-20 | 7e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | numpy.mean (baseline 0.5-1.2 s) | noise + line, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-18 | pass |
 
 ### `meegxer.nodes.eog_regression`
 
@@ -182,11 +204,28 @@ or the bound).
 | output | sklearn LinearDiscriminantAnalysis (lsqr) | 40 windows of 2 features, 2 classes; shrinkage=auto | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-10, atol=0 | pass |
 | output | sklearn LinearDiscriminantAnalysis (lsqr) | 40 windows of 2 features, 2 classes; shrinkage=none | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-10, atol=0 | pass |
 
+### `meegxer.nodes.maths`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | numpy (abs) | noise, 1 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-30 | pass |
+| output | numpy (square) | noise, 1 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-30 | pass |
+| output | numpy (sqrt) | noise, 1 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-30 | pass |
+| output | numpy (log10) | noise, 1 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-30 | pass |
+| output | numpy (clip) | noise, 1 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-30 | pass |
+
 ### `meegxer.nodes.morlet`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
 | output | mne.time_frequency.tfr_array_morlet (mean over the full overlap) | white noise, 2 ch, 250 Hz, 4 s; 6-30 Hz, 5 cycles | max \|MeegXer - reference\| | 1.6e-25 | 4.8e-16 | rtol=1e-09, atol=0 | pass |
+
+### `meegxer.nodes.normalize`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | scipy.stats.zscore | noise + line, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=1e-12 | pass |
+| output | numpy (x - min) / (max - min) | noise + line, 6 ch, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-12, atol=1e-15 | pass |
 
 ### `meegxer.nodes.notch`
 
@@ -236,6 +275,15 @@ or the bound).
 | output | scipy.signal.resample_poly | noise, 3 ch, 1200 samples, 500 -> 256 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=1e-12 | pass |
 | output | scipy.signal.resample_poly | noise, 3 ch, 1200 samples, 250 -> 500 Hz | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=1e-12 | pass |
 
+### `meegxer.nodes.smooth`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | scipy (moving_average) | noise, 6 ch, 100 Hz, 3 s, 0.2 s window | max \|MeegXer - reference\| | 8.5e-21 | 9.6e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | scipy (moving_rms) | noise, 6 ch, 100 Hz, 3 s, 0.2 s window | max \|MeegXer - reference\| | 1.2e-20 | 8.3e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | scipy (savgol) | noise, 6 ch, 100 Hz, 3 s, 0.2 s window | max \|MeegXer - reference\| | 5.1e-21 | 4.5e-16 | rtol=1e-09, atol=1e-18 | pass |
+| output | scipy (exponential) | noise, 6 ch, 100 Hz, 3 s, 0.2 s window | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=1e-18 | pass |
+
 ### `meegxer.nodes.specparam`
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
@@ -246,9 +294,20 @@ or the bound).
 
 | Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
 |---|---|---|---|---|---|---|---|
-| canonical correlation | CCA's eigenvalue formula (Hotelling 1936; numpy) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 2.8e-17 | 2e-16 | rtol=1e-09, atol=0 | pass |
-| canonical correlation | sklearn.cross_decomposition.CCA (first pair) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 1.4e-16 | 9.9e-16 | rtol=1e-09, atol=0 | pass |
+| canonical correlation | CCA's eigenvalue formula (Hotelling 1936; numpy) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 0 | 0 | rtol=1e-09, atol=0 | pass |
+| canonical correlation | sklearn.cross_decomposition.CCA (first pair) | noise, 4 ch x 500 samples, vs 10 Hz references + noise | max \|MeegXer - reference\| | 2.8e-16 | 2e-15 | rtol=1e-09, atol=0 | pass |
 | output | FBCCA (Chen et al. 2015): scipy cheby1 + filtfilt, sklearn CCA | 10 Hz SSVEP + noise, 8 ch, 250 Hz, 2 s; 5 sub-bands, 3 harmonics | max \|MeegXer - reference\| | 2.9e-10 | 2.4e-10 | rtol=1e-08, atol=0 | pass |
+
+### `meegxer.nodes.threshold`
+
+| Part | Reference | Data | Measure | Value | Relative | Tolerance | Result |
+|---|---|---|---|---|---|---|---|
+| output | numpy (runs of x > level) | noise, F7, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | numpy (runs of x > level) | noise, F8, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | numpy (runs of x > level) | noise, P3, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | numpy (runs of x > level) | noise, Pz, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | numpy (runs of x > level) | noise, P4, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
+| output | numpy (runs of x > level) | noise, C3-A2, 100 Hz, 3 s | max \|MeegXer - reference\| | 0 | 0 | rtol=0, atol=0 | pass |
 
 ## Built-in strips without a comparison
 
@@ -257,7 +316,7 @@ or the bound).
 
 ## Environment
 
-- Rendered 2026-12-05 16:34 UTC; Python 3.14.6 on Linux x86_64.
+- Rendered 2026-12-11 13:33 UTC from commit `2afe186d546b`; Python 3.14.4 on Linux x86_64.
 - meegxer-core 0.0.0, meegxer-nodes 0.0.0, numpy 2.5.4, scipy 1.18.1, mne 1.13.2, mne-connectivity 0.9.0, mne-icalabel 0.10.0, python-picard 0.8.2, scikit-learn 1.9.1, antropy 0.2.2, specparam 2.0.0rc7.
 
 ## Stored references

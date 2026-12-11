@@ -282,6 +282,8 @@ reference.
     Each follows CLAUDE.md's basic-operations rule, passes the blockwise
     equivalence test where it runs live, has an `export_code` hook, and is
     additive: the frozen 1.0 specs do not change.
+    **Done in 1.0.0rc2** (PR #293–#301; units #294–#295; checked in
+    `docs/TESTING.md` §AL).
 
 ## After 1.0
 
