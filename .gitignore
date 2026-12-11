@@ -9,3 +9,6 @@ build/
 .pytest_cache/
 .ruff_cache/
 .import_linter_cache/
+
+# The user guide built by Sphinx (docs/conf.py)
+docs/_build/

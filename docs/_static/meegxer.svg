@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MeegXer</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2a3a"/>
+      <stop offset="1" stop-color="#121924"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <!-- three fader tracks -->
+  <g stroke="#3a4a60" stroke-width="10" stroke-linecap="round">
+    <line x1="74" y1="58" x2="74" y2="198"/>
+    <line x1="128" y1="58" x2="128" y2="198"/>
+    <line x1="182" y1="58" x2="182" y2="198"/>
+  </g>
+  <!-- an EEG trace running through the mixer -->
+  <path d="M28 132 L52 132 L62 112 L70 150 L80 96 L90 160 L100 124 L112 136 L124 122 L136 140 L148 118 L160 134 L172 104 L184 158 L194 126 L204 132 L228 132"
+        fill="none" stroke="#4fd1c5" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- fader knobs -->
+  <g fill="#f6ad55" stroke="#121924" stroke-width="5">
+    <rect x="54" y="72" width="40" height="22" rx="7"/>
+    <rect x="108" y="160" width="40" height="22" rx="7"/>
+    <rect x="162" y="100" width="40" height="22" rx="7"/>
+  </g>
+</svg>

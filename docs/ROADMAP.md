@@ -260,7 +260,9 @@ reference.
 8. **Docs site:** a user guide (MkDocs on GitHub Pages) with tutorials and
    screenshots; a strip reference generated from the manifests; accessibility
    (keyboard navigation, a high-contrast theme).
-   Decided 2026-12-11: **MkDocs Material**; the site holds the user guide
+   Decided 2026-12-11: **Sphinx with MyST and the PyData theme** (first
+   MkDocs Material, changed the same day: Material for MkDocs ends in May
+   2027 and its successor, Zensical, is still 0.x); the site holds the user guide
    (tutorials, how-to guides, the strip reference, explanations), and the
    process documents (`TESTING.md`, `RELEASING.md`, `REVIEW.md`, …) move to
    `docs/dev/`; the README is rewritten first (a screenshot in both themes,

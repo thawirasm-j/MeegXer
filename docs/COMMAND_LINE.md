@@ -2,7 +2,7 @@
 
 Everything the window does with a pipeline also runs without it, from the
 `meegxer` command or from Python. A pipeline is the JSON file *Save…* writes
-(format: [`spec/pipeline.schema.json`](../spec/pipeline.schema.json)); the
+(format: [`spec/pipeline.schema.json`](https://github.com/thawirasm-j/MeegXer/blob/main/spec/pipeline.schema.json)); the
 strips it can use are listed by `meegxer nodes`.
 
 ## Run a pipeline
@@ -32,7 +32,7 @@ the first time a run reads it.
 
 Write processed recordings into a BIDS derivatives dataset
 (`<dataset>/derivatives/meegxer`, layout in
-[`spec/bids-derivatives.md`](../spec/bids-derivatives.md)), one recording or a
+[`spec/bids-derivatives.md`](https://github.com/thawirasm-j/MeegXer/blob/main/spec/bids-derivatives.md)), one recording or a
 whole dataset. Finished recordings are skipped on a rerun, so an interrupted
 run continues:
 
@@ -49,7 +49,7 @@ Each recording gets a QC report; the derivatives get `qc.tsv` and `qc.html`.
 
 A session file keeps what a run used (the pipeline, node versions, fitted models
 such as ICA, file hashes, software versions), so a rerun later or elsewhere gives
-identical output (format: [`spec/session.md`](../spec/session.md)):
+identical output (format: [`spec/session.md`](https://github.com/thawirasm-j/MeegXer/blob/main/spec/session.md)):
 
 ```bash
 meegxer run pipeline.json -i sub-01.set -o sub-01_clean.set --session sub-01.meegxer.json
@@ -73,7 +73,7 @@ sessions as well as pipelines.
 ## Live, headless
 
 Run live in the daemon and control it (protocol:
-[`spec/control-api.md`](../spec/control-api.md)):
+[`spec/control-api.md`](https://github.com/thawirasm-j/MeegXer/blob/main/spec/control-api.md)):
 
 ```bash
 meegxer daemon --pipeline live.json --start   # terminal 1
