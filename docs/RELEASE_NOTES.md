@@ -78,6 +78,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **The Spectrum view no longer folds high frequencies offline.** It took
+  the spectrum of the display's min/max bins at their rate, so on a 20 s
+  span (250 Hz recording, about 83 bins a second) a 50 Hz line showed near
+  33 Hz. Offline it now reads every sample of the span; live it ends at half
+  the display frames' rate (125 Hz) and the axis says so.
 - **The log says when a live calibration is done.** *Calibrate* logged
   "Calibrating … on 5 s of input…" and then nothing; the strip's status
   changed, but the log did not say so. It now adds "*strip*: calibrated."

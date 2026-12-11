@@ -471,3 +471,55 @@ def test_an_input_without_its_file_says_what_to_do(
         assert "choose the BIDS dataset folder" in win._empty_text()
     finally:
         win.close()
+
+
+def test_the_offline_spectrum_reads_every_sample(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]], tmp_path: Path
+) -> None:
+    """Over a 20 s span the view's bins (2000 for 5000 samples) run at 83 Hz:
+    a spectrum of their mid-lines folded a 50 Hz line to ~33 Hz and drew
+    nothing above 42 Hz. The Spectrum view asks for every sample instead."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+    from meegxer.gui.signal_view import _psd_rows
+
+    t = np.arange(250 * 60) / 250.0
+    rng = np.random.default_rng(0)
+    data = rng.standard_normal((3, t.size)) * 1e-6 + 2e-5 * np.sin(2 * np.pi * 50 * t)
+    raw = mne.io.RawArray(data, mne.create_info(["Cz", "Pz", "Oz"], 250.0, "eeg"),
+                          verbose="error")  # fmt: skip
+    path = tmp_path / "line_raw.fif"
+    raw.save(path, verbose="error")
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    try:
+        win.change_source("meegxer.core.file")
+        assert win.doc.source is not None
+        win.doc.source.params["path"] = str(path)
+        win.start()
+        deadline = time.monotonic() + 30
+        while win.offline_state != "done":
+            assert time.monotonic() < deadline, "offline run did not finish"
+            pump(qapp, 0.1)
+        main, _ = win._shown()
+        assert main is not None
+
+        def peak(full_rate: bool) -> float:
+            provider = win._panned_provider(win.timeline, 20.0, main,
+                                            full_rate=full_rate)  # fmt: skip
+            end = time.monotonic() + 5
+            while (w := provider(main, 20.0)) is None:
+                assert time.monotonic() < end
+                pump(qapp, 0.2)
+            f, p = _psd_rows(w.mid(), w.bin_rate)
+            return float(f[np.nanargmax(p.mean(axis=0))])
+
+        assert abs(peak(False) - 50.0) > 5  # the bins fold it (why)
+        assert peak(True) == pytest.approx(50.0, abs=0.5)
+        # the view in Spectrum asks for every sample
+        win.view._set_mode("spectrum")
+        win._offline_cache.clear()
+        win.redraw()
+        assert any(k.endswith("#full") for k in win._offline_cache)
+    finally:
+        win.close()
