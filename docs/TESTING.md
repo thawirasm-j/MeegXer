@@ -1585,6 +1585,9 @@ uv run python -c "import sys; sys.path.insert(0, 'tools'); from pathlib import P
 Already run by Claude on Linux (2026-12-11, `main` at 0ffcaf0, and AL3 again after #307): every step
 below, the CLI directly and the window offscreen against the daemon; the
 results are in the table. What it found was fixed first (#305, #306, #307).
+Then run on Windows (2026-12-11, `main` at 24aadd4) by the Windows agent, the
+real window driven through its own functions with a fresh config folder; the
+results are added to each row.
 
 1. **Each strip, offline, and its unit.** In the window, *Recording…* →
    `demo_raw.fif` (offline). Add each strip alone after the input, *Run
@@ -1615,10 +1618,10 @@ results are in the table. What it found was fixed first (#305, #306, #307).
    both µV) are drawn together, as before.
 3. **Amounts in the shown unit.** *Maths*, *offset* 10 after *Derivative*,
    *Run offline*: the offset is 10 µV/s, not 10 V/s, and after the run the
-   *Offset* field and the card say µV/s. *Threshold* (level 20000, on Cz)
-   after *Derivative*: the field and the card say *20000 µV/s*; after
-   *Normalize* a level shows no unit (*3*). Before any run these fields say
-   µV.
+   *Offset* field says µV/s (the card shows only the operation).
+   *Threshold* (level 20000, on Cz) after *Derivative*: the field and the
+   card say *20000 µV/s*; after *Normalize* a level shows no unit (*3*).
+   Before any run these fields say µV.
 4. **Normalize live.** *Input → Synthetic* (live), *Normalize* then
    *Smooth* (moving RMS); *Start*. Normalize says *uncalibrated*, with a
    *Calibrate* button; calibrate 5 s: it says *ready* and its tap draws (no
@@ -1645,8 +1648,8 @@ results are in the table. What it found was fixed first (#305, #306, #307).
 
 | Item | Result | Notes |
 |---|---|---|
-| AL1 Each strip and its unit | passed after fixes | Claude (Linux, 2026-12-11, `main` at 0ffcaf0), window offscreen: each run done in 0.1–0.7 s; the axis read µV, µV², log10(µV), µV, µV, no unit, µV/s, µV·s, µV as listed; every help says "Basic operation" with its references; the *big* events drawn. Before #305 the axis said nothing for z-score, `V/s` for a derivative and `V*s` for an integral (fixed: *no unit*, µV/s, µV·s). A minor point, from before these strips: when an event lands on a recording marker (≈7.5 s, *standard* and *big*) their labels overlap | |
-| AL2 Another unit left out | passed after a fix | Claude: the legends quoted, in Overlay, Spectrum and Difference; µV taps drawn together. Before #306 a comparison in µV was drawn on Normalize's unitless axis (and Difference subtracted across units) | |
-| AL3 Amounts in the shown unit | passed after a fix | Claude: the amounts are read in µV/s after a derivative (`test_after_a_derivative_amounts_are_in_the_shown_uv_per_s`, the export's threshold after a derivative at 20000 µV/s); in the window the Threshold card reads *20000 µV/s* after a derivative, *3* after Normalize, *30 µV* on the input. Before #307 the fields and cards said µV whatever the input (fixed: they show the input's unit once its data is there; decided 2026-12-11) | |
-| AL4 Normalize live | passed | Claude: *uncalibrated* before, *ready* after calibrating 5 s, its tap drawn with *no unit* | |
-| AL5 CLI and export agree | passed | Claude: *fitted: dt, nz*; `out.set` and `mne_out.set`: 33 channels, largest difference 0.0, *big* 26, *standard* 22, *target* 11 | |
+| AL1 Each strip and its unit | passed after fixes | Claude (Linux, 2026-12-11, `main` at 0ffcaf0), window offscreen: each run done in 0.1–0.7 s; the axis read µV, µV², log10(µV), µV, µV, no unit, µV/s, µV·s, µV as listed; every help says "Basic operation" with its references; the *big* events drawn. Before #305 the axis said nothing for z-score, `V/s` for a derivative and `V*s` for an integral (fixed: *no unit*, µV/s, µV·s). A minor point, from before these strips: when an event lands on a recording marker (≈7.5 s, *standard* and *big*) their labels overlap; Windows (Windows 11 26H2): passed, the same labels (z-score −4.2 to 4.1), *big* 26 beside *target* 11 and *standard* 22, every help "Basic operation: …" with its references (Channel maths: Luck 2014; Lopez-Calderon & Luck 2014, ERPLAB), the overlap at ≈7.5 s seen | |
+| AL2 Another unit left out | passed after a fix | Claude: the legends quoted, in Overlay, Spectrum and Difference; µV taps drawn together. Before #306 a comparison in µV was drawn on Normalize's unitless axis (and Difference subtracted across units); Windows: passed, the legends as quoted (with Smooth: *Main: after Normalize · after Smooth · Input not drawn: µV, not no unit*); Channel maths and the Input drawn together, *Difference* "after Channel maths − Input (what this stretch removed)" | |
+| AL3 Amounts in the shown unit | passed after a fix | Claude: the amounts are read in µV/s after a derivative (`test_after_a_derivative_amounts_are_in_the_shown_uv_per_s`, the export's threshold after a derivative at 20000 µV/s); in the window the Threshold card reads *20000 µV/s* after a derivative, *3* after Normalize, *30 µV* on the input. Before #307 the fields and cards said µV whatever the input (fixed: they show the input's unit once its data is there; decided 2026-12-11); Windows: passed, the *Offset* field *10 µV* before the run and *10 µV/s* after (clip ±100 µV/s), the trace offset by 10 µV/s; Threshold *20000 µV/s* on field and card; after Normalize *3* (*3 µV* before that run). The step had said the Maths card shows the unit: it shows only the operation (its main setting), so the step now says the field | |
+| AL4 Normalize live | passed | Claude: *uncalibrated* before, *ready* after calibrating 5 s, its tap drawn with *no unit*; Windows: passed, *not calibrated yet* with a Calibrate button, *calibrating* for 5 s, then *calibrated and running*, the tap's axis *no unit*. Minor, for every live calibration and from before these strips: the log says *Calibrating … on 5 s of input…* but not when it is done (the strip's status says it) | |
+| AL5 CLI and export agree | passed | Claude: *fitted: dt, nz*; `out.set` and `mne_out.set`: 33 channels, largest difference 0.0, *big* 26, *standard* 22, *target* 11; Windows: passed, *fitted: dt, nz*, `33 True 0.0`, *big* 26, *standard* 22, *target* 11 in both; no "not answering" message and no errors in any step | |
