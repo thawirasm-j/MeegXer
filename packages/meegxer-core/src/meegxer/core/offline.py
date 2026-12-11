@@ -244,9 +244,10 @@ class ProbeStore:
                 "derived": True}  # fmt: skip
 
     def close(self) -> None:
-        for _, env, _ in self.levels:
-            env.flush()
-        self.samples.flush()
+        """The run is over: nothing to do. The files are scratch, read only
+        through these maps and deleted with the run, so they are not flushed:
+        ``mmap.flush`` holds the interpreter lock, and on Windows flushing a
+        large store took ~3 s, so the daemon could not answer the window."""
 
 
 def _as_list(a: npt.NDArray[np.float64]) -> list[list[float | None]]:
