@@ -90,6 +90,25 @@ def test_probe_store_is_readable_while_it_fills(tmp_path: Path) -> None:
     assert len(late["mins"][0]) > len(early["mins"][0])
 
 
+def test_probe_store_close_does_not_flush(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """mmap.flush holds the interpreter lock (~3 s for an ERP run's stores on
+    Windows), so the daemon could not answer the window at the run's end."""
+    from meegxer.core.block import Block, SignalInfo
+    from meegxer.core.offline import ProbeStore
+
+    store = ProbeStore(tmp_path / "p", SignalInfo(("Cz",), 500.0), 5000)
+    store.write(Block(np.ones((1, 5000)), SignalInfo(("Cz",), 500.0), 0, 0.0))
+
+    def refuse(self: object) -> None:
+        raise AssertionError("flushed")
+
+    monkeypatch.setattr(np.memmap, "flush", refuse)
+    store.close()
+    assert store.window(0, 5000, 100)["maxs"][0][0] == 1.0  # still readable
+
+
 def test_offline_refuses_live_only_nodes_and_reports_errors(daemon: Daemon) -> None:
     live = {"spec_version": SPEC_VERSION, "nodes": [
         {"id": "input", "node": "meegxer.core.lsl_in"}]}  # fmt: skip

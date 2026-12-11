@@ -76,6 +76,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **The window no longer says the processing engine is not answering at the
+  end of a large offline run** (Windows, the ERP study: about 1 run in 3).
+  At the end of a run the daemon flushed its scratch copies of the views'
+  samples to disk. On Windows that took about 3 s, and Python's flush blocks
+  every other thread of the daemon while it runs, so the window's status
+  request went past its 3 s limit. The files are only scratch, read through
+  memory and deleted with the run, so they are no longer flushed. Every run
+  still finished and saved its files.
 - **The GUI tests no longer go past the test timeout on a slow Windows
   machine** (rc1's known issue; seen again in CI on PR #300). The three
   tests that restyle the whole application now each run in a pytest process
