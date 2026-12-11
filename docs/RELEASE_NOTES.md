@@ -78,6 +78,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **The log says when a live calibration is done.** *Calibrate* logged
+  "Calibrating … on 5 s of input…" and then nothing; the strip's status
+  changed, but the log did not say so. It now adds "*strip*: calibrated."
+  when the model is ready.
 - **Maths and Threshold amounts say their unit.** After a derivative (or
   Square, Normalize, …) *Maths* (offset, clip) and *Threshold → events*
   (level, hysteresis) read their amounts in the input's shown unit, but the

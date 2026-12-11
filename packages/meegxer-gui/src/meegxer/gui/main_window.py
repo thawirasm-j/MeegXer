@@ -1912,7 +1912,12 @@ class MainWindow(QMainWindow):
     def on_status(self, status: dict[str, Any]) -> None:
         running = bool(status.get("running"))
         statuses: dict[str, str] = {}
+        before = self.node_status
         self.node_status = {n["id"]: n for n in status.get("nodes", [])}
+        for nid, n in self.node_status.items():  # a live calibration done
+            if (before.get(nid, {}).get("status") == "calibrating"
+                    and n.get("status") == "ready"):  # fmt: skip
+                self.log(f"{self._name(nid)}: calibrated.")
         for n in status.get("nodes", []):
             s = n.get("status", "stopped")
             fits = "pass_uncalibrated" in n  # only nodes that need calibration
