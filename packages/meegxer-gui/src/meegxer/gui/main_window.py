@@ -2363,12 +2363,15 @@ class MainWindow(QMainWindow):
         offset: int | None = None,
         rate: float | None = None,
         display: dict[str, Any] | None = None,
+        full_rate: bool = False,
     ) -> Window | None:
         """The window starting ``offset`` samples, counted at ``rate``, into the
         recording (default: where the panner is, at the input's rate). A tap
         after a resampler is at another rate: the same time (rule 8). With
         ``display`` (the review window's), through a display montage and
-        filter computed in the core."""
+        filter computed in the core. With ``full_rate`` (the spectrum's),
+        every sample, not min/max bins: a spectrum of the bins' mid-lines
+        folds what lies above their rate's half back into the band."""
         info = self.offline_probes.get(probe)
         if info is None or not info.get("n_filled"):
             return None
@@ -2380,6 +2383,8 @@ class MainWindow(QMainWindow):
         start = info["first_sample"] + offset
         key = (start, n, int(info["n_filled"]), repr(display))
         slot = probe if display is None else f"{probe}#review"  # apart from the view
+        if full_rate:
+            slot += "#full"
         cached = self._offline_cache.get(slot)
         retry = self._offline_retry.get(slot, 0.0)  # a failed reply: a second later
         if (cached is not None and cached[0] == key
@@ -2387,7 +2392,7 @@ class MainWindow(QMainWindow):
             return cached[1]
         options = {"display": display} if display else {}
         reply = self.call("offline_window", probe=probe, start=start, n_samples=n,
-                          max_bins=2000, **options)  # fmt: skip
+                          max_bins=n if full_rate else 2000, **options)  # fmt: skip
         if reply is None:
             self._offline_cache[slot] = (key, None)  # not asked each redraw,
             self._offline_retry[slot] = time.monotonic() + 1.0  # but soon again
@@ -2439,7 +2444,9 @@ class MainWindow(QMainWindow):
         if self.stacked.isVisible():  # the signal view rests meanwhile
             self.stacked.refresh(self.view, self._stacked_provider(main), main, comps)
             return
-        provider = self._panned_provider(self.timeline, self.view.seconds(), main)
+        full = self.view.mode == "spectrum"  # a spectrum needs every sample
+        provider = self._panned_provider(self.timeline, self.view.seconds(), main,
+                                         full_rate=full)  # fmt: skip
         self.view.empty_text = self._empty_text()
         self.view.mixing = self._mixing_for(self.view_tap)
         self.view.refresh(provider, main, comps)
@@ -2635,9 +2642,11 @@ class MainWindow(QMainWindow):
         seconds: float,
         main: str | None,
         display: dict[str, Any] | None = None,
+        full_rate: bool = False,
     ) -> Callable[..., Window | None]:
         """Windows at a panner's position, after setting its range: the whole
-        recording offline, the kept history live."""
+        recording offline, the kept history live; ``full_rate``: offline,
+        every sample (for a spectrum)."""
         if self.doc.mode == "live":
             buf = self.buffers.get(main) if main else None
             buf = buf or next(iter(self.buffers.values()), None)
@@ -2659,7 +2668,8 @@ class MainWindow(QMainWindow):
         panner.set_extent(0, max(0, total - span), span, live=False)
         offset, rate = panner.position(), info["sfreq"]
         return lambda p, s: self._offline_window(p, s, offset=offset, rate=rate,
-                                                 display=display)  # fmt: skip
+                                                 display=display,
+                                                 full_rate=full_rate)  # fmt: skip
 
     def show_stacked(self) -> None:
         self.stacked.show()

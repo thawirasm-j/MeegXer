@@ -1150,7 +1150,14 @@ class SignalView(QWidget):
                       if unit == "µV" else f"dB ({unit})²/Hz")  # fmt: skip
             plot.setLabel("left", "power above 1/f (dB)" if flat
                           else f"power ({per_hz})")  # fmt: skip
-            plot.setLabel("bottom", "frequency", units="Hz")
+            # live, the display frames are min/max bins (250 a second): the
+            # spectrum ends at half their rate, and says so
+            if self.panner.live:
+                top = main_win.bin_rate / 2
+                plot.setLabel("bottom", f"frequency (Hz), up to {top:g} Hz live",
+                              units="")  # fmt: skip
+            else:
+                plot.setLabel("bottom", "frequency", units="Hz")
         else:
             self.legend.setText(names)
             # 1 px, Qt's fast path: a wider pen strokes a min/max envelope
