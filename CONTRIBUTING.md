@@ -23,6 +23,20 @@ uv sync --all-packages
 uv run meegxer-gui
 ```
 
+`uv run pre-commit install` runs the checks below on each commit (optional).
+Inside the workspace every command runs through `uv run` (`uv run meegxer
+nodes`, `uv run meegxer run …`); [`docs/COMMAND_LINE.md`](docs/COMMAND_LINE.md)
+lists them.
+
+| Package | Role |
+|---|---|
+| `packages/meegxer-core` | headless engine, schedulers, I/O, control API, `meegxer.api` (no GUI) |
+| `packages/meegxer-nodes` | built-in strips |
+| `packages/meegxer-plugins` | plugin runtime, SDKs and reference plugins |
+| `packages/meegxer-gui` | PySide6 + pyqtgraph window |
+| `packages/meegxer-cli` | the `meegxer` command |
+| `packages/meegxer` | the bundle that installs them all |
+
 ## Before you open a pull request
 
 Run what CI runs:
@@ -44,6 +58,13 @@ uv run pytest
 - **Docs and specs move with the code.** A change to a format or protocol
   updates `spec/` (with its version) and the release notes
   (`docs/RELEASE_NOTES.md`).
+
+## Screenshots
+
+`uv run python tools/readme_screenshot.py` renders the README's window images
+(`docs/images/`, dark and light) offscreen with its own daemon; run it again
+when the window changes. `uv run python tools/gui_screenshot.py OUT_DIR` renders
+the window's views offscreen, for checking a change by eye.
 
 ## The architecture rules
 

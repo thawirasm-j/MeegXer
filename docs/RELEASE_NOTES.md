@@ -5,6 +5,17 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 (`docs/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
 --prerelease allow meegxer` (or `uv tool upgrade meegxer`).
 
+## Next (not released yet)
+
+### Changed
+
+- **A new front page.** The README shows the window (in the dark and light
+  themes), what MeegXer is for, a two-line install and links into the docs.
+  The full install steps moved to `docs/INSTALL.md` and the command-line
+  guide (runs, BIDS derivatives, sessions, the headless daemon) to
+  `docs/COMMAND_LINE.md`; the developer setup is in `CONTRIBUTING.md`.
+  `tools/readme_screenshot.py` renders the README's images.
+
 ## 1.0.0rc2 (2026-12-11): Basic operations
 
 The second release candidate of 1.0. Seven *basic operation* strips let

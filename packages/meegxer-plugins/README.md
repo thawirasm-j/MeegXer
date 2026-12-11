@@ -1,9 +1,10 @@
 # meegxer-plugins
 
 Plugin runtime and SDKs: Python (MNE) and Octave (EEGLAB) plugins as MeegXer
-strips. Plugins currently run in Docker or Podman (no network, read-only mounts);
-running them locally, and Sterile mode for all processing, are planned
-(`docs/DESIGN.md` §3.5). Protocol: `spec/plugin-protocol.md` at the repository root.
+strips, and custom scripts (`docs/CUSTOM_SCRIPTS.md`). Plugin images run in
+Docker or Podman (no network, read-only mounts); a custom script runs as a local
+process once its risk is accepted, or in a container in Sterile mode
+(`docs/STERILE.md`). Protocol: `spec/plugin-protocol.md` at the repository root.
 
 - `src/meegxer/plugins/`: host side (wire format, worker lifecycle, adapter, plugin
   index, conformance suite, `meegxer-plugin` CLI).
