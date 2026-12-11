@@ -5,9 +5,42 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 (`docs/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
 --prerelease allow meegxer` (or `uv tool upgrade meegxer`).
 
-## Next (not released yet)
+## 1.0.0rc2 (2026-12-11): Basic operations
 
-### Added
+The second release candidate of 1.0. Seven *basic operation* strips let
+people explore EEG in the window without code, as BrainVision Analyzer,
+ERPLAB and OpenViBE offer them: *Channel maths*, *Maths*, *Smooth*,
+*Detrend*, *Normalize*, *Derivative / integral* and *Threshold → events*
+(`docs/ROADMAP.md` M12.11). Each one computes with NumPy or SciPy, is
+compared with them in the validation report, runs live and offline, and is
+exported as code. A signal now carries its unit, so the views draw each
+channel in its own (µV, µV², µV/s, log10(µV), no unit). Plus the fixes since
+rc1: the engine no longer stalls at the end of a large offline run on
+Windows, the Spectrum view no longer folds high frequencies, and the GUI
+tests no longer time out. The frozen 1.0 specs do not change. The
+usability round (`docs/USABILITY.md`) has not run yet: its fixes go into
+the next candidate.
+
+Checked in `docs/TESTING.md` §AL by Claude on Linux (the CLI, the real
+window offscreen against the daemon), then on Windows in a real window;
+§AK's recheck on Windows confirmed rc1's fixes and the stall's.
+
+### Upgrading from 1.0.0rc1
+
+- Install or upgrade with `--prerelease allow` (as above): 1.0.0rc2 is a
+  pre-release.
+- **Shut down a daemon rc1 left running** (`meegxer shutdown`) before
+  starting the new window, which would otherwise connect to it: the old
+  daemon has none of the new strips and sends no units. (The new window
+  still reads the old display frames, protocol 0.4; the daemon now sends
+  0.5, which carries each channel's unit.)
+- **Rebuild the Sterile image** (`meegxer sterile build`): the worker runs
+  the new strips. The Octave image is unchanged.
+- Pipelines, sessions and plugins from rc1 load unchanged (spec 1.0.0).
+  Settings are unchanged.
+- No new dependencies.
+
+### What's new
 
 - *Channel maths* (Channels & reference), the first basic-operation strip
   (`docs/ROADMAP.md` M12.11). It makes channels from expressions on the
