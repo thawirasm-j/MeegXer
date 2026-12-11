@@ -120,6 +120,12 @@ EVENT_WRITERS = frozenset(
 )
 
 
+# strips whose amounts are in their input's shown unit (µV for volts, µV/s
+# after a derivative, no unit after Normalize, …): their "µV" settings show
+# that unit once the input's units are known (decided 2026-12-11)
+INPUT_UNIT_NODES = frozenset({"meegxer.nodes.maths", "meegxer.nodes.threshold"})
+
+
 def tap_id(strip_id: str) -> str:
     """The probe id of a tap: after a strip, or on a rail output (``ica1:ics``)."""
     return TAP_PREFIX + strip_id.replace(":", "__")
@@ -236,6 +242,17 @@ class PipelineDoc:
         # an every-subject BIDS input: the subjects Run offline runs ([]: every
         # one); a run option (meegxer run --subjects), not saved in the pipeline
         self.run_subjects: list[str] = []
+        # each strip's input's shown unit (by strip id), from the run's data:
+        # what an INPUT_UNIT_NODES strip's "µV" settings are in
+        self.input_units: dict[str, str] = {}
+
+    def param_unit(self, strip: StripNode, spec: dict[str, Any]) -> str:
+        """The unit a setting is shown in: its manifest's, or, for a strip
+        whose amounts follow its input, the input's shown unit once known."""
+        unit = unit_label(spec.get("unit"))
+        if unit == "µV" and strip.node in INPUT_UNIT_NODES:
+            return self.input_units.get(strip.id, unit)
+        return unit
 
     def bids_choices(self, strip: StripNode, entity: str) -> list[str] | None:
         """A BIDS input's values for ``entity`` (subject, session, task, run)
@@ -840,7 +857,7 @@ class PipelineDoc:
                 text = PurePath(str(value).replace("\\", "/")).name or text
         else:
             text = str(value)
-        unit = unit_label(spec.get("unit"))
+        unit = self.param_unit(strip, spec)
         return f"{text} {unit}".strip()
 
     # -- pipeline files -----------------------------------------------------------

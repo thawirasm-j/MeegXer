@@ -78,6 +78,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **Maths and Threshold amounts say their unit.** After a derivative (or
+  Square, Normalize, …) *Maths* (offset, clip) and *Threshold → events*
+  (level, hysteresis) read their amounts in the input's shown unit, but the
+  field and the strip's card still said µV. They now say the input's unit
+  once its data is there (µV/s, µV², nothing after Normalize; decided
+  2026-12-11); before the first run they say µV, and the setting's help
+  says "in the shown unit".
 - **A comparison tap in another unit no longer hides Main.** In *Overlay*
   (and *Spectrum*) every tap was drawn on Main's axis, so after Normalize or
   a derivative the Input's µV traces flattened Main to a line at zero, under

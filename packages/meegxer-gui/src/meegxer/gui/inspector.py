@@ -774,6 +774,8 @@ class Inspector(QScrollArea):
                 )
                 editor, signals = stream_edit, [stream_edit.finished]
             else:
+                if self._doc is not None and spec.get("unit"):  # the input's
+                    spec = {**spec, "unit": self._doc.param_unit(strip, spec)}
                 editor, changed = _editor(spec, value, SHOWN_IN_MS.get(key),
                                           SAVE_ENDINGS.get(key, ""))  # fmt: skip
                 signals = [changed]
