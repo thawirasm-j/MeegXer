@@ -15,6 +15,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   guide (runs, BIDS derivatives, sessions, the headless daemon) to
   `docs/COMMAND_LINE.md`; the developer setup is in `CONTRIBUTING.md`.
   `tools/readme_screenshot.py` renders the README's images.
+- **A user guide site.** The pages in `docs/` build into a site (Sphinx,
+  MyST and the PyData theme) in four parts: get started (install, a
+  quickstart), how-to guides, reference and explanation. CI builds it on
+  every pull request; it is published to GitHub Pages from `main` once
+  Pages is switched on.
 
 ## 1.0.0rc2 (2026-12-11): Basic operations
 

@@ -35,6 +35,13 @@ dev = [
     "scipy-stubs",
     "pre-commit>=4.0",
 ]
+# The user guide (docs/conf.py): uv run --group docs sphinx-build -W docs docs/_build/html
+docs = [
+    "sphinx>=8.2",
+    "myst-parser>=4.0",
+    "pydata-sphinx-theme>=0.16",
+    "sphinx-copybutton>=0.5",
+]
 
 [tool.ruff]
 line-length = 88

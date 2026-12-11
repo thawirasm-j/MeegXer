@@ -66,6 +66,22 @@ uv run pytest
 when the window changes. `uv run python tools/gui_screenshot.py OUT_DIR` renders
 the window's views offscreen, for checking a change by eye.
 
+## The user guide
+
+The pages in `docs/` are the user guide, built with Sphinx, MyST (pages stay
+Markdown) and the PyData theme (`docs/conf.py`; its `exclude_patterns` keep
+the process documents out). Build it as CI does:
+
+```
+uv run --group docs sphinx-build -W --keep-going docs docs/_build/html
+```
+
+A new page goes into the toctree of its section (`get-started.md`,
+`how-to.md`, `reference.md`, `explanation.md`). The *Docs* workflow builds the
+guide on every pull request and publishes it to GitHub Pages from `main` once
+Pages is on: Settings → Pages → Source *GitHub Actions*, and the repository
+variable `DOCS_PAGES` set to `true`.
+
 ## The architecture rules
 
 `CLAUDE.md` lists the rules the design rests on (a headless core that never
