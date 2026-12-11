@@ -1568,3 +1568,85 @@ are added to each row. What it found was fixed before the tag (#284,
 | AK images | passed | Windows (Docker Desktop 29.6.2): `meegxer sterile build` in 20 s and `sterile check` ok; `meegxer-plugin octave build` in 4 min 16 s and `octave check` ok (GNU Octave 8.4.0, signal 1.4.5, EEGLAB 2026.0.0) | |
 | AK pytest | passed, with a known issue | Windows (Python 3.14.6): with `--timeout=900`, the GUI tests 223 passed and the process exited 0 (the exit fixed in #281); the other packages 543 passed and one failed, the Sterile status test (`test_the_daemon_says_and_builds`: the status said Sterile only after the first block; fixed, #284). A plain `uv run pytest` on the loaded PC (the Octave image building) went past pytest-timeout's 120 s in three GUI tests, inside the app's `setStyleSheet`, and the process then ended with an access violation (exit −1073741819): a known issue for rc2; CI's Windows jobs pass | |
 | AK recheck | passed | Windows agent, real window (Windows 11, 2026-12-11, `main` at cbb9010, fresh config folders): AK1–AK7 passed again; #284–#287 confirmed fixed (AK3's log now names the 16 stored components; AK6's card says *Subject: 3 subjects: 001, 002, 003*, ticked rows boxed in both themes). A plain `uv run pytest` on the idle PC: 1323 passed, 23 skipped, exit 0, no timeout or access violation (#302 confirmed). Images, once Docker Desktop started again: `sterile build` in 1 min 37 s and `sterile check` ok; `octave build` (cached) and `octave check` ok; AK1 from the CLI with Sterile on writes the same `.set` as the local run (largest difference 3.8e-12). One finding: the window said the processing engine was not answering within 3.0 s near the end of ERP study runs (3 of 6, twice with the PC quiet), each run still finishing and saving. A stall probe (a daemon logging every thread's stack when Python's threads stall 1.5 s) caught the offline thread in `memmap.flush` at the run's end for 3.2–3.3 s, holding the interpreter lock: fixed (#303, the scratch stores are no longer flushed); on `main` at c7ed8cc, 6 runs with the probe: no message, no stall logged | |
+
+## AL. The basic operations (seven strips, units on the axis)
+
+The seven *basic operation* strips (decided 2026-12-09, `CLAUDE.md`):
+*Channel maths*, *Maths*, *Smooth*, *Detrend*, *Normalize*, *Derivative /
+integral* and *Threshold → events*, with the units they write
+(`SignalInfo.ch_units`) drawn on the signal view's axis. Pull `main` and
+`uv sync --all-packages`. The recording: the demo the screenshot tool makes
+(32 channels, 250 Hz, 2 minutes, events *target* and *standard*):
+
+```powershell
+uv run python -c "import sys; sys.path.insert(0, 'tools'); from pathlib import Path; from gui_screenshot import demo_recording; demo_recording(Path('demo_raw.fif'))"
+```
+
+Already run by Claude on Linux (2026-12-11, `main` at 0ffcaf0, and AL3 again after #307): every step
+below, the CLI directly and the window offscreen against the daemon; the
+results are in the table. What it found was fixed first (#305, #306, #307).
+
+1. **Each strip, offline, and its unit.** In the window, *Recording…* →
+   `demo_raw.fif` (offline). Add each strip alone after the input, *Run
+   offline*, click its tap to make it Main, and read the axis label. Channel
+   maths is under *+ Add strip → Preprocessing → Channels & reference*, the
+   other six under *Preprocessing → Basic operations*.
+   - *Channel maths*, `HEOGd = Fp1 - Fp2; front = mean(Fp1, Fp2, Fz)`,
+     *Keep* off: two channels, HEOGd and front; axis **µV**.
+   - *Maths*, *square*: **µV²**; *log10*: **log10(µV)**.
+   - *Smooth*, *Moving RMS*, window 0.2 s: **µV**.
+   - *Detrend*, *Linear*: **µV** (fitted on the whole recording).
+   - *Normalize*, *z-score*: **no unit** (values about −4 to 4).
+   - *Derivative / integral*, *derivative*: **µV/s**; after *Detrend
+     constant*, *integral*: **µV·s**.
+   - *Threshold → events*, level 30 µV, refractory 0.5 s, label `big`, on
+     channels `Cz`: events *big* drawn on the view beside *target* and
+     *standard* (26 of them in the saved file, step 5); axis **µV**.
+   Each strip's help (click the strip) says "Basic operation" and lists its
+   references (Channel maths: Luck; ERPLAB).
+2. **A comparison in another unit is left out.** With *Normalize* as Main
+   the Input tap (a comparison by default, in µV) is not drawn, and the
+   legend says *Input not drawn: µV, not no unit*. Add *Smooth* (moving
+   RMS) after Normalize and click its ◇: it is drawn (no unit, as Main).
+   *Spectrum*: the same legend, the axis *power (dB/Hz)*. *Difference* with
+   Normalize and the Input: the legend says *Difference needs two taps in
+   one unit: after Normalize is in no unit, Input in µV*, and nothing is
+   subtracted. Two taps in one unit (after *Channel maths* and the Input,
+   both µV) are drawn together, as before.
+3. **Amounts in the shown unit.** *Maths*, *offset* 10 after *Derivative*,
+   *Run offline*: the offset is 10 µV/s, not 10 V/s, and after the run the
+   *Offset* field and the card say µV/s. *Threshold* (level 20000, on Cz)
+   after *Derivative*: the field and the card say *20000 µV/s*; after
+   *Normalize* a level shows no unit (*3*). Before any run these fields say
+   µV.
+4. **Normalize live.** *Input → Synthetic* (live), *Normalize* then
+   *Smooth* (moving RMS); *Start*. Normalize says *uncalibrated*, with a
+   *Calibrate* button; calibrate 5 s: it says *ready* and its tap draws (no
+   unit).
+5. **The CLI and the standalone export agree.** A pipeline of all seven
+   (`al.json`):
+
+   ```json
+   {"spec_version": "1.0.0", "nodes": [
+    {"id": "input", "node": "meegxer.core.file"},
+    {"id": "cm", "node": "meegxer.nodes.channel_maths", "params": {"expressions": "HEOGd = Fp1 - Fp2"}},
+    {"id": "dt", "node": "meegxer.nodes.detrend", "params": {"method": "linear"}},
+    {"id": "th", "node": "meegxer.nodes.threshold", "params": {"level": 30.0, "refractory": 0.5, "event_label": "big", "on_channels": "Cz"}},
+    {"id": "sm", "node": "meegxer.nodes.smooth", "params": {"method": "savgol", "window": 0.05}},
+    {"id": "dv", "node": "meegxer.nodes.derivative", "params": {"operation": "derivative"}},
+    {"id": "mx", "node": "meegxer.nodes.maths", "params": {"operation": "square"}},
+    {"id": "nz", "node": "meegxer.nodes.normalize", "params": {"method": "zscore"}}]}
+   ```
+
+   `meegxer run al.json -i demo_raw.fif -o out.set` (it says *fitted: dt,
+   nz*); `meegxer export --standalone al.json -o run_mne.py`, then
+   `python run_mne.py demo_raw.fif -o mne_out.set`. Both files: 33
+   channels, the same signal, events *big* 26, *standard* 22, *target* 11.
+
+| Item | Result | Notes |
+|---|---|---|
+| AL1 Each strip and its unit | passed after fixes | Claude (Linux, 2026-12-11, `main` at 0ffcaf0), window offscreen: each run done in 0.1–0.7 s; the axis read µV, µV², log10(µV), µV, µV, no unit, µV/s, µV·s, µV as listed; every help says "Basic operation" with its references; the *big* events drawn. Before #305 the axis said nothing for z-score, `V/s` for a derivative and `V*s` for an integral (fixed: *no unit*, µV/s, µV·s). A minor point, from before these strips: when an event lands on a recording marker (≈7.5 s, *standard* and *big*) their labels overlap | |
+| AL2 Another unit left out | passed after a fix | Claude: the legends quoted, in Overlay, Spectrum and Difference; µV taps drawn together. Before #306 a comparison in µV was drawn on Normalize's unitless axis (and Difference subtracted across units) | |
+| AL3 Amounts in the shown unit | passed after a fix | Claude: the amounts are read in µV/s after a derivative (`test_after_a_derivative_amounts_are_in_the_shown_uv_per_s`, the export's threshold after a derivative at 20000 µV/s); in the window the Threshold card reads *20000 µV/s* after a derivative, *3* after Normalize, *30 µV* on the input. Before #307 the fields and cards said µV whatever the input (fixed: they show the input's unit once its data is there; decided 2026-12-11) | |
+| AL4 Normalize live | passed | Claude: *uncalibrated* before, *ready* after calibrating 5 s, its tap drawn with *no unit* | |
+| AL5 CLI and export agree | passed | Claude: *fitted: dt, nz*; `out.set` and `mne_out.set`: 33 channels, largest difference 0.0, *big* 26, *standard* 22, *target* 11 | |
