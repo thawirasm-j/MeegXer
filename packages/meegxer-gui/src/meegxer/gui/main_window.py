@@ -15,6 +15,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -98,6 +99,7 @@ from meegxer.gui.names import title
 from meegxer.gui.pipeline_doc import (
     BIDS_SOURCE,
     ERP_PROBE,
+    INPUT_UNIT_NODES,
     LIVE_ONLY_SOURCES,
     PipelineDoc,
     subjects_text,
@@ -106,7 +108,14 @@ from meegxer.gui.pipeline_doc import (
 from meegxer.gui.recording_window import RecordingWindow
 from meegxer.gui.review_window import ReviewWindow
 from meegxer.gui.settings_dialog import SettingsDialog
-from meegxer.gui.signal_view import Panner, SignalView, StackedWindow, Window
+from meegxer.gui.signal_view import (
+    NO_UNIT,
+    Panner,
+    SignalView,
+    StackedWindow,
+    Window,
+    display_unit,
+)
 from meegxer.gui.template_dialog import TemplateDialog
 from meegxer.gui.theme import Theme, load_theme, stylesheet
 from meegxer.gui.wheel import install_wheel_guard
@@ -1940,11 +1949,40 @@ class MainWindow(QMainWindow):
         elif stopped:
             self.log("The pipeline stopped: the input ended.")
         changed = running != self.running or statuses != self.statuses
+        units = self._input_units()
+        if units != self.doc.input_units:  # the "µV" settings that follow it
+            self.doc.input_units, changed = units, True
         self.running, self.statuses = running, statuses
         self._meters(status)
         self.view.delays, self.view.delay_note = self._tap_delays(status)
         if changed:
             self.refresh_chain()
+
+    def _input_units(self) -> dict[str, str]:
+        """The shown unit of each INPUT_UNIT_NODES strip's input, from the
+        data its previous strip's tap holds (live, or the last offline run):
+        known when every channel shows the same unit ("" for no unit)."""
+        out: dict[str, str] = {}
+        strips = self.doc.strips
+        for prev, strip in pairwise(strips):
+            if strip.node not in INPUT_UNIT_NODES:
+                continue
+            probe = tap_id(prev.id)
+            if self.doc.mode == "live":
+                buf = self.buffers.get(probe)
+                if buf is None or not buf.labels:
+                    continue
+                units: Sequence[str] = buf.units or ("V",) * len(buf.labels)
+            else:
+                info = self.offline_probes.get(probe)
+                if info is None:
+                    continue
+                units = info.get("ch_units") or ("V",) * len(info["ch_labels"])
+            shown = {display_unit(str(u) or "V")[1] for u in units}
+            if len(shown) == 1:
+                unit = shown.pop()
+                out[strip.id] = "" if unit == NO_UNIT else unit
+        return out
 
     def _tap_delays(self, status: dict[str, Any]) -> tuple[dict[str, float], str]:
         """Live only: how far each tap runs behind the input tap (ms), estimated

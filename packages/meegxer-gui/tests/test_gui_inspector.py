@@ -587,3 +587,58 @@ def test_the_subject_list_offers_choosing_several(qapp: QApplication) -> None:
     assert "Choose subjects…" not in [
         bids_combo("session", "", ["a", "b"], False).itemText(i) for i in range(3)
     ]
+
+
+def test_amounts_follow_the_inputs_unit(qapp: QApplication, doc: PipelineDoc) -> None:
+    """Maths and Threshold read their amounts in the input's shown unit
+    (decided 2026-12-11): once it is known their "µV" fields and cards say
+    it (µV/s after a derivative, nothing after Normalize); other strips'
+    "µV" settings, and these before any data, stay µV."""
+    from PySide6.QtWidgets import QDoubleSpinBox
+
+    th = doc.insert(len(doc.strips), "meegxer.nodes.threshold")
+    th.params["level"] = 20000.0
+
+    def suffixes() -> set[str]:
+        ins, _ = show(qapp, doc, th.id, advanced=True)
+        found = {f.suffix() for f in ins.findChildren(QDoubleSpinBox)}
+        dispose(qapp, ins)
+        return found
+
+    assert doc.format_param(th, "level") == "20000 µV"  # not known yet
+    assert " µV" in suffixes()
+    doc.input_units = {th.id: "µV/s"}
+    assert doc.format_param(th, "level") == "20000 µV/s"
+    assert " µV/s" in suffixes() and " µV" not in suffixes()
+    doc.input_units = {th.id: ""}  # no unit (after Normalize)
+    assert doc.format_param(th, "level") == "20000"
+    assert not {" µV", " µV/s"} & suffixes()
+    # a strip whose µV is volts whatever comes before: unchanged
+    amp = doc.insert(len(doc.strips), "meegxer.nodes.detect_amplitude")
+    doc.input_units[amp.id] = "µV/s"
+    units = {p.get("unit") for p in doc.manifest(amp)["params"]}
+    assert "µV" in units
+    spec = next(p for p in doc.manifest(amp)["params"] if p.get("unit") == "µV")
+    assert doc.param_unit(amp, spec) == "µV"
+
+
+def test_the_inputs_unit_comes_from_the_previous_tap(doc: PipelineDoc) -> None:
+    """The window reads each Maths/Threshold input's shown unit from the
+    previous strip's tap: the last offline run's, or the live buffer's."""
+    from types import SimpleNamespace
+
+    from meegxer.gui.main_window import MainWindow
+    from meegxer.gui.pipeline_doc import tap_id
+
+    dv = doc.insert(len(doc.strips), "meegxer.nodes.derivative")
+    th = doc.insert(len(doc.strips), "meegxer.nodes.threshold")
+    doc.input_mode = "offline"
+    win: Any = SimpleNamespace(doc=doc, buffers={}, offline_probes={})
+    assert MainWindow._input_units(win) == {}  # no data yet: µV
+    win.offline_probes = {tap_id(dv.id): {"ch_labels": ["Cz", "Pz"],
+                                          "ch_units": ["V/s", "V/s"]}}  # fmt: skip
+    assert MainWindow._input_units(win) == {th.id: "µV/s"}
+    win.offline_probes[tap_id(dv.id)]["ch_units"] = ["1", "1"]
+    assert MainWindow._input_units(win) == {th.id: ""}  # no unit
+    win.offline_probes[tap_id(dv.id)]["ch_units"] = ["1", "V"]
+    assert MainWindow._input_units(win) == {}  # mixed: left as µV
