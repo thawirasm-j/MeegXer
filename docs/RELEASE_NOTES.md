@@ -78,6 +78,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **A comparison tap in another unit no longer hides Main.** In *Overlay*
+  (and *Spectrum*) every tap was drawn on Main's axis, so after Normalize or
+  a derivative the Input's µV traces flattened Main to a line at zero, under
+  an axis in Main's unit; *Difference* subtracted across units. One axis now
+  has one unit (decided 2026-12-11): a comparison in another unit is left
+  out, the legend saying so ("Input not drawn: µV, not no unit"), and
+  *Difference* says it needs two taps in one unit. *Stacked view* shows
+  each in its own unit. Found in the basic-operation strips' manual checks.
 - **The window no longer says the processing engine is not answering at the
   end of a large offline run** (Windows, the ERP study: about 1 run in 3).
   At the end of a run the daemon flushed its scratch copies of the views'

@@ -1075,8 +1075,19 @@ class SignalView(QWidget):
         self.legend.setToolTip(self.delay_note)
         layers: list[tuple[FloatArray, FloatArray, QPen]] = []
         plot = self.plot.getPlotItem()
-        names = f"Main: {self.name(main_win.probe)}" + "".join(
-            f" · {self.name(w.probe)}" for w in comp
+        # one axis, one unit (decided 2026-12-11): a comparison in another
+        # unit than Main's is left out, and the legend says so
+        unit = main_win.axis_unit(chans)
+        same = [waiting or w.axis_unit(chans) == unit for w in comp]
+        apart = [w for w, ok in zip(comp, same, strict=True) if not ok]
+        comp = [w for w, ok in zip(comp, same, strict=True) if ok]
+        names = (
+            f"Main: {self.name(main_win.probe)}"
+            + "".join(f" · {self.name(w.probe)}" for w in comp)
+            + "".join(
+                f" · {self.name(w.probe)} not drawn: {w.axis_unit(chans)}, not {unit}"
+                for w in apart
+            )
         )
         if main_win.classes:
             names += " · colour: ICLabel class"
@@ -1090,6 +1101,12 @@ class SignalView(QWidget):
             if waiting:
                 self.legend.setText(
                     f"Difference: Main ({self.name(main)}) has no data yet"
+                )
+            elif other is None and apart:
+                self.legend.setText(
+                    "Difference needs two taps in one unit: "
+                    f"{self.name(main_win.probe)} is in {unit}, "
+                    f"{self.name(apart[0].probe)} in {apart[0].axis_unit(chans)}"
                 )
             elif other is None:
                 self.legend.setText("Difference needs a second tap (click a ◇)")
