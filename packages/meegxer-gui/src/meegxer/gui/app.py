@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from meegxer.core import settings as core_settings
 from meegxer.core.control import DEFAULT_DISPLAY
@@ -69,6 +69,28 @@ def taskbar_relaunch(window: QWidget, system: str | None = None) -> bool:
     return True
 
 
+def start_engine(connect: str, display: str) -> bool:
+    """Start the processing engine (the daemon): once more if it stopped at
+    once (a stray interruption, beta B23); else say why in one line, in a
+    dialog too (a shortcut has no console). False: it did not start."""
+    try:
+        spawn_daemon(connect, display)
+        return True
+    except (RuntimeError, TimeoutError) as exc:
+        print(f"meegxer-gui: {exc}; starting it once more", flush=True)
+    try:
+        spawn_daemon(connect, display)
+        return True
+    except (RuntimeError, TimeoutError, OSError) as exc:
+        message = (f"MeegXer could not start its processing engine: {exc}. "
+                   "Open MeegXer again; if it happens again, run "
+                   f"`meegxer daemon --control {connect}` in a terminal to see "
+                   "why.")  # fmt: skip
+    print(f"meegxer-gui: {message}", file=sys.stderr, flush=True)
+    QMessageBox.critical(None, "MeegXer", message)
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="meegxer-gui", description=__doc__)
     parser.add_argument(
@@ -120,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     owns = False
     if not daemon_running(connect):
         print(f"meegxer-gui: starting a daemon on {connect}", flush=True)
-        spawn_daemon(connect, args.display)
+        if not start_engine(connect, args.display):
+            return 1
         owns = True
 
     from meegxer.gui.main_window import MainWindow, resolve_theme
