@@ -630,6 +630,34 @@ class BidsEpochs(_BidsSink):
         super().__init__(params)
         self._windows: list[FeatureBlock] = []
 
+    def export_code(self) -> ExportCode:
+        """The epochs as <stem>_epo.fif and their ERPs per label as
+        <stem>_ave.fif where this writer puts them for the script's RECORDING
+        (bids_target); not the sidecar (MeegXer's own run writes it)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        writes = [
+            "epochs.save(out, overwrite=True, verbose='error')",
+            "erps = [epochs[label].average() for label in epochs.event_id]",
+            "for erp, label in zip(erps, epochs.event_id):",
+            "    erp.comment = label",
+            "mne.write_evokeds(os.path.join(folder, stem + '_ave.fif'), erps, "
+            "overwrite=True, verbose='error')",
+        ]
+        keep = not self.params["overwrite"]
+        return ExportCode(
+            comment="write the epochs and each label's ERP into the BIDS "
+                    f"derivatives (<stem>_desc-{desc}_epo.fif, _ave.fif; not "
+                    "the sidecar MeegXer's run adds)"
+                    + ("; an existing file is kept" if keep else ""),
+            lines=(f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+                   "out = os.path.join(folder, stem + '_epo.fif')",
+                   *(["if not os.path.exists(out):",
+                      *(f"    {w}" for w in writes)] if keep else writes)),
+            imports=("import os",),
+            helpers=("bids_target",),
+            packages=("mne-bids",),
+        )  # fmt: skip
+
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, FeatureBlock) or block.dims[:1] != ("epoch",):
             raise PortTypeError(f"{self.manifest.name} reads an epochs rail")

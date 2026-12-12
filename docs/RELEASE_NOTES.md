@@ -103,6 +103,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   script reads one recording of a BIDS dataset (mne-bids, with its
   `events.tsv`) and writes the cleaned signal where MeegXer's writer does
   (`derivatives/meegxer/…_desc-clean_eeg.set`, without the sidecars).
+- **The ERP study template exports as a standalone MNE script** (beta B22,
+  part 2): the BIDS epochs writer writes the epochs and each label's ERP
+  where MeegXer's does. The Epochs strip's script now numbers the labels as
+  they first come, as MeegXer does (it numbered them alphabetically, so the
+  ERPs came in another order); on ERP CORE's flanker subject the script's
+  ERPs are MeegXer's to 1e-12 V.
 
 ### Changed
 

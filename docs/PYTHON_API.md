@@ -136,7 +136,9 @@ re-reference, pick channels, interpolate bad channels, CSD and the
 writers, any other is named), the `.set`, `.edf`, feature TSV
 and epochs writers, the BIDS writer (the signal as
 `…_desc-clean_eeg.set` where MeegXer's writer puts it, in the recording's
-dataset's `derivatives/meegxer`; not the sidecars MeegXer adds), and custom Python scripts: a script's source is
+dataset's `derivatives/meegxer`; not the sidecars MeegXer adds) and the
+BIDS epochs writer (`…_epo.fif` and each label's ERP in `…_ave.fif`, there
+too), and custom Python scripts: a script's source is
 inlined (as a module of its own, with its SHA-256) and called as MeegXer
 calls it, `process(raw, ...)`, `process_epochs(epochs, ...)`,
 `features(data, ...)` on MeegXer's windows (its `UNITS` in the sidecar), and

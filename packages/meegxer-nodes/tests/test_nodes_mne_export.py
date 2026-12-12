@@ -706,7 +706,9 @@ def bids_dataset(tmp_path: Path) -> Path:
     raw = mne.io.RawArray(rng.standard_normal((6, 250 * 20)) * 1e-5, info,
                           verbose="error")  # fmt: skip
     raw.set_montage("standard_1020", on_missing="ignore", verbose="error")
-    raw.set_annotations(mne.Annotations([2.0, 5.0], [0.0, 1.0], ["go", "stop"]))
+    # not in alphabetical order: MeegXer numbers labels as they first come
+    labels = ["stop", "go", "stop", "go"]
+    raw.set_annotations(mne.Annotations([2.0, 5.0, 9.0, 13.0], [0.0] * 4, labels))
     raw.info["line_freq"] = 50
     root = tmp_path / "bids"
     path = mne_bids.BIDSPath(root=root, subject="01", task="rest", datatype="eeg")
@@ -760,8 +762,42 @@ def test_a_bids_input_and_writer_are_meegxer_s(bids_dataset: Path) -> None:
     np.testing.assert_allclose(got.annotations.onset, want.annotations.onset)
 
 
-def test_the_ica_cleaning_template_exports() -> None:
+def test_a_bids_epochs_writer_is_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: the BIDS epochs writer writes the epochs and each label's
+    ERP where MeegXer's does, as MeegXer's (the ERP study template's)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="bandpass", low=0.1, high=30.0),
+        strip("ep", "meegxer.nodes.epochs", tmin=-0.2, tmax=0.8),
+        {"id": "erp", "node": "meegxer.core.bids_epochs", "input": "ep:epochs",
+         "params": {}},
+    )  # fmt: skip
+    meegxer_batch(pipe)
+    folder = bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    stem = "sub-01_task-rest_desc-clean"
+    want = mne.read_epochs(folder / f"{stem}_epo.fif", verbose="error")
+    want_erps = mne.read_evokeds(folder / f"{stem}_ave.fif", verbose="error")
+    for leftover in folder.iterdir():  # the script writes them again
+        leftover.unlink()
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(export_mne(pipe), "run_mne.py", "exec"), scope)
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope["pipeline"](str(recording))
+    got = mne.read_epochs(folder / f"{stem}_epo.fif", verbose="error")
+    got_erps = mne.read_evokeds(folder / f"{stem}_ave.fif", verbose="error")
+    assert got.event_id == want.event_id == {"stop": 1, "go": 2}
+    np.testing.assert_array_equal(got.events, want.events)
+    np.testing.assert_allclose(got.get_data(), want.get_data(), rtol=1e-6,
+                               atol=1e-12)  # fmt: skip
+    assert [e.comment for e in got_erps] == [e.comment for e in want_erps]
+    for a, b in zip(got_erps, want_erps, strict=True):
+        assert a.nave == b.nave
+        np.testing.assert_allclose(a.data, b.data, rtol=1e-6, atol=1e-12)
+
+
+@pytest.mark.parametrize("name", ["ica_cleaning", "erp"])
+def test_the_templates_export(name: str) -> None:
     """Beta B22: no template exported with --standalone."""
     from meegxer.core.templates import template_pipeline
 
-    assert "def pipeline(path):" in export_mne(template_pipeline("ica_cleaning"))
+    assert "def pipeline(path):" in export_mne(template_pipeline(name))
