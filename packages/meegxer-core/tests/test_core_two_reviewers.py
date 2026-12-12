@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from sklearn.metrics import cohen_kappa_score
 
-from meegxer.core.batch import BatchScheduler
-from meegxer.core.graph import Graph, GraphError
+from meegxer.core.batch import BatchScheduler, SecondReviewerError
+from meegxer.core.graph import Graph
 from meegxer.core.manifest import SPEC_VERSION
 from meegxer.core.registry import Registry
 from meegxer.core.review import (
@@ -82,7 +82,9 @@ def test_two_blind_reviews_then_the_resolve(tmp_path: Path) -> None:
         assert request.reason == "reviewer 1 of 2" and request.previous == ()
         return ReviewAnswer(A.marks)
 
-    with pytest.raises(GraphError, match="needs a second reviewer: A reviewed"):
+    with pytest.raises(
+        SecondReviewerError, match="needs a second reviewer: A reviewed"
+    ):
         run(tmp_path, "A", first)  # A cannot be the second reviewer too
     assert load_review(tmp_path / "marks_rater1.tsv") is not None
 
