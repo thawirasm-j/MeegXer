@@ -60,7 +60,10 @@ OFFLINE_VARIANTS = {
     "meegxer.nodes.notch_zerophase",
     "meegxer.nodes.hilbert_envelope_analytic",
 }
-FILTER_NODES = {"meegxer.nodes.iir_filter", "meegxer.nodes.iir_filter_zerophase"}
+FILTER_NODES = {  # a high- or low-pass shows one cut-off (FIR too: beta B24)
+    "meegxer.nodes.iir_filter", "meegxer.nodes.iir_filter_zerophase",
+    "meegxer.nodes.fir_filter", "meegxer.nodes.fir_filter_zerophase",
+}  # fmt: skip
 FILTER_UNUSED = {"highpass": {"high"}, "lowpass": {"low"}}  # edges a kind ignores
 
 

@@ -40,10 +40,9 @@ class TemplateDialog(QDialog):
         self.sample_note.setWordWrap(True)
         self.sample_note.setObjectName("muted")
         lay.addWidget(self.sample_note)
-        note = QLabel("Without the sample, set the BIDS dataset on the Input "
-                      "strip. The pipeline replaces the current one.")  # fmt: skip
-        note.setWordWrap(True)
-        lay.addWidget(note)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        lay.addWidget(self.note)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -58,6 +57,14 @@ class TemplateDialog(QDialog):
         template = list(TEMPLATES.values())[max(row, 0)]
         self.description.setText(template.description)
         has_sample = bool(template.sample)  # a live template has none
+        self.note.setText(
+            (
+                "Without the sample, set the BIDS dataset on the Input strip. "
+                if has_sample
+                else ""
+            )
+            + "The pipeline replaces the current one."
+        )  # a live one reads its stream (beta B24)
         self.sample.setVisible(has_sample)
         self.sample_note.setVisible(has_sample)
         if not has_sample:
