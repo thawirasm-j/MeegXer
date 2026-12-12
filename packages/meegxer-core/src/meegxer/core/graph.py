@@ -71,6 +71,37 @@ def pipeline_schema() -> dict[str, Any]:
     return schema
 
 
+def check_document(data: Mapping[str, Any]) -> None:
+    """The checks on a pipeline document that need no installed node: its
+    ``spec_version``, the schema, unique node ids, and no ``input`` naming
+    the node itself or a later one (so no cycle). :meth:`Graph.from_dict`
+    starts with them; the GUI runs them when it opens a file, so it opens
+    what a run takes (beta B10). Raises :class:`GraphError`; an older series
+    still read gives its :class:`SpecVersionWarning`."""
+    found = data.get("spec_version")
+    try:
+        gate_spec_version(found, "the pipeline")
+    except SpecVersionError as exc:
+        raise GraphError(str(exc)) from exc
+    try:
+        jsonschema.validate(dict(data), pipeline_schema())
+    except jsonschema.ValidationError as exc:
+        location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
+        hint = newer_spec_hint(found)
+        raise GraphError(f"{location}: {exc.message}{hint}") from exc
+    ids = [entry.get("id") for entry in data["nodes"]]
+    for at, entry in enumerate(data["nodes"]):
+        node_id = ids[at]
+        if node_id is not None and node_id in ids[:at]:
+            raise GraphError(f"duplicate node id {node_id!r}")
+        parent = str(entry.get("input") or "").partition(":")[0]
+        if parent and parent in ids[at:]:  # a later node, itself, or a cycle
+            raise GraphError(
+                f"{node_id or entry['node']!r} reads from {parent!r}, which is "
+                "not an earlier node"
+            )
+
+
 def _role_of(impl: NodeImpl) -> NodeRole:
     if isinstance(impl, Stage):
         return NodeRole.PROCESSOR
@@ -231,17 +262,7 @@ class Graph:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any], registry: Registry) -> Graph:
-        found = data.get("spec_version")
-        try:
-            gate_spec_version(found, "the pipeline")
-        except SpecVersionError as exc:
-            raise GraphError(str(exc)) from exc
-        try:
-            jsonschema.validate(dict(data), pipeline_schema())
-        except jsonschema.ValidationError as exc:
-            location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
-            hint = newer_spec_hint(found)
-            raise GraphError(f"{location}: {exc.message}{hint}") from exc
+        check_document(data)
         graph = cls()
         for entry in data["nodes"]:
             node_cls = registry.get(entry["node"])
