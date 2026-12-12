@@ -113,6 +113,59 @@ def test_open_a_session_run_it_and_save_it_again(
         win.close()
 
 
+def test_a_shared_session_asks_for_its_recording(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    session_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B21: a shared session (no file names) failed with "input file not
+    found: <input>.fif". The window asks for the recording and leaves out the
+    writers that lost their file name; no recording chosen opens nothing."""
+    from meegxer.core.session import read_session, share_safe
+
+    document = read_session(session_file)
+    writer = {"id": "out", "node": "meegxer.core.edf_writer",
+              "params": {"path": str(session_file.with_name("out.edf"))}}  # fmt: skip
+    document["pipeline"]["nodes"].append(writer)
+    shared = write_session(session_file.with_name("shared.meegxer.json"),
+                           share_safe(document))  # fmt: skip
+    assert "<input>.fif" in shared.read_text()
+    recording = str(session_file.with_name("sub-01_raw.fif"))
+    asked: list[str] = []
+    answer = [""]
+
+    def choose(parent: Any, title: str, start: str, filters: str) -> Any:
+        asked.append(f"{title} | {filters}")
+        return answer[0], ""
+
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", choose)
+    control, _ = daemon
+    win = _window(control)
+    try:
+        win.open_session(str(shared))  # cancelled: nothing opened
+        assert asked and "shared without file names" in asked[0]
+        assert asked[0].endswith("Recording (*.fif);;All files (*)")
+        assert "Session not opened" in win.logbox.toPlainText()
+        assert win.doc.strips[-1].node != "meegxer.nodes.ica"
+        answer[0] = recording
+        win.open_session(str(shared))
+        log = win.logbox.toPlainText()
+        assert "fitted models: ica" in log, log
+        assert f"it runs on {recording}" in log
+        assert "out left out" in log
+        assert [s.node for s in win.doc.strips][-1] == "meegxer.nodes.ica"
+        win.start()  # runs on the chosen recording, the session's model
+        deadline = time.monotonic() + 60
+        while win.offline_state != "done":
+            assert win.offline_state != "error", win.logbox.toPlainText()
+            assert time.monotonic() < deadline, "offline run did not finish"
+            pump(qapp, 0.1)
+        assert "input file not found" not in win.logbox.toPlainText()
+    finally:
+        win.close()
+
+
 def test_version_mismatch_asks_before_loading(
     qapp: QApplication,
     daemon: tuple[str, subprocess.Popen[bytes]],

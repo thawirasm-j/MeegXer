@@ -39,6 +39,10 @@ The recipient reruns it on their recording:
 meegxer run shared.meegxer.json -i their_recording.set -o result.set
 ```
 
+or opens it in the GUI (*Open…*), which asks for the recording (a BIDS
+dataset, for a session that ran on one). A writer whose file name was left
+out is left out of the chain, with a note in the log.
+
 A model fitted on your recording is not used on theirs (its fingerprint differs):
 it is refitted on their data, by design (rule 7). Details: `spec/session.md`,
 *Sharing*.
