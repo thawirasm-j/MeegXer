@@ -85,7 +85,7 @@ remote GUI).
 ```json
 {
   "running": true, "sterile": false, "uptime_s": 12.3, "blocks": 1180, "samples": 12300,
-  "overruns": 0, "events": 0, "errors": [],
+  "overruns": 0, "events": 0, "errors": [], "notes": [],
   "latency": {"mean_ms": 2.1, "p95_ms": 3.4, "max_ms": 9.8},
   "display": {"sent": 370, "dropped": 0},
   "source_gaps": 0, "source_duplicates": 0, "source_first_index": 1223,
@@ -98,6 +98,10 @@ remote GUI).
 
 - `sterile` (0.2.27): the live run's built-in strips run in the Sterile
   worker (`docs/STERILE.md`).
+- `errors`: the run's last five failures; `notes` (MeegXer 1.0.0) its last
+  five notes, which are no failure: a writer's save skipped, an LSL input
+  waiting for its stream or samples lost, Esc disarming the keyboard. Each
+  starts with the node's id.
 - Node `status`: `ready`, `uncalibrated`, `calibrating`, `needs-refit` (processors), or
   `stopped` before the first start. Nodes that need calibration also report
   `pass_uncalibrated`, and, while stopped, `calibrated` (whether a model is kept).

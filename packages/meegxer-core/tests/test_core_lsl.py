@@ -286,7 +286,7 @@ def test_live_run_goes_on_when_the_outlet_layout_changes() -> None:
     assert run.wait(15)
     status = run.status()
     assert status["samples"] == 1000  # used to stop at the change
-    assert any("outlet reopened with 3 channels" in e for e in status["errors"])
+    assert any("outlet reopened with 3 channels" in e for e in status["notes"])
 
 
 def test_a_missing_stream_is_running_until_it_fails_with_the_reason() -> None:
@@ -429,7 +429,7 @@ def test_a_live_run_shows_its_input_waiting_and_logs_why(
             time.sleep(0.05)
         assert states.get("lsl_in1") == "waiting"
         assert status["running"]
-        assert any("no samples from LSL stream" in e for e in status["errors"])
+        assert any("no samples from LSL stream" in e for e in status["notes"])
     finally:
         sched.stop()
         sink.close()

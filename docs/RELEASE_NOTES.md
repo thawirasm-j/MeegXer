@@ -69,6 +69,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   event had its whole window in the recording (a window longer than the
   recording, or an event name that is not there), the run gave no epochs
   and no message; it now notes why (`meegxer run` and the window's log).
+- **Live notes are not logged as errors** (beta B19). Esc disarming the
+  keyboard read *Error: keys: disarmed by Esc*, as did an LSL input waiting
+  for its stream and a writer's skipped save. A live run's status now has
+  `notes` beside `errors` (`spec/control-api.md`): the window logs a note as
+  it is, and `meegxer status` prints it as `note:`.
 
 ### Changed
 

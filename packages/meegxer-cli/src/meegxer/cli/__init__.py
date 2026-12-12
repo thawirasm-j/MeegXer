@@ -749,6 +749,8 @@ def status(
                       f"  pressed {node.get('pressed', 0)}"
                       f"  dropped {node.get('dropped', 0)}")  # fmt: skip
         typer.echo(f"  {node['id']:16} {node['status']:13} {mean}{action}")
+    for note in result.get("notes", []):
+        typer.echo(f"note: {note}")
     for err in result.get("errors", []):
         typer.echo(f"error: {err}", err=True)
 

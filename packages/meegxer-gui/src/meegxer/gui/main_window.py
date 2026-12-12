@@ -209,6 +209,16 @@ def plain_error(text: str) -> str:
 _EXISTS = " exists, not saved (overwrite replaces it)"  # a sink's note (core)
 
 
+def fresh(before: list[str], now: list[str]) -> list[str]:
+    """The entries of ``now`` not in ``before``: both are the last few of one
+    growing list, so the longest end of ``before`` that starts ``now`` was
+    seen already."""
+    for k in range(min(len(before), len(now)), 0, -1):
+        if before[-k:] == now[:k]:
+            return now[k:]
+    return now
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -2002,6 +2012,10 @@ class MainWindow(QMainWindow):
         stopped = not running and self.running
         for err in new if not stopped else []:
             self.log(f"Error: {err}")
+        notes = list(status.get("notes", []))  # no failure: no "Error:" (B19)
+        for note in fresh(getattr(self, "_notes", []), notes):
+            self.log(note)
+        self._notes = notes
         if offline:
             self._offline_status(offline)
         if stopped and new:  # why it stopped, in the same line
