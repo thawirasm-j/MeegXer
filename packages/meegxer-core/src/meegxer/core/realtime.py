@@ -437,6 +437,7 @@ class RealtimeScheduler:
                 self._drain_commands()
                 block = source.read(chunk)
                 self._take_input_events(source_node.impl)
+                self._take_input_notes(source_node.impl)
                 self._finish_fits()
                 if block is None:
                     self._finish_fits(now=True)
@@ -973,9 +974,20 @@ class RealtimeScheduler:
 
     # -- status ---------------------------------------------------------------------
 
+    def _take_input_notes(self, source: object) -> None:
+        """What a live input noted (an LSL stream that stopped, samples lost),
+        for the run's log."""
+        notes = getattr(source, "notes", None)
+        if isinstance(notes, list) and notes:
+            self.metrics.errors.extend(f"{self.graph.source.id}: {n}" for n in notes)
+            notes.clear()
+            self._update_snapshot(force=True)
+
     def node_status(self, node: GraphNode) -> str:
         if node.id in self._failed:
             return "error"  # passed over for the rest of the run (the log says why)
+        if getattr(node.impl, "stalled", False):
+            return "waiting"  # a live input whose stream sends nothing
         if isinstance(node.impl, Stage):
             if node.id in self._calibration or node.id in self._fits:
                 return StageStatus.CALIBRATING.value

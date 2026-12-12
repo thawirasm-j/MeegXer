@@ -14,6 +14,7 @@ rail (docs/RAILS.md).
 
 from __future__ import annotations
 
+import time
 from collections import deque
 from collections.abc import Mapping
 from typing import ClassVar
@@ -30,6 +31,15 @@ from meegxer.core.references import credits
 from meegxer.core.sinks import feature_columns
 
 INDEX_CHANNEL = "SAMPLE_INDEX"
+# a stream that sends nothing this long is said to have stopped (beta B2)
+STALL_AFTER = 2.0  # s
+# samples lost: the stream sent nothing for longer than the samples that then
+# arrive cover, by more than 1 s or 500 periods (the break the XDF input marks);
+# the first sample after it gets a BAD_gap mark (beta B3). Told from the wall
+# clock, as the inlet's dejittered timestamps spread a break over later chunks
+GAP = "BAD_gap"
+GAP_SECONDS = 1.0
+GAP_PERIODS = 500
 _UNIT_SCALE = {"uV": 1e-6, "mV": 1e-3, "V": 1.0}
 
 
@@ -165,6 +175,9 @@ class LslSource(Source):
         self._events: list[Event] = []
         self.markers = 0  # markers placed on the signal
         self.markers_dropped = 0  # before the first sample, or without a label
+        self.notes: list[str] = []  # for the run's log (a stall, lost samples)
+        self.stalled = False  # no samples for STALL_AFTER: the stream stopped
+        self._heard = 0.0  # time.monotonic() of the last chunk (or the open)
 
     @property
     def event_wait(self) -> float:
@@ -184,6 +197,17 @@ class LslSource(Source):
         found = [s for s in found if not kind or s.type() == kind]
         if not found:
             raise TimeoutError(f"no LSL stream named {name!r} found")
+        if len(found) == 1:  # the search stops at the first: any other?
+            more = pylsl.resolve_byprop("name", name, minimum=2, timeout=0.5)
+            found = [s for s in more if not kind or s.type() == kind] or found
+        if len(found) > 1:  # beta B4: which one is read was not said
+            hosts = ", ".join(f"{s.hostname()} ({s.source_id() or 'no source ID'})"
+                              for s in found)  # fmt: skip
+            self.notes.append(
+                f"{len(found)} LSL streams are named {name!r} ({hosts}): reading "
+                f"the one from {found[0].hostname()}. Stop the others, or tell "
+                "them apart by their stream type"
+            )
         inlet = pylsl.StreamInlet(
             found[0],
             max_buflen=30,
@@ -202,6 +226,7 @@ class LslSource(Source):
         )
         inlet.open_stream(timeout=float(self.params["timeout"]))
         self._inlet = inlet
+        self._heard = time.monotonic()
         self._clock = MarkerClock(sfreq)
         if self.params["marker_stream"]:
             self._markers = self._open_markers()
@@ -233,8 +258,21 @@ class LslSource(Source):
         assert self._inlet is not None and self._info is not None
         samples, stamps = self._inlet.pull_chunk(timeout=0.0, max_samples=max_samples)
         if not stamps:
+            silent = time.monotonic() - self._heard
+            if not self.stalled and silent >= STALL_AFTER:
+                self.stalled = True
+                self.notes.append(
+                    f"no samples from LSL stream {self.params['stream_name']!r} "
+                    f"for {silent:.0f} s: is its amplifier or app still sending? "
+                    "Waiting for it; samples lost meanwhile are marked "
+                    f"{GAP} when it comes back"
+                )
             empty = np.empty((self._info.n_channels, 0))
             return Block(empty, self._info, self._next, pylsl.local_clock())
+        now = time.monotonic()
+        self._mark_gap(now - self._heard, len(stamps))
+        self._heard = now
+        self.stalled = False
         chunk = np.asarray(samples, dtype=np.float64)
         scale = _UNIT_SCALE[str(self.params["unit"])]
         if self._index_col is not None:
@@ -246,6 +284,26 @@ class LslSource(Source):
         self._next += data.shape[1]
         self._pull_markers()
         return block
+
+    def _mark_gap(self, silent: float, arrived: int) -> None:
+        """A ``BAD_gap`` mark on the first sample after a break: the stream
+        stopped, or the network lost samples (``silent`` seconds without a
+        chunk, then ``arrived`` samples; samples the inlet held while this
+        computer was busy arrive together and cover the wait). The samples on
+        either side are joined (none are made up), as the XDF input joins
+        them, so an epoch across the break is left out by its mark."""
+        if not self._next or self._info is None:  # nothing before it yet
+            return
+        period = 1 / self._info.sfreq
+        lost = silent - arrived * period
+        if lost <= max(GAP_SECONDS, GAP_PERIODS * period):
+            return
+        self._events.append(Event(self._next, GAP, 1))
+        self.notes.append(
+            f"about {lost:.1f} s of samples lost from LSL stream "
+            f"{self.params['stream_name']!r} before sample {self._next} "
+            f"(marked {GAP})"
+        )
 
     def _pull_markers(self) -> None:
         if self._markers is None or self._clock is None:
