@@ -68,6 +68,7 @@ from meegxer.core.review import REVIEW_NODE
 from meegxer.core.samples import ensure_recording
 from meegxer.core.session import (
     free_text,
+    is_placeholder,
     is_session,
     read_session,
     share_safe,
@@ -1645,6 +1646,8 @@ class MainWindow(QMainWindow):
             self.log("Stop the pipeline before opening a session.")
             return
         session = read_session(path)
+        if not self._give_shared_files(session):
+            return
         try:
             reply = self.link.call("load_session", session=session)
         except (RpcError, TimeoutError) as exc:
@@ -1670,6 +1673,49 @@ class MainWindow(QMainWindow):
         self._structure_changed(f"Opened session {path} (fitted models: {models}).")
         self._mark_saved(new_history=True)
         self._fresh_document(preview=False)  # its models stay as loaded
+
+    def _give_shared_files(self, session: dict[str, Any]) -> bool:
+        """A shared session names no file (docs/DEIDENTIFICATION.md): its
+        recording (or BIDS dataset) is asked for here, and a writer that lost
+        its file name is left out with a note, as ``meegxer run`` does (beta
+        B21: it failed later with "input file not found: <input>.set"). False:
+        none was chosen, and the session is not opened."""
+        nodes = session["pipeline"].get("nodes", [])
+        if not nodes:
+            return True
+        params = nodes[0].setdefault("params", {})
+        shared = "This session was shared without file names"
+        if is_placeholder(params.get("path")):
+            suffix = Path(params["path"]).suffix
+            chosen, _ = QFileDialog.getOpenFileName(
+                self, f"{shared}: choose its recording", self._start_dir("data_dir"),
+                (f"Recording (*{suffix});;" if suffix else "") + "All files (*)",
+            )  # fmt: skip
+            what = "recording"
+        elif is_placeholder(params.get("root")):
+            chosen = QFileDialog.getExistingDirectory(
+                self, f"{shared}: choose its BIDS dataset", self._start_dir("data_dir")
+            )
+            what = "BIDS dataset"
+        else:
+            chosen = what = ""
+        if what and not chosen:
+            self.log(f"Session not opened: {shared[5:]}; open it again and "
+                     f"choose its {what}.")  # fmt: skip
+            return False
+        if what:
+            params["path" if what == "recording" else "root"] = chosen
+            self.log(f"{shared}: it runs on {chosen}.")
+        kept = [nodes[0]]
+        for node in nodes[1:]:
+            if is_placeholder(node.get("params", {}).get("path")):
+                self.log(f"{node['id']} left out: the session was shared "
+                         "without its file name (add a writer to save the "
+                         "output).")  # fmt: skip
+            else:
+                kept.append(node)
+        nodes[:] = kept
+        return True
 
     def _engine_lost(self, message: str) -> None:
         """The engine stopped answering. Busy for a moment: said, and the

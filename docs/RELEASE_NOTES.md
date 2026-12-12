@@ -94,6 +94,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   shorter than 663 px on Windows, more than a 1366x768 screen at 125 % has.
   On a short window the strip row now scrolls up and down instead of forcing
   the height, and the signal view keeps 140 px there (200 otherwise).
+- **A shared session opens in the window** (beta B21). It failed with
+  "input file not found: <input>.set"; the window now asks for the recording
+  (or BIDS dataset) and leaves out the writers whose file name was removed,
+  as `meegxer run` does.
 
 ### Changed
 
