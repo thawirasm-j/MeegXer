@@ -426,7 +426,8 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
         assert card(1.0, 100)[0] == STRIP_WIDTH
         assert card(1.6, 100)[0] == round(STRIP_WIDTH * 1.6)  # with the text
         assert card(1.0, 150)[0] == round(STRIP_WIDTH * 1.5)
-        assert card(1.5, 100, eog)[1] == "EOG regression"  # whole
+        # whole, not cut ("EOG regres…"); it may wrap onto two lines
+        assert card(1.5, 100, eog)[1].split() == ["EOG", "regression"]
         small, large = card(1.0, "text"), card(1.6, "text")
         assert large[0] > small[0] * 1.4 and large[1] == "Band power"
     finally:
