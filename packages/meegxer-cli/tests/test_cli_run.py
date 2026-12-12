@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 from scipy import signal
 from typer.testing import CliRunner
 
@@ -69,6 +70,39 @@ def test_run_reports_errors(tmp_path: Path) -> None:
     assert result.exit_code == 1 and "error" in result.output
     bad = runner.invoke(app, ["run", str(pipeline), "-o", str(tmp_path / "x.mp3")])
     assert bad.exit_code == 1 and "unsupported" in bad.output
+
+
+def test_a_wrong_or_locked_file_is_one_line_not_a_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Beta B13: a .txt input ended in a bare AssertionError from MNE's BOXY
+    reader (a 130-line traceback), a folder was "not found", and a locked
+    output file printed a traceback."""
+    pipeline = write_json(tmp_path / "p.json", [{"node": "meegxer.core.file"}])
+    notes = tmp_path / "notes.txt"
+    notes.write_text("hello")
+    txt = runner.invoke(app, ["run", str(pipeline), "-i", str(notes)])
+    assert txt.exit_code == 1 and "Traceback" not in txt.output
+    assert "notes.txt could not be read as a recording (AssertionError)" in txt.output
+    folder = tmp_path / "rec.set"
+    folder.mkdir()
+    dir_ = runner.invoke(app, ["run", str(pipeline), "-i", str(folder)])
+    assert dir_.exit_code == 1
+    assert "the input is a folder, not a recording file" in dir_.output
+
+    from meegxer.core.sinks import SetSink
+
+    def locked(self: SetSink) -> None:
+        raise PermissionError(13, "Permission denied", str(tmp_path / "out.set"))
+
+    monkeypatch.setattr(SetSink, "close", locked)
+    synthetic = write_json(tmp_path / "s.json", [
+        {"id": "input", "node": "meegxer.core.synthetic",
+         "params": {"duration": 2, "sfreq": 250}},
+    ])  # fmt: skip
+    out = runner.invoke(app, ["run", str(synthetic), "-o", str(tmp_path / "out.set")])
+    assert out.exit_code == 1 and "Traceback" not in out.output
+    assert "error: [Errno 13] Permission denied" in out.output
 
 
 def test_an_existing_output_is_kept_and_the_run_goes_on(tmp_path: Path) -> None:

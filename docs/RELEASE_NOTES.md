@@ -59,6 +59,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   results. Each such recording now fails with the reason, its files kept;
   `--overwrite` (or another `--bids-out`) replaces them. Rerunning the same
   pipeline still skips what is done (`spec/bids-derivatives.md`).
+- **A wrong, locked or folder input says so in one line** (beta B13). A
+  `.txt` input ended in a bare `AssertionError` from MNE's BOXY reader (a
+  130-line traceback); it now says the file could not be read as a
+  recording and which formats are. A folder given as the input is called a
+  folder, not "not found", and a locked file `meegxer run` reads or writes
+  gives the system's message instead of a traceback.
 
 ### Changed
 

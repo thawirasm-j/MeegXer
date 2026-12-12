@@ -642,6 +642,15 @@ class _RawSource(Source):
         return self._files()
 
 
+def unreadable(path: Path, exc: Exception) -> ValueError:
+    """A reader's own failure (an assertion, a type error deep in it) as a
+    message that says which file and why (beta B13)."""
+    why = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+    return ValueError(f"{path.name} could not be read as a recording ({why}); "
+                      "inputs are EDF/BDF, EEGLAB .set, BrainVision, FIF, XDF "
+                      "or another format MNE reads")  # fmt: skip
+
+
 class FileSource(_RawSource):
     """EDF/BDF, EEGLAB .set, BrainVision, FIF: anything ``mne.io.read_raw``
     reads; and XDF (LabRecorder) through pyxdf (``meegxer.core.xdf``): its
@@ -741,6 +750,9 @@ class FileSource(_RawSource):
 
     def _path(self) -> Path:
         path = Path(str(self.params["path"]))
+        if str(self.params["path"]) and path.is_dir():  # beta B13: not "not found"
+            raise FileNotFoundError(f"the input is a folder, not a recording file: "
+                                    f"{path}")  # fmt: skip
         if not str(self.params["path"]) or not path.is_file():
             raise FileNotFoundError(f"input file not found: {path}")
         return path
@@ -792,9 +804,13 @@ class FileSource(_RawSource):
             return mne.io.read_raw(path, preload=True, verbose="ERROR")
         except TypeError as exc:  # an epoched EEGLAB .set: "number of trials"
             if path.suffix.lower() != ".set" or "trials" not in str(exc):
-                raise
+                raise unreadable(path, exc) from exc
             epochs = mne.read_epochs_eeglab(path, verbose="ERROR")
             return self._joined(epochs)
+        except (OSError, ValueError):
+            raise  # their messages say what is wrong (locked, not found, bad EDF)
+        except Exception as exc:  # e.g. a .txt read by MNE's BOXY reader (B13)
+            raise unreadable(path, exc) from exc
 
     # an epochs file read: each epoch (start, stop, label) on the joined
     # signal, and its times (s); None for a continuous recording

@@ -264,8 +264,7 @@ def run(
     except (
         GraphError,
         SessionError,
-        FileNotFoundError,
-        FileExistsError,
+        OSError,  # a locked or unreadable file (beta B13), not a traceback
         ValueError,
     ) as exc:
         typer.echo(f"error: {exc}", err=True)
