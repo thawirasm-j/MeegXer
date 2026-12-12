@@ -132,13 +132,16 @@ relabelled), Reject segments (the marked spans cut and the pieces joined
 with a `boundary` at each cut, the events shifted over the cuts, as
 MeegXer's output; an epoch across a cut left out; only strips that take
 each sample on its own may follow it: Epochs, the review strips,
-re-reference, pick channels, interpolate bad channels, CSD and the
-writers, any other is named), the `.set`, `.edf`, feature TSV
+re-reference, pick channels, interpolate bad channels, CSD, the
+writers, and the PSD, band power, Morlet, specparam, connectivity and
+complexity strips, whose windows start again at each piece, on the
+recording's clock, as MeegXer's; any other is named), the `.set`, `.edf`, feature TSV
 and epochs writers, the BIDS writer (the signal as
 `…_desc-clean_eeg.set` where MeegXer's writer puts it, in the recording's
 dataset's `derivatives/meegxer`; not the sidecars MeegXer adds) and the
 BIDS epochs writer (`…_epo.fif` and each label's ERP in `…_ave.fif`, there
-too), and custom Python scripts: a script's source is
+too), the BIDS feature writer (MeegXer's `…_<strip>_features.tsv`, its
+sidecar with the units only), and custom Python scripts: a script's source is
 inlined (as a module of its own, with its SHA-256) and called as MeegXer
 calls it, `process(raw, ...)`, `process_epochs(epochs, ...)`,
 `features(data, ...)` on MeegXer's windows (its `UNITS` in the sidecar), and

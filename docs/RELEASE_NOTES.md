@@ -109,6 +109,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   they first come, as MeegXer does (it numbered them alphabetically, so the
   ERPs came in another order); on ERP CORE's flanker subject the script's
   ERPs are MeegXer's to 1e-12 V.
+- **The resting-state template exports as a standalone MNE script** (beta
+  B22, part 3), so the three offline templates now all export; SSVEP BCI is
+  live and needs MeegXer. After Reject segments, the PSD, band power, Morlet,
+  specparam, connectivity and complexity strips may follow in a script:
+  their windows start again at each piece, on the recording's clock, as
+  MeegXer's. The BIDS feature writer writes MeegXer's table.
 
 ### Changed
 

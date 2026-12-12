@@ -34,7 +34,7 @@ from meegxer.core.epochs_out import (
     write_epochs,
 )
 from meegxer.core.manifest import SPEC_VERSION, Manifest
-from meegxer.core.mne_export import ExportCode
+from meegxer.core.mne_export import STRIP_INPUT, ExportCode
 from meegxer.core.node import AnyBlock, Sink, Source
 from meegxer.core.ports import PortTypeError
 from meegxer.core.recording import describe
@@ -565,6 +565,27 @@ class BidsFeatures(_BidsSink):
     def __init__(self, params: Mapping[str, object] | None = None) -> None:
         super().__init__(params)
         self._blocks: list[FeatureBlock] = []
+
+    def export_code(self) -> ExportCode:
+        """The windows as <stem>_<strip>_features.tsv where this writer puts
+        them for the script's RECORDING (bids_target), with the values' units
+        in its sidecar (MeegXer's names the strip and its settings too)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        out = f"os.path.join(folder, stem + '_' + {STRIP_INPUT} + '_features.tsv')"
+        write = "write_bids_features(out, feats, raw.info['sfreq'])"
+        keep = not self.params["overwrite"]
+        return ExportCode(
+            comment="write the feature windows into the BIDS derivatives "
+                    "(<stem>_<strip>_features.tsv, MeegXer's table)"
+                    + ("; an existing file is kept" if keep else ""),
+            lines=(f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+                   f"out = {out}",
+                   *(["if not os.path.exists(out):", f"    {write}"] if keep
+                     else [write])),
+            imports=("import os",),
+            helpers=("bids_target", "write_bids_features"),
+            packages=("mne-bids",),
+        )  # fmt: skip
 
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, FeatureBlock):

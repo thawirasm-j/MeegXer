@@ -5,6 +5,7 @@ yet is named; the script needs no MeegXer."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -707,8 +708,9 @@ def bids_dataset(tmp_path: Path) -> Path:
                           verbose="error")  # fmt: skip
     raw.set_montage("standard_1020", on_missing="ignore", verbose="error")
     # not in alphabetical order: MeegXer numbers labels as they first come
-    labels = ["stop", "go", "stop", "go"]
-    raw.set_annotations(mne.Annotations([2.0, 5.0, 9.0, 13.0], [0.0] * 4, labels))
+    labels = ["stop", "go", "BAD_jump", "stop", "go"]
+    raw.set_annotations(mne.Annotations([2.0, 5.0, 7.3, 9.0, 13.0],
+                                        [0.0, 0.0, 0.8, 0.0, 0.0], labels))  # fmt: skip
     raw.info["line_freq"] = 50
     root = tmp_path / "bids"
     path = mne_bids.BIDSPath(root=root, subject="01", task="rest", datatype="eeg")
@@ -795,9 +797,58 @@ def test_a_bids_epochs_writer_is_meegxer_s(bids_dataset: Path) -> None:
         np.testing.assert_allclose(a.data, b.data, rtol=1e-6, atol=1e-12)
 
 
-@pytest.mark.parametrize("name", ["ica_cleaning", "erp"])
+def test_features_after_a_cut_into_bids_are_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: windows after Reject segments start again at each piece, on
+    the recording's clock, as MeegXer's, and the BIDS feature writer writes
+    MeegXer's table (the resting-state template's chain)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="bandpass", low=1.0, high=40.0),
+        strip("r", "meegxer.nodes.rereference"),
+        strip("cut", "meegxer.core.reject_segments"),
+        strip("psd", "meegxer.nodes.psd", window=2.0, step=2.0),
+        {"id": "psd_out", "node": "meegxer.core.bids_features", "input": "psd",
+         "params": {}},
+        {"id": "bands", "node": "meegxer.nodes.band_power", "input": "cut",
+         "params": {"window": 2.0, "step": 1.5}},
+        {"id": "bands_out", "node": "meegxer.core.bids_features",
+         "input": "bands", "params": {}},
+    )  # fmt: skip
+    meegxer_batch(pipe)
+    folder = bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    tables = [folder / f"sub-01_task-rest_desc-clean_{s}_features.tsv"
+              for s in ("psd", "bands")]  # fmt: skip
+    want = [t.read_text() for t in tables]
+    for leftover in folder.iterdir():  # the script writes them again
+        leftover.unlink()
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(export_mne(pipe), "run_mne.py", "exec"), scope)
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope["pipeline"](str(recording))
+    for table, text in zip(tables, want, strict=True):
+        rows = [line.split("\t") for line in text.splitlines()]
+        got = [line.split("\t") for line in table.read_text().splitlines()]
+        assert [r[:3] for r in got] == [r[:3] for r in rows]  # windows, onsets
+        assert ["2025", "2525", "8.1"] in [r[:3] for r in rows]  # after the cut
+        np.testing.assert_allclose(np.array([r[3:] for r in got[1:]], float),
+                                   np.array([r[3:] for r in rows[1:]], float),
+                                   rtol=1e-7)  # fmt: skip
+        assert got[0] == rows[0]  # the columns
+        units = json.loads(table.with_suffix(".json").read_text())
+        assert units["onset"]["Units"] == "s"
+
+
+@pytest.mark.parametrize("name", ["ica_cleaning", "erp", "rest"])
 def test_the_templates_export(name: str) -> None:
     """Beta B22: no template exported with --standalone."""
     from meegxer.core.templates import template_pipeline
 
     assert "def pipeline(path):" in export_mne(template_pipeline(name))
+
+
+def test_a_live_template_says_it_is_live() -> None:
+    """Beta B22: SSVEP BCI reads LSL and presses keys: no script, and why."""
+    from meegxer.core.templates import template_pipeline
+
+    with pytest.raises(NotExportable, match="this pipeline is live"):
+        export_mne(template_pipeline("ssvep_bci"))
