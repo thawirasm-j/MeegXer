@@ -1,4 +1,4 @@
-"""MeegXer from Python, for MNE users (M10.7, ``docs/PYTHON_API.md``).
+"""MeegXer from Python, for MNE users (``docs/PYTHON_API.md``).
 
 >>> from meegxer.api import run
 >>> clean = run("pipeline.json", raw)                 # mne Raw in, Raw out
@@ -248,8 +248,8 @@ def export_script(
     that runs it exactly as MeegXer does, with ``meegxer.api.run``
     (``docs/PYTHON_API.md``); written to ``path`` too when given. Its
     docstring lists the strips and the plugins or custom scripts it needs on
-    the computer that runs it. A standalone MNE script, without MeegXer, is
-    planned (``docs/ROADMAP.md``)."""
+    the computer that runs it. For a script without MeegXer, see
+    :func:`export_mne`."""
     from meegxer.core import __version__
 
     document = _document(pipeline)

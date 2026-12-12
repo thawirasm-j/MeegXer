@@ -1,4 +1,4 @@
-# Python API (M10.7)
+# Python API
 
 For MNE users: run a MeegXer pipeline from Python, on an `mne.io.Raw` in
 memory or a recording file, and get MNE objects back.

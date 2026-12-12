@@ -12,3 +12,6 @@ build/
 
 # The user guide built by Sphinx (docs/conf.py)
 docs/_build/
+# Written by each docs build (docs/conf.py): the strip reference and the spec
+docs/strips.md
+docs/spec/
