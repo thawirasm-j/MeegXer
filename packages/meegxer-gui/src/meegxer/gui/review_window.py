@@ -45,6 +45,7 @@ was never shown. *Cancel run*, or closing the window, stops the run.
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable
 from typing import Any
@@ -533,6 +534,7 @@ class ReviewWindow(StackedWindow):
             tab.hide()
             self.plot.addItem(tab, ignoreBounds=True)
         self._channel_tags: list[ChannelTag] = []
+        self._rows = 0  # how many of them name a drawn row
         self._point_spans: list[pg.LinearRegionItem] = []
         self.plot.getPlotItem().getAxis("left").setStyle(showValues=False)
         box = self.plot.getViewBox()
@@ -915,9 +917,17 @@ class ReviewWindow(StackedWindow):
         (x0, x1), (_, y1) = self.plot.viewRange()
         box = self.plot.getViewBox()
         axis = self.plot.getPlotItem().getAxis("left")
-        for tag in self._channel_tags:  # right-aligned in the left margin
+        rows = self._channel_tags[: self._rows]
+        for tag in rows:  # right-aligned in the left margin
             y = axis.mapFromScene(box.mapViewToScene(QPointF(x0, tag.row_y))).y()
             tag.setPos(axis.width() - tag.boundingRect().width() - 3, y)
+        # rows closer than a name is tall (many channels, large text): every
+        # k-th name, so none covers another (the rest: hover, Bad channels)
+        if len(rows) > 1:
+            gap = abs(rows[1].pos().y() - rows[0].pos().y())
+            k = max(1, math.ceil(rows[0].boundingRect().height() / max(gap, 1e-6)))
+            for i, tag in enumerate(rows):
+                tag.setVisible(i % k == 0)
         left, right = self._edge_tabs
         s0, s1 = self.selection.getRegion()
         on = self.has_selection()
@@ -946,10 +956,11 @@ class ReviewWindow(StackedWindow):
             tag.set(label, QColor(*style.color), bad, self.theme)
             tag.row_y = y
             tag.setVisible(True)
+        self._rows = len(rows)
         for tag in self._channel_tags[len(rows) :]:
             tag.setVisible(False)
-        widest = max((t.boundingRect().width() for t in self._channel_tags
-                      if t.isVisible()), default=0.0)  # fmt: skip
+        named = self._channel_tags[: self._rows]
+        widest = max((t.boundingRect().width() for t in named), default=0.0)
         if widest and abs(axis.width() - (widest + 8)) > 1:
             axis.setWidth(int(widest + 8))
         self._place_overlays()

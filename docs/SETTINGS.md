@@ -46,7 +46,7 @@ reported (in the log) and use their defaults. The format is checked against
 | (toolbar) | Sterile mode: the processing in its container (the *Sterile* button; `docs/STERILE.md`; `MEEGXER_STERILE` and `--sterile`/`--no-sterile` win) | `general.sterile` | `false` |
 | Appearance | Theme: `dark`, `light`, `system`, or a theme file | `appearance.theme` | `dark` |
 | | Text size (%) | `appearance.scale` | `100` |
-| | Strip width: fixed, in % of 158 px (50–300), or `"text"` to follow the text size and the font's width | `appearance.strip_width` | `100` |
+| | Strip width: in % of 158 px (50–300), grown with the text size, or `"text"` to follow the text size and the font's width | `appearance.strip_width` | `100` |
 | Processing | Workers for an all-subjects BIDS run (0: one per CPU; `MEEGXER_BATCH_JOBS` wins) | `general.batch_jobs` | `1` |
 | | CPUs a plugin's container may use in a live run, pinned to the last ones so the run keeps the first (0: all but one; offline runs are not capped; `MEEGXER_LIVE_CPUS` wins) | `general.live_cpus` | `0` |
 | | Offline cache cap (GB) | `storage.cache_gb` | `5` |

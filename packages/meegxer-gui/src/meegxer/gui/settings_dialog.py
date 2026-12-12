@@ -399,15 +399,18 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         mode = QComboBox()
-        mode.addItem("Fixed", "fixed")
+        mode.addItem("Percent", "fixed")
         mode.addItem("Follow text size", "text")
-        mode.setToolTip("Follow text size: strips grow with the text size and "
-                        "with a wider font (Windows)")  # fmt: skip
+        mode.setToolTip("Percent: of the standard width, grown with the text "
+                        "size. Follow text size: also with a wider font "
+                        "(Windows)")  # fmt: skip
         percent = QSpinBox()
         percent.setRange(50, 300)
         percent.setSingleStep(10)
         percent.setSuffix(" %")
-        percent.setToolTip("Percent of the standard strip width (158 px)")
+        percent.setToolTip(
+            "Percent of the standard strip width (158 px at 100 % text size)"
+        )
         row.addWidget(mode)
         row.addWidget(percent)
 
