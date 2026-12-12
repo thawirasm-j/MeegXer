@@ -23,6 +23,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   long was lost, as the XDF input marks its breaks: the samples on either
   side are joined, so the Epochs strip leaves out an epoch across it. Two
   streams of the same name are named in the log, with the one being read.
+- **Closing the window during an offline run asks first** (beta B6). It
+  stopped the run without a word (an all-subjects run lost its QC summary);
+  now it asks, says how many recordings are done, and stops the run only
+  when you agree (the *Ask before closing while a pipeline runs* setting).
+- **No other pipeline opens while one runs** (beta B7). *New from
+  template* or *Open* during a run (an all-subjects one, say) left the
+  window out of step with the engine; the log now says to stop the run
+  first.
 
 ### Changed
 

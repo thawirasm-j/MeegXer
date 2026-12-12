@@ -1492,8 +1492,24 @@ class MainWindow(QMainWindow):
         self.running = False
         self.start()
 
+    def _offline_busy(self) -> bool:
+        """An offline run (or its review) is going: not a file's preview,
+        which gives way to whatever comes next."""
+        return self.offline_state in ("running", "review") and not self._previewing
+
+    def _busy_elsewhere(self, what: str) -> bool:
+        """Running (live or offline): ``what`` waits, and the log says so
+        (beta B7: a template opened during an all-subjects run left the
+        window out of step with the engine)."""
+        if not (self.running or self._offline_busy()):
+            return False
+        self.log(f"Stop the run before {what}.")
+        return True
+
     def open_pipeline(self) -> None:
         """Open a pipeline, or a session (``*.meegxer.json``) with its models."""
+        if self._busy_elsewhere("opening another pipeline"):
+            return
         if not self._keep_changes():
             return
         path, _ = QFileDialog.getOpenFileName(
@@ -1504,6 +1520,8 @@ class MainWindow(QMainWindow):
             self.open_file(path)
 
     def open_recent(self, path: str) -> None:
+        if self._busy_elsewhere("opening another pipeline"):
+            return
         if self._keep_changes():
             self.open_file(path)
 
@@ -1528,6 +1546,8 @@ class MainWindow(QMainWindow):
         """A pipeline from a template (``meegxer.core.templates``); with its
         sample dataset, the first subject is fetched now (in the background),
         the others when a run reads them."""
+        if self._busy_elsewhere("starting a new pipeline"):
+            return
         if not self._keep_changes():
             return
         dialog = TemplateDialog(self)
@@ -2695,8 +2715,30 @@ class MainWindow(QMainWindow):
         clicked = box.clickedButton()
         return "stop" if clicked is stop else "keep" if clicked is keep else "cancel"
 
+    def _confirm_close_offline(self) -> bool:
+        """While an offline run goes: whether to stop it and close."""
+        box = QMessageBox(self)
+        box.setWindowTitle("Close MeegXer")
+        box.setText("An offline run is going.")
+        rec = self.offline_recordings
+        done = (f" {len(rec.get('done', []))} of {rec.get('total')} recordings are "
+                "done; the one being run is done again next time."
+                if rec.get("total") else "")  # fmt: skip
+        box.setInformativeText(f"Closing stops it.{done} Stop it and close?")
+        stop = box.addButton("Stop and close", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.exec()
+        return box.clickedButton() is stop
+
     def closeEvent(self, event: QCloseEvent) -> None:
-        if self.running and self.settings["general"]["confirm_quit_running"]:
+        confirm = self.settings["general"]["confirm_quit_running"]
+        if confirm and not self.running and self._offline_busy():
+            # beta B6: the run was lost (the engine shut down) without a word
+            if not self._confirm_close_offline():
+                event.ignore()
+                return
+            self.call("stop_offline")
+        if self.running and confirm:
             choice = self._confirm_close()
             if choice == "cancel":
                 event.ignore()
