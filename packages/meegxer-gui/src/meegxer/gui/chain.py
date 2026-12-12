@@ -238,17 +238,20 @@ class StripWidget(QFrame):
         lay.addLayout(head)
         # never so narrow that a word of the name is cut (B16: Windows draws
         # the same point size wider, and its ✕ and spacing take more room):
-        # laid out, the name gets at least its longest word's width
+        # the name's least width is its longest word, and the strip is at
+        # least what its layout then needs, measured with the stylesheet's
+        # fonts (children are polished only when shown, unless asked now)
+        for child in self.findChildren(QWidget):
+            child.ensurePolished()
         longest = max(
             (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
         )
-        self.resize(self.strip_width, self.sizeHint().height())
-        lay.activate()
-        short = longest + 2 - name.width()
-        if short > 0:
-            self.strip_width += short
+        name.setMinimumWidth(longest + 4)
+        needed = self.minimumSizeHint().width()
+        if needed > self.strip_width:
+            self.strip_width = needed
             self.setFixedWidth(self.strip_width)
-            name.setText(wrap_text(name.fontMetrics(), full, longest + 2))
+            name.setText(wrap_text(name.fontMetrics(), full, longest + 4))
 
         if advanced:  # the id is for pipeline files and the command line
             sub = ElidedLabel(strip.id)
