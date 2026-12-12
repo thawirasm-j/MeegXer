@@ -546,3 +546,25 @@ def test_live_notes_are_logged_without_error(
         assert lines == ["keys: disarmed by Esc"]
     finally:
         dispose(qapp, win)
+
+
+def test_a_second_start_while_live_says_it_runs(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B20: a second Start while running live logged "Could not load
+    the pipeline" (the daemon refused to load one during a run)."""
+    control, _ = daemon
+    win = _window(control)
+    try:
+        win.running = True
+        lines: list[str] = []
+        calls: list[str] = []
+        monkeypatch.setattr(win, "log", lines.append)
+        monkeypatch.setattr(win, "call", lambda method, **kw: calls.append(method))
+        win.start()
+        assert lines == ["The pipeline is already running."] and calls == []
+    finally:
+        win.running = False
+        dispose(qapp, win)

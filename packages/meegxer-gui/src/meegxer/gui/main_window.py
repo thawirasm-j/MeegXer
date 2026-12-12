@@ -1414,6 +1414,9 @@ class MainWindow(QMainWindow):
         return name.strip()
 
     def start(self) -> None:
+        if self.running:  # a second Start (beta B20): not a failed load
+            self.log("The pipeline is already running.")
+            return
         problems = self.doc.problems()
         if problems:
             self.log("Cannot start: " + "; ".join(problems))

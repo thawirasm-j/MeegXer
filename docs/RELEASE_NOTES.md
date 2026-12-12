@@ -81,6 +81,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   (`.set`, EDF, BIDS) are now left out, each named in a note; with
   `--bids-out` its `.set`/EDF writers are. Feature tables, LSL outputs and
   device sinks still write (`docs/COMMAND_LINE.md`).
+- **A second Start during a live run says it runs** (beta B20). It logged
+  *Could not load the pipeline* (the engine refuses another while one
+  runs); the window now says the pipeline is already running.
 
 ### Changed
 
