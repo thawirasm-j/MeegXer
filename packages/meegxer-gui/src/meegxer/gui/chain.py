@@ -88,14 +88,16 @@ def _led(color: str, size: int = 10) -> QLabel:
     return led
 
 
-def strip_width(fm: QFontMetrics, size: int | str = 100) -> int:
+def strip_width(fm: QFontMetrics, size: int | str = 100, points: float = 10.0) -> int:
     """A strip's width (Settings -> Appearance, ``appearance.strip_width``):
-    ``size`` percent of 158 px, or with ``"text"`` in proportion to the font it
-    is drawn in, so it grows with the text size and with a wider font
-    (Windows draws the same point size wider)."""
+    ``size`` percent of 158 px at the reference text size, grown with the text
+    size (``points``, 10 at 100 %; B16), or with ``"text"`` in proportion to
+    the font it is drawn in, so it also grows with a wider font (Windows draws
+    the same point size wider)."""
     if size == "text":
         return round(STRIP_WIDTH * fm.horizontalAdvance(_ALPHABET) / _REF_ALPHABET)
-    return round(STRIP_WIDTH * int(size) / 100)
+    text = max(1.0, points / 10.0) if points > 0 else 1.0
+    return round(STRIP_WIDTH * int(size) / 100 * text)
 
 
 class ElidedLabel(QLabel):
@@ -181,7 +183,9 @@ class StripWidget(QFrame):
         self._press: QPoint | None = None
         self.setObjectName("strip")
         self.ensurePolished()  # the text size the stylesheet sets
-        self.strip_width = strip_width(self.fontMetrics(), size)
+        self.strip_width = strip_width(
+            self.fontMetrics(), size, self.font().pointSizeF()
+        )
         self.setFixedWidth(self.strip_width)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         problem = doc.incompatibility(strip)
@@ -232,6 +236,22 @@ class StripWidget(QFrame):
             close.clicked.connect(lambda: self.remove_requested.emit(self.strip_id))
             head.addWidget(close)
         lay.addLayout(head)
+        # never so narrow that a word of the name is cut (B16: Windows draws
+        # the same point size wider, and its ✕ and spacing take more room):
+        # the name's least width is its longest word, and the strip is at
+        # least what its layout then needs, measured with the stylesheet's
+        # fonts (children are polished only when shown, unless asked now)
+        for child in self.findChildren(QWidget):
+            child.ensurePolished()
+        longest = max(
+            (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
+        )
+        name.setMinimumWidth(longest + 4)
+        needed = self.minimumSizeHint().width()
+        if needed > self.strip_width:
+            self.strip_width = needed
+            self.setFixedWidth(self.strip_width)
+            name.setText(wrap_text(name.fontMetrics(), full, longest + 4))
 
         if advanced:  # the id is for pipeline files and the command line
             sub = ElidedLabel(strip.id)

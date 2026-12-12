@@ -12,18 +12,20 @@ epoch). Times are in ms from the event. *Reset* starts a live ERP over.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -128,7 +130,13 @@ class ErpView(QWidget):
         self.plot.showGrid(x=True, y=True, alpha=0.25)
         self.plot.getPlotItem().getAxis("bottom").enableAutoSIPrefix(False)
         self.plot.setLabel("bottom", "time from the event", units="ms")
-        self.key = self.plot.addLegend(offset=(8, 8))
+        # the key beside the traces, never over them, at the window's text size
+        item = self.plot.getPlotItem()
+        self.key = pg.LegendItem(labelTextSize=f"{self.font().pointSizeF():g}pt")
+        self.key.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        item.layout.addItem(self.key, 2, 3)
+        item.layout.setAlignment(self.key, Qt.AlignmentFlag.AlignTop)
+        item.legend = self.key  # plot(name=...) adds its line to it
         lay.addWidget(self.plot, 1)
         self.erp: Erp | None = None
         self.channel = ""  # the one channel of every condition (Cz first)
@@ -254,6 +262,23 @@ class ErpView(QWidget):
                 self._band(line, color)
             pen = pg.mkPen(color, width=2)
             self.plot.plot(line.times, line.mean, name=line.name, pen=pen)
+        self._fit_key()
+
+    def _fit_key(self) -> None:
+        """As many columns as the key needs to stay within the plot's height
+        (a butterfly of many channels)."""
+        n = len(self.key.items)
+        if not n:
+            return
+        self.key.setColumnCount(1)
+        row = max(1.0, self.key.layout.preferredHeight() / n)
+        bottom = self.plot.getPlotItem().getAxis("bottom").height()
+        room = max(row, self.plot.height() - bottom - 8)
+        self.key.setColumnCount(math.ceil(n / max(1, int(room // row))))
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit_key()
 
     def _band(self, line: Curve, color: QColor) -> None:
         """The mean ± SEM, shaded (left out where there is no SEM: one epoch)."""

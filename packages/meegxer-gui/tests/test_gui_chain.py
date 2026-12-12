@@ -387,15 +387,16 @@ def test_strip_text_fits_the_strip(qapp: QApplication) -> None:
 
 @pytest.mark.own_process  # restyles the whole application
 def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
-    """appearance.strip_width: strips keep a fixed width (a percent of 158 px)
-    whatever the text size, or with "text" grow with it, so a short name such
-    as "Band power" is not shortened."""
+    """appearance.strip_width: a percent of 158 px at the reference text size,
+    grown with the text size (beta B16: at 150 % "EOG regression" was cut),
+    or with "text" also with the font's width, so a short name such as "Band
+    power" is not shortened."""
     from PySide6.QtWidgets import QLabel
 
     from meegxer.core.control import manifest_to_dict
     from meegxer.core.registry import Registry
     from meegxer.gui.chain import STRIP_WIDTH, StripWidget
-    from meegxer.gui.pipeline_doc import PipelineDoc
+    from meegxer.gui.pipeline_doc import PipelineDoc, StripNode
     from meegxer.gui.theme import load_theme, stylesheet
 
     registry = Registry.from_entry_points()
@@ -403,11 +404,14 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
                        for n in registry.names()])  # fmt: skip
     doc.set_source("meegxer.core.synthetic")
     strip = doc.insert(1, "meegxer.nodes.band_power")
+    eog = doc.insert(1, "meegxer.nodes.eog_regression")
     theme = load_theme("dark")
 
-    def card(scale: float, size: int | str) -> tuple[int, str]:
-        qapp.setStyleSheet(stylesheet(theme, scale))
-        widget = StripWidget(doc, strip, theme, status="", advanced=False,
+    def card(
+        scale: float, size: int | str, which: StripNode = strip, extra: str = ""
+    ) -> tuple[int, str]:
+        qapp.setStyleSheet(stylesheet(theme, scale) + extra)
+        widget = StripWidget(doc, which, theme, status="", advanced=False,
                              selected=False, size=size)  # fmt: skip
         widget.show()
         qapp.processEvents()
@@ -419,8 +423,19 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
         return found
 
     try:
-        assert card(1.0, 100)[0] == card(1.6, 100)[0] == STRIP_WIDTH  # fixed
+        assert card(1.0, 100)[0] == STRIP_WIDTH
+        assert card(1.6, 100)[0] == round(STRIP_WIDTH * 1.6)  # with the text
         assert card(1.0, 150)[0] == round(STRIP_WIDTH * 1.5)
+        # whole, not cut ("EOG regres…"); it may wrap onto two lines
+        assert card(1.5, 100, eog)[1].split() == ["EOG", "regression"]
+        # too narrow for its longest word (Windows draws wider): it widens
+        narrow = card(1.0, 50, eog)
+        assert narrow[0] > round(STRIP_WIDTH * 0.5)
+        assert narrow[1].split() == ["EOG", "regression"]
+        # the ✕ and spacing take more room (as on Windows): measured, not guessed
+        wide_x = card(1.5, 100, eog, "QToolButton { font-size: 40pt; } "
+                      "QLabel#title { font-size: 22pt; }")  # fmt: skip
+        assert wide_x[1].split() == ["EOG", "regression"]
         small, large = card(1.0, "text"), card(1.6, "text")
         assert large[0] > small[0] * 1.4 and large[1] == "Band power"
     finally:
