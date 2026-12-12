@@ -63,6 +63,52 @@ class PreparedRecording:
     target: Target
     done: bool  # its session file exists (and overwrite is off): skip it
     notes: list[str] = field(default_factory=list)
+    # its session file holds another pipeline: a failed recording, not
+    # replaced unasked (beta B12)
+    conflict: str = ""
+
+
+PROCESSING_KEYS = ("node", "params", "input", "pass_uncalibrated", "channel_types")
+
+
+def processing_chain(pipeline: dict[str, Any]) -> list[dict[str, Any]]:
+    """What a pipeline computes: its processors, in order, without their
+    display choices (``strip_params``). Sources and sinks differ from run to
+    run (the recording, the files) and are left out."""
+    from meegxer.core.node import Processor
+    from meegxer.core.registry import Registry, canonical_name
+
+    registry = Registry.from_entry_points()
+    chain = []
+    for entry in pipeline.get("nodes", []):
+        name = canonical_name(str(entry.get("node", "")))
+        try:
+            kind = registry.get(name)
+        except Exception:  # not installed here: still part of what it computes
+            kind = Processor
+        if isinstance(kind, type) and issubclass(kind, Processor):
+            chain.append(
+                {"id": entry.get("id"), "node": name}
+                | {k: entry[k] for k in PROCESSING_KEYS[1:] if k in entry}
+            )
+    return chain
+
+
+def made_by_another(graph: Graph, session_file: Path) -> str:
+    """Why the recording's session file is not this pipeline's ("" when it
+    is)."""
+    from meegxer.core.session import read_session
+
+    try:
+        saved = read_session(session_file).get("pipeline", {})
+    except (OSError, ValueError) as exc:
+        return f"its session file {session_file.name} cannot be read ({exc})"
+    if processing_chain(saved) == processing_chain(graph.to_dict()):
+        return ""
+    return (
+        f"already processed by another pipeline ({session_file.name}); "
+        "use --overwrite to replace it, or another --bids-out"
+    )
 
 
 def prepare_recording(
@@ -90,9 +136,10 @@ def prepare_recording(
     # (e.g. interrupted while writing) and is done again
     # the writer's own Overwrite runs a finished recording again too
     done = target.path("meegxer.json").exists() and not writer.params["overwrite"]
+    conflict = made_by_another(graph, target.path("meegxer.json")) if done else ""
     if not done and target.path("eeg.set").exists():
         ensure_writer(graph, root, True)  # replace the partial files
-    return PreparedRecording(recording_label(params), target, done, notes)
+    return PreparedRecording(recording_label(params), target, done, notes, conflict)
 
 
 # -- a whole dataset ---------------------------------------------------------------
@@ -153,6 +200,8 @@ def run_recording(
         prepared = prepare_recording(graph, params, options.bids_out, options.overwrite)
         target = prepared.target
         root = str(target.root)
+        if prepared.conflict:
+            return Outcome(label, "failed", prepared.conflict, root=root)
         if prepared.done:
             return Outcome(label, "skipped", root=root)
         adopt_models(loaded, offline_input_fingerprints(graph))

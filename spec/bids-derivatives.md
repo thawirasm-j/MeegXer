@@ -181,6 +181,8 @@ recording. A recording whose session file (`_meegxer.json`, written last) exists
 skipped unless `--overwrite` (or the BIDS writer's own `overwrite`, which replaces
 this recording's files), so rerunning the same command continues an
 interrupted run; a recording interrupted while being written is done again. A
+session file made by another pipeline (other processors, settings or order)
+fails that recording, its files kept: it is replaced only with `--overwrite`. A
 failing recording is reported and the others still run. The command exits with
 status 1 if any failed, else 2 if any stopped at a review strip not yet reviewed
 (listed last, status `unreviewed` in `qc.tsv`), else 0.

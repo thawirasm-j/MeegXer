@@ -93,6 +93,31 @@ def test_the_writers_overwrite_runs_finished_recordings_again(tmp_path: Path) ->
     assert rec["skipped"] == []
 
 
+def test_another_pipelines_finished_recordings_fail_in_the_window(
+    tmp_path: Path,
+) -> None:
+    """Beta B12, the window's all-subjects run: recordings finished by a
+    different pipeline are not taken as done; they fail, their files kept."""
+    root = make_dataset(tmp_path / "ds", ("01", "02"))
+    run(every_subject(root), tmp_path / "run1")
+    other = every_subject(root)
+    other["nodes"][1]["params"]["low"] = 2.0
+    job = OfflineJob(
+        Graph.from_dict(other, Registry.from_entry_points()), folder=tmp_path / "r2",
+        rebuild=lambda: Graph.from_dict(other, Registry.from_entry_points()),
+    )  # fmt: skip
+    job.start()
+    job.join(120)
+    assert job.state == "error"  # every recording failed
+    rec = job.status()["recordings"]
+    assert rec["done"] == [] and rec["skipped"] == []
+    assert [f.split(":")[0] for f in rec["failed"]] == [
+        "sub-01_task-rest",
+        "sub-02_task-rest",
+    ]
+    assert "already processed by another pipeline" in rec["failed"][0]
+
+
 def test_some_subjects_run_as_the_cli_subjects_option(tmp_path: Path) -> None:
     """An all-subjects input run for chosen subjects only (the GUI's
     *Choose subjects…*, ``meegxer run --subjects``); the pipeline unchanged."""

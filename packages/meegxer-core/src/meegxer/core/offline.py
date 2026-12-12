@@ -571,6 +571,11 @@ class OfflineJob:
             graph = self.rebuild()
             prepared = prepare_recording(graph, params, None, overwrite=False)
             self.progress.update(index=i, current=prepared.label)
+            if prepared.conflict:  # another pipeline's files: kept (beta B12)
+                failed.append(f"{prepared.label}: {prepared.conflict}")
+                outcomes.append(Outcome(prepared.label, "failed", prepared.conflict,
+                                        root=str(prepared.target.root)))  # fmt: skip
+                continue
             if prepared.done and i < n:
                 skipped.append(prepared.label)
                 outcomes.append(Outcome(prepared.label, "skipped",
