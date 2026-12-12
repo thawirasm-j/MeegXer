@@ -145,6 +145,23 @@ def test_live_it_acts_on_the_rail_once_armed(keyboard: FakeKeyboard) -> None:
     assert node["pressed"] == pressed and not node["armed"]  # the end disarms
 
 
+def test_esc_in_a_live_run_is_a_note_not_an_error(keyboard: FakeKeyboard) -> None:
+    """Beta B19: Esc disarming the keyboard was logged as "Error: keys:
+    disarmed by Esc"; it is a note (status ``notes``)."""
+    graph, _ = chain(3.0)
+    scheduler = RealtimeScheduler(graph, max_block=10)
+    scheduler.start()
+    time.sleep(0.3)
+    scheduler.arm("keys", True)
+    time.sleep(0.2)
+    assert keyboard.escape is not None
+    keyboard.escape()
+    assert scheduler.wait(10)
+    status = scheduler.status()
+    assert status["errors"] == []
+    assert "keys: disarmed by Esc" in status["notes"]
+
+
 def test_a_batch_run_never_presses(keyboard: FakeKeyboard, tmp_path: Path) -> None:
     graph, sink = chain(1.0)
     sink.arm(True)  # even armed by mistake: a batch run gives it no events

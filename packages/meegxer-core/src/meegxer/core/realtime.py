@@ -168,6 +168,9 @@ class Metrics:
     input_events: int = 0  # the input's (a played recording's, or markers)
     events_late: int = 0  # input events inside a stretch already fitted on
     errors: list[str] = field(default_factory=list)
+    # what went on that is no failure: a writer's skipped save, an LSL stream
+    # waiting, Esc disarming the keyboard (beta B19)
+    notes: list[str] = field(default_factory=list)
     stages: dict[str, StageMetrics] = field(default_factory=dict)
     latencies: list[float] = field(default_factory=list)
     started_at: float | None = None
@@ -476,7 +479,7 @@ class RealtimeScheduler:
                     try:
                         node.impl.close()
                         notes = node.impl.skipped
-                        self.metrics.errors.extend(f"{node.id}: {n}" for n in notes)
+                        self.metrics.notes.extend(f"{node.id}: {n}" for n in notes)
                     except Exception:
                         self.metrics.errors.append(traceback.format_exc(limit=5))
             try:
@@ -534,7 +537,7 @@ class RealtimeScheduler:
                     node.impl.armed = False
                     self.metrics.errors.append(f"{node.id}: {exc} (disarmed)")
             if node.impl.notes:
-                self.metrics.errors.extend(f"{node.id}: {n}" for n in node.impl.notes)
+                self.metrics.notes.extend(f"{node.id}: {n}" for n in node.impl.notes)
                 node.impl.notes.clear()
 
     def arm(self, node_id: str, on: bool) -> dict[str, Any]:
@@ -714,7 +717,7 @@ class RealtimeScheduler:
                     sink_hit = True
                 if node.impl.notes:
                     notes = node.impl.notes
-                    self.metrics.errors.extend(f"{node.id}: {n}" for n in notes)
+                    self.metrics.notes.extend(f"{node.id}: {n}" for n in notes)
                     node.impl.notes.clear()
             self.metrics.stages.setdefault(node.id, StageMetrics()).add(
                 time.perf_counter() - started
@@ -979,7 +982,7 @@ class RealtimeScheduler:
         for the run's log."""
         notes = getattr(source, "notes", None)
         if isinstance(notes, list) and notes:
-            self.metrics.errors.extend(f"{self.graph.source.id}: {n}" for n in notes)
+            self.metrics.notes.extend(f"{self.graph.source.id}: {n}" for n in notes)
             notes.clear()
             self._update_snapshot(force=True)
 
@@ -1012,6 +1015,7 @@ class RealtimeScheduler:
             "input_events": m.input_events,
             "events_late": m.events_late,
             "errors": list(m.errors[-5:]),
+            "notes": list(m.notes[-5:]),
             "latency": m.latency_summary(),
             "display": (
                 {"sent": self.display.sent, "dropped": self.display.dropped}

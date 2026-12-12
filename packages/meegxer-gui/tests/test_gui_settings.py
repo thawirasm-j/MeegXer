@@ -521,3 +521,28 @@ def test_a_pipeline_a_run_refuses_is_not_opened(
         assert said in lines[0]
     finally:
         dispose(qapp, win)
+
+
+def test_live_notes_are_logged_without_error(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B19: "Error: keys: disarmed by Esc". Notes (status ``notes``)
+    are logged as they are, each once, past the five the status keeps."""
+    from meegxer.gui.main_window import fresh
+
+    assert fresh([], ["a"]) == ["a"]
+    assert fresh(["a", "b"], ["a", "b", "c"]) == ["c"]
+    assert fresh(["a", "b", "c", "d", "e"], ["b", "c", "d", "e", "f"]) == ["f"]
+    assert fresh(["x", "x"], ["x", "x"]) == []
+    control, _ = daemon
+    win = _window(control)
+    try:
+        lines: list[str] = []
+        monkeypatch.setattr(win, "log", lines.append)
+        win.on_status({"running": False, "notes": ["keys: disarmed by Esc"]})
+        win.on_status({"running": False, "notes": ["keys: disarmed by Esc"]})
+        assert lines == ["keys: disarmed by Esc"]
+    finally:
+        dispose(qapp, win)
