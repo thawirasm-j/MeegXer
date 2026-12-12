@@ -163,6 +163,25 @@ class Stage:
         if not changed <= self.manifest.live_params:
             self.state = None
 
+    def check_params(self, updates: Mapping[str, object]) -> None:
+        """Raise ``ValueError`` when ``updates`` cannot run on the signal this
+        stage last processed (a filter edge above its Nyquist frequency): the
+        manifest alone cannot tell, as it does not know the signal. Tried on a
+        short silent block of that signal, with fresh state; a stage that has
+        processed nothing yet, or needs a model or rails, is not tried (its
+        fit or first block checks it)."""
+        info = self._last_info
+        if (
+            info is None
+            or self.manifest.requires_fit
+            or self.manifest.rail_inputs
+            or self.takes_features
+        ):
+            return
+        new = self.manifest.resolve_params({**self.params, **updates})
+        trial = Block(np.zeros((info.n_channels, 32)), info, 0, 0.0)
+        self.processor.transform(trial, {}, None, new)
+
     def fingerprint(self, input_fp: str) -> str:
         """What a model fitted for this stage depends on (and what its output
         does, ``output_fingerprint``): the node, its settings and input, and a

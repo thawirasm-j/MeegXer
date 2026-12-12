@@ -7,6 +7,15 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ## Next (not released yet)
 
+### Fixed
+
+- **A live setting the signal cannot take is refused, and the run goes on**
+  (beta B1). A filter edge at or above the stream's Nyquist frequency
+  (`meegxer set hp low=999` on a 500 Hz stream) was accepted, and the next
+  block stopped the run. It is now tried against the signal the strip is
+  running on first, and refused with the reason, as it is after the run
+  ends.
+
 ### Changed
 
 - **A new front page.** The README shows the window (in the dark and light

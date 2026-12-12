@@ -64,3 +64,28 @@ def test_switching_to_zero_phase_live_is_refused() -> None:
         assert graph["iir_filter1"].impl.params["phase"] == "auto"  # unchanged
     finally:
         sched.stop()
+
+
+def test_an_edge_above_nyquist_set_live_is_refused_and_the_run_goes_on() -> None:
+    """Beta B1: ``meegxer set hp low=999`` on a 250 Hz stream was taken, and
+    the next block stopped the run; it is refused against the signal now."""
+    import time
+
+    graph = Graph.chain([source(), Stage(IIRFilter(), PARAMS)])
+    stage = graph["iir_filter1"].impl
+    assert isinstance(stage, Stage)
+    sched = RealtimeScheduler(graph)
+    sched.start()
+    try:
+        deadline = time.monotonic() + 10
+        while stage._last_info is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert stage._last_info is not None, "no block reached the filter"
+        with pytest.raises(GraphError, match="Nyquist"):
+            sched.set_params("iir_filter1", {"low": 999.0, "high": 1000.0})
+        assert stage.params["low"] == 4.0  # unchanged
+        assert sched.set_params("iir_filter1", {"low": 6.0})["low"] == 6.0
+        time.sleep(0.3)
+        assert sched.running
+    finally:
+        sched.stop()

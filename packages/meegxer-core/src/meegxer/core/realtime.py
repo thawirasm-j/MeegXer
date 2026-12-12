@@ -325,6 +325,7 @@ class RealtimeScheduler:
             new = node.impl.manifest.resolve_params({**node.impl.params, **params})
             try:
                 node.impl.processor.for_mode(new, "online")
+                node.impl.check_params(params)  # against the signal it runs on
             except ValueError as exc:
                 raise GraphError(f"{node_id}: {exc}") from exc
             node.impl.set_params(**params)
