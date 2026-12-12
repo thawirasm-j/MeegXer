@@ -450,6 +450,10 @@ class ReviewWindow(StackedWindow):
 
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels(["Onset (s)", "Duration (s)", "Label"])
+        # each column as wide as its header and values (large text: beta B24)
+        self.table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
         self.table.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.ResizeMode.Stretch
         )
@@ -464,6 +468,9 @@ class ReviewWindow(StackedWindow):
         self.suggestions = QTableWidget(0, 4)
         self.suggestions.setHorizontalHeaderLabels(
             ["Onset (s)", "Suggestion", "From", "Verdict"]
+        )
+        self.suggestions.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
         )
         self.suggestions.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.ResizeMode.Stretch

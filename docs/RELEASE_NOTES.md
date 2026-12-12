@@ -107,6 +107,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   - `meegxer status` (or set, stop…) with no daemon answers at once, not
     after 5 s, with the full config path.
   - `meegxer version` says when it is a development checkout (0.0.0).
+- **Clearer window wording** (beta B24):
+  - New from template no longer tells a live template (SSVEP BCI, which
+    reads a stream) to set a BIDS dataset.
+  - A FIR high-pass or low-pass strip shows only the cut-off it uses, as
+    the IIR filters do.
+  - The Review window's tables size their columns to their headers, so
+    "Duration (s)" is no longer cut at large text sizes.
 - **Large text fits** (beta B16). At 150 % text size strip names were cut
   ("EOG regres…"): a strip's width now grows with the text size (Settings →
   Appearance → *Strip width* is a percent of 158 px at 100 %), and a strip
