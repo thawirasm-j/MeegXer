@@ -115,6 +115,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   specparam, connectivity and complexity strips may follow in a script:
   their windows start again at each piece, on the recording's clock, as
   MeegXer's. The BIDS feature writer writes MeegXer's table.
+- **An engine that stops at start is no traceback** (beta B23). When the
+  processing engine ended at once (once on Windows, with 0xC000013A: an
+  interruption), the window gave a raw traceback. It now starts the engine
+  once more; failing again, it says why in one line and in a dialog, the
+  exit status in words.
 
 ### Changed
 

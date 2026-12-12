@@ -7,6 +7,7 @@ thread as Qt signals; if the GUI falls behind, the daemon drops frames for it.
 
 from __future__ import annotations
 
+import signal
 import subprocess
 import sys
 import time
@@ -115,6 +116,29 @@ def daemon_running(endpoint: str, timeout: float = 0.5) -> bool:
         client.close()
 
 
+# Windows exit statuses a daemon may end with (NTSTATUS), in words
+_WINDOWS_STATUS = {
+    0xC000013A: "interrupted, as by Ctrl+C or a closed console window",
+    0xC0000005: "it crashed (access violation)",
+    0xC0000409: "it crashed (stack buffer overrun)",
+}
+
+
+def exit_text(code: int) -> str:
+    """A process's exit status in words: a Windows status in hex with what it
+    means (beta B23: 3221225786 is 0xC000013A, interrupted), a POSIX
+    signal by name, else the number."""
+    if code < 0:
+        try:
+            return f"status {code} (signal {signal.Signals(-code).name})"
+        except ValueError:
+            return f"status {code}"
+    if code >= 0x80000000:
+        meaning = _WINDOWS_STATUS.get(code)
+        return f"status 0x{code:08X}" + (f" ({meaning})" if meaning else "")
+    return f"status {code}"
+
+
 def spawn_daemon(
     control: str, display: str, wait: float = 15.0
 ) -> subprocess.Popen[bytes]:
@@ -144,7 +168,7 @@ def spawn_daemon(
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            raise RuntimeError(f"the daemon exited with status {proc.returncode}")
+            raise RuntimeError(f"the daemon exited with {exit_text(proc.returncode)}")
         if daemon_running(control):
             return proc
     raise TimeoutError("the daemon did not answer in time")
