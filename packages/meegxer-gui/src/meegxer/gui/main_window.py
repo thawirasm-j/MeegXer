@@ -293,9 +293,7 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, self.offer_recovery)  # once the window is up
         link.status.connect(self.on_status)
         link.frame.connect(self.on_frame)
-        link.lost.connect(
-            lambda msg: self.log(f"The processing engine is not answering: {msg}")
-        )
+        link.lost.connect(self._engine_lost)
         self._render = QTimer(self)
         self._render.timeout.connect(self.redraw)
         self._render.start(50)
@@ -1639,6 +1637,36 @@ class MainWindow(QMainWindow):
         self._structure_changed(f"Opened session {path} (fitted models: {models}).")
         self._mark_saved(new_history=True)
         self._fresh_document(preview=False)  # its models stay as loaded
+
+    def _engine_lost(self, message: str) -> None:
+        """The engine stopped answering. Busy for a moment: said, and the
+        window waits. Gone (killed, crashed): a new one is started, so Start
+        and Stop work again without reopening the window (beta B5); the run
+        it held is lost, and a recording it was writing is offered for
+        recovery."""
+        if self._closed:
+            return
+        self.log(f"The processing engine is not answering: {message}")
+        if not self.link.gone():
+            return
+        self.log("The processing engine has stopped; starting a new one…")
+        try:
+            self.link.restart()
+        except (RuntimeError, TimeoutError) as exc:
+            self.log(f"Could not start a new processing engine: {exc}. Close "
+                     "and reopen MeegXer.")  # fmt: skip
+            return
+        self.owns_daemon = True  # this window started it: closing shuts it down
+        held = self.running or self._offline_busy()
+        was = "The run it held was lost. " if held else ""
+        self.running = False
+        self.offline_state = ""
+        self._previewing = False
+        self.statuses = {}
+        self.log(f"Started a new processing engine. {was}Start runs the pipeline "
+                 "again.")  # fmt: skip
+        self.refresh_chain()
+        self.offer_recovery()
 
     def offer_recovery(self) -> None:
         """Offer to save each recording a crashed run left unfinished (the file

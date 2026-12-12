@@ -78,6 +78,26 @@ class DaemonLink(QObject):
         self._lost = False
         self.status.emit(status)
 
+    def gone(self) -> bool:
+        """Nothing answers at the endpoint (the engine was killed or crashed),
+        as opposed to an engine busy for a moment."""
+        return not daemon_running(self.endpoint, timeout=1.0)
+
+    def restart(self) -> None:
+        """Start a new engine on the same endpoints (beta B5: a killed engine
+        left the window unable to start or stop until it was reopened), and
+        follow its display stream (a new engine has a new token)."""
+        spawn_daemon(self.endpoint, self.display_endpoint)
+        self._display.stop()
+        self.client.close()
+        self.client = ControlClient(self.endpoint, timeout=3.0)
+        info = self.client.call("ping")
+        self.version = info["version"]
+        self._display = DisplayThread(self.display_endpoint, self.client.token)
+        self._display.frame.connect(self.frame)
+        self._display.start()
+        self._lost = False
+
     def close(self) -> None:
         self._timer.stop()
         self._display.stop()

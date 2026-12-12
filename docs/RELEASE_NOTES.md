@@ -31,6 +31,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   template* or *Open* during a run (an all-subjects one, say) left the
   window out of step with the engine; the log now says to stop the run
   first.
+- **The window starts a new processing engine when its engine dies**
+  (beta B5). When the engine was killed or crashed, the window stayed
+  *running* and Start and Stop failed with "no reply" until it was
+  reopened. Now, when nothing answers any more, it starts a new engine,
+  says the run it held was lost, and offers to recover a recording that run
+  was writing. An engine busy for a moment is left alone, as before.
 
 ### Changed
 
