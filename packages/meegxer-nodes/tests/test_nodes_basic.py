@@ -270,6 +270,31 @@ def test_smooth_matches_scipy_over_the_whole_recording(validation: Recorder) -> 
                            rtol=1e-9, atol=1e-18)  # fmt: skip
 
 
+def test_a_window_far_longer_than_the_recording_ends_soon() -> None:
+    """Beta B11: a 1000 s window on 61 s at 160 Hz (160,001 taps) ran for
+    minutes at one full core (a direct convolution, every tap at every
+    sample); now it takes under a second, and is still SciPy's."""
+    import time
+
+    from scipy import ndimage
+
+    sfreq = 160.0
+    info = SignalInfo(tuple(f"c{i}" for i in range(32)), sfreq)
+    x = np.random.default_rng(3).standard_normal((32, int(61 * sfreq))) * 1e-5
+    params = {"method": "moving_average", "window": 1000.0}
+    started = time.perf_counter()
+    stage = Stage(Smooth(), params)
+    first = stage.transform(Block(x, info, 0, 0.0), signal_fingerprint(info))
+    last = stage.flush(signal_fingerprint(info))
+    took = time.perf_counter() - started
+    assert last is not None
+    blocks = [first.block, last.block]
+    out = np.concatenate([b.data for b in blocks if isinstance(b, Block)], axis=1)
+    want = ndimage.uniform_filter1d(x, 160_001, axis=1, mode="nearest")
+    np.testing.assert_allclose(out, want, rtol=1e-6, atol=1e-18)
+    assert took < 20  # before: minutes
+
+
 def test_live_the_centred_windows_come_half_a_window_late() -> None:
     stage = Stage(Smooth(), {"window": 0.2})  # 21 samples: 10 late
     first = stage.transform(BLOCK.slice(0, 50), signal_fingerprint(INFO)).block
