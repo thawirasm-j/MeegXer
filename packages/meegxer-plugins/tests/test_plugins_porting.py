@@ -134,6 +134,32 @@ def test_the_cli(
     assert "kept 2 of 2 epochs" in capsys.readouterr().out
 
 
+def test_the_cli_speaks_as_meegxer_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Windows beta (B24): `meegxer-plugin` is Typer, as `meegxer` is. A wrong
+    command line names the option and exits 2; every word after --local is
+    the command, its own options too; the notice's first line has a blank
+    line after it, as its paragraphs do."""
+    from meegxer.plugins.cli import _split_local
+
+    assert main(["run", "--script", str(tmp_path / "nope.py"), "-i", "x.edf"]) == 2
+    assert "Invalid value for --script" in capsys.readouterr().err
+    assert main(["new", "x", "--kind", "bogus"]) == 2
+    assert "octave-live" in capsys.readouterr().err
+    assert main(["--help"]) == 0 and "Commands" in capsys.readouterr().out
+    assert _split_local(["check", "--local", "py", "-i", "--engine", "x"]) == (
+        ["check", "--local"], ["py", "-i", "--engine", "x"])  # fmt: skip
+    assert _split_local(["run", "--script", "a.py"]) == (
+        ["run", "--script", "a.py"],
+        [],
+    )
+    script = new_script("fresh", "process", tmp_path)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    assert main(["run", "--script", str(script), "-i", "x.edf"]) == 1
+    assert "has not run here before.\n\nThis plugin runs" in capsys.readouterr().err
+
+
 def test_run_tries_the_file_as_it_is_now_after_add(
     tmp_path: Path, recording: Path
 ) -> None:

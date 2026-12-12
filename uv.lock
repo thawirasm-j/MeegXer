@@ -1331,12 +1331,14 @@ source = { editable = "packages/meegxer-plugins" }
 dependencies = [
     { name = "meegxer-core" },
     { name = "packaging" },
+    { name = "typer" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "meegxer-core", editable = "packages/meegxer-core" },
     { name = "packaging", specifier = ">=24" },
+    { name = "typer", specifier = ">=0.12" },
 ]
 
 [[package]]
