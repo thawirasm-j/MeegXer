@@ -219,6 +219,9 @@ def run(
         for node_id in drop_shared_sinks(graph):
             typer.echo(f"note: {node_id} writes nowhere (shared without its file "
                        "name); -o gives the output")  # fmt: skip
+        for node_id in _replaced_writers(graph, output, bids_out):
+            typer.echo(f"note: {node_id} not written (-o/--bids-out says where "
+                       "the output goes)")  # fmt: skip
         if output is not None:
             sink_name = _SINKS.get(output.suffix.lower())
             if sink_name is None:
@@ -283,6 +286,28 @@ def run(
         typer.echo(f"wrote {output}")
     if session is not None:
         typer.echo(f"wrote {session}")
+
+
+def _replaced_writers(graph: Any, output: Path | None, bids_out: Path | None
+                      ) -> list[str]:  # fmt: skip
+    """Leave out the pipeline's own recording writers when the command line
+    names the output (beta B8): with ``-o``, its .set/.edf writers and its
+    BIDS writers (they would write into a dataset's derivatives, and fail on
+    a file not named the BIDS way); with ``--bids-out``, its .set/.edf
+    writers (its BIDS writers write there). Feature tables, LSL and device
+    sinks stay. Returns the ids left out."""
+    from meegxer.core.bids_out import _BidsSink
+    from meegxer.core.sinks import _RawFileSink
+
+    kinds: tuple[type, ...] = ()
+    if output is not None:
+        kinds = (_RawFileSink, _BidsSink)
+    elif bids_out is not None:
+        kinds = (_RawFileSink,)
+    gone = [n.id for n in graph.nodes if kinds and isinstance(n.impl, kinds)]
+    for node_id in gone:
+        graph.remove(node_id)
+    return gone
 
 
 def _split(values: list[str] | None) -> list[str]:

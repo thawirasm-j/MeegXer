@@ -17,6 +17,11 @@ meegxer run pipeline.json --bids ds --jobs 4                   # 4 at once
 Inputs: EEGLAB `.set`, EDF/BDF, BrainVision, FIF, XDF and BIDS. Outputs:
 `.set`, EDF, epoch files (`-epo.fif`, epoched `.set`) and BIDS derivatives.
 
+`-o` says where the processed recording goes: the pipeline's own recording
+writers (`.set`, EDF, BIDS) are left out, with a note naming each. With
+`--bids-out` its BIDS writers write there and its `.set`/EDF writers are left
+out. Feature tables, LSL outputs and device sinks still write.
+
 ## Start from a template
 
 ```bash
@@ -34,7 +39,8 @@ Write processed recordings into a BIDS derivatives dataset
 (`<dataset>/derivatives/meegxer`, layout in
 [`spec/bids-derivatives.md`](https://github.com/thawirasm-j/MeegXer/blob/main/spec/bids-derivatives.md)), one recording or a
 whole dataset. Finished recordings are skipped on a rerun, so an interrupted
-run continues:
+run continues; a recording another pipeline finished fails, its files kept,
+until `--overwrite`:
 
 ```bash
 meegxer run pipeline.json -i ds/sub-01/eeg/sub-01_task-rest_eeg.set --bids-out ds/derivatives/meegxer

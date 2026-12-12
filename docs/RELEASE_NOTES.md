@@ -74,6 +74,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   for its stream and a writer's skipped save. A live run's status now has
   `notes` beside `errors` (`spec/control-api.md`): the window logs a note as
   it is, and `meegxer status` prints it as `note:`.
+- **`-o` says where the recording goes** (beta B8). It added a writer
+  beside the pipeline's own, so the ICA template also wrote into a dataset's
+  derivatives, and on a file not named the BIDS way failed with *BIDS output
+  needs subject and task*. With `-o` the pipeline's own recording writers
+  (`.set`, EDF, BIDS) are now left out, each named in a note; with
+  `--bids-out` its `.set`/EDF writers are. Feature tables, LSL outputs and
+  device sinks still write (`docs/COMMAND_LINE.md`).
 
 ### Changed
 
