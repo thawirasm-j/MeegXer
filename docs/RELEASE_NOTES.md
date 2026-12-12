@@ -65,6 +65,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   recording and which formats are. A folder given as the input is called a
   folder, not "not found", and a locked file `meegxer run` reads or writes
   gives the system's message instead of a traceback.
+- **An Epochs strip that cuts no epoch says so** (beta B14). When no chosen
+  event had its whole window in the recording (a window longer than the
+  recording, or an event name that is not there), the run gave no epochs
+  and no message; it now notes why (`meegxer run` and the window's log).
 
 ### Changed
 

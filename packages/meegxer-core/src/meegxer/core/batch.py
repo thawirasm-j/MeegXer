@@ -30,6 +30,7 @@ from meegxer.core.block import (
 )
 from meegxer.core.cache import Cache, CachedOutput
 from meegxer.core.epoch_review import (
+    EPOCHS_RAIL,
     EpochReview,
     EpochReviewRecord,
     EpochVerdict,
@@ -699,6 +700,11 @@ class BatchScheduler:
         for port in node.manifest.rail_outputs:
             key = f"{node.id}:{port.name}"
             streams[key] = list(self._written.get((node.id, port.name), []))
+            if port.name == EPOCHS_RAIL and not streams[key]:  # beta B14
+                result.notes.append(
+                    f"{node.id}: no epochs: no chosen event has its whole window "
+                    "in the recording (or every one was rejected); check its "
+                    "events and its tmin and tmax")  # fmt: skip
             result.fingerprints[key] = rail_fingerprint(
                 result.fingerprints[node.id], port.name
             )

@@ -239,6 +239,27 @@ def test_an_erp_tap_live_and_offline(tmp_path: Path) -> None:
     job.discard()
 
 
+@pytest.mark.parametrize("settings", [{"events": "nope"}, {"tmin": -2.0, "tmax": 4.0}])
+def test_no_epochs_says_so(tmp_path: Path, settings: dict[str, Any]) -> None:
+    """Beta B14: an epoch window no event fits (or no event chosen) gave no
+    output and no message."""
+    events = tmp_path / "events.tsv"
+    events.write_text("onset\tduration\ttrial_type\n1.0\t0\tgo\n")
+    graph = graph_from([
+        {"id": "src", "node": "meegxer.core.synthetic",
+         "params": {"duration": 3.0, "n_channels": 2, "sfreq": SFREQ},
+         "recording": {"events": {"file": str(events)}}},
+        {"id": "ep", "node": "meegxer.nodes.epochs",
+         "params": {"tmin": -0.2, "tmax": 0.5, **settings}},
+    ])  # fmt: skip
+    result = BatchScheduler().run(graph)
+    assert [n for n in result.notes if n.startswith("ep: no epochs:")]
+    fits = graph_from([*graph.to_dict()["nodes"][:1], {
+        "id": "ep", "node": "meegxer.nodes.epochs",
+        "params": {"tmin": -0.2, "tmax": 0.5}}])  # fmt: skip
+    assert not [n for n in BatchScheduler().run(fits).notes if "no epochs" in n]
+
+
 def test_a_batch_run_writes_the_epochs_rail_and_skips_epochs_over_a_cut(
     tmp_path: Path,
 ) -> None:
