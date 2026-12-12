@@ -87,6 +87,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **Reviewer 1's save is no failed run** (beta B18). With two reviewers,
   saving the first review was logged as *Offline run failed*; the window now
   says the review is saved and that another reviewer runs it next.
+- **The ICs view's axis is in arbitrary units** (beta B17). It said µV; an
+  independent component's scale is arbitrary, so its axis now reads *a.u.*,
+  as MNE plots ICA sources. The traces are drawn as before.
 
 ### Changed
 

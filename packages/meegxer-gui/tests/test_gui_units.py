@@ -39,6 +39,21 @@ def test_the_window_draws_each_channel_in_its_unit() -> None:
     assert mixed.axis_unit([0, 1]) == "mixed units"
 
 
+def test_components_are_in_arbitrary_units_not_microvolts() -> None:
+    """Beta B17: the ICs view's axis said µV; a component's scale is
+    arbitrary (MNE plots ICA sources in AU). The drawing is as before."""
+    mins = np.array([[1e-6, 2e-6], [3e-6, 5e-6]])
+    ics = Window("p", ("IC01", "IC02"), np.array([0.0, 0.1]), mins, mins.copy(),
+                 np.zeros(2, bool), 10.0)  # fmt: skip
+    assert ics.axis_unit([0, 1]) == "a.u."
+    assert ics.factors() == pytest.approx([1e6, 1e6])
+    classed = Window("p", ("Eye", "Brain"), np.array([0.0, 0.1]), mins,
+                     mins.copy(), np.zeros(2, bool), 10.0,
+                     classes=("eye", "brain"))  # fmt: skip
+    assert classed.axis_unit([1]) == "a.u."
+    assert window(()).axis_unit([0, 2]) == "µV"  # sensors as before
+
+
 def test_the_erp_view_scales_each_channel_by_its_unit(qapp: QApplication) -> None:
     view = ErpView(load_theme("dark"))
     t = np.linspace(-0.1, 0.2, 31)

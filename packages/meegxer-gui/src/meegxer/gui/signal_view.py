@@ -19,6 +19,7 @@ channels, span and panner.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -76,6 +77,8 @@ UV = 1e6  # display in microvolts
 
 
 NO_UNIT = "no unit"
+COMPONENT_UNIT = "a.u."  # an independent component's scale is arbitrary
+_COMPONENT = re.compile(r"IC\d+")  # meegxer.nodes.ica.component_names
 
 
 def display_unit(unit: str) -> tuple[float, str]:
@@ -125,9 +128,17 @@ class Window:
         return np.asarray((self.mins + self.maxs) / 2 * self.factors()[:, None])
 
     def axis_unit(self, chans: Sequence[int]) -> str:
-        """The unit of the ``chans`` drawn on one axis (µV for volts)."""
+        """The unit of the ``chans`` drawn on one axis (µV for volts;
+        independent components in arbitrary units, as MNE plots them)."""
+        if chans and all(self.is_component(c) for c in chans):
+            return COMPONENT_UNIT  # not µV (beta B17)
         shown = {self.unit(c)[1] for c in chans} or {"µV"}
         return shown.pop() if len(shown) == 1 else "mixed units"
+
+    def is_component(self, c: int) -> bool:
+        """An independent component (the ICs rail: ``IC01``…, with ICLabel's
+        classes when classified)."""
+        return bool(self.classes) or bool(_COMPONENT.fullmatch(self.labels[c]))
 
 
 # provider(probe, seconds) -> Window or None
