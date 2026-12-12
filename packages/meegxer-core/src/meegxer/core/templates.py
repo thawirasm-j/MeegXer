@@ -4,7 +4,7 @@ read a BIDS dataset and write into its BIDS derivatives; with ``sample`` they
 read the sample dataset that fits them (``meegxer.core.samples``), its
 subjects fetched when first run. The SSVEP BCI template is live: an LSL
 amplifier, SSVEP detection and the keyboard strip (it has no sample; try it
-with ``tools/ssvep_demo.py``).
+with ``meegxer demo ssvep``).
 """
 
 from __future__ import annotations

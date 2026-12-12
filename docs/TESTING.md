@@ -654,7 +654,7 @@ Already run by Claude, on a virtual X display (Xvfb) with real key presses.
 
 On your machine:
 
-1. `uv run python tools/ssvep_demo.py OUT`. *Open…* `OUT/ssvep_keys.json`.
+1. `uv run meegxer demo ssvep OUT`. *Open…* `OUT/ssvep_keys.json`.
    It is the *SSVEP BCI (keys)* template reading the demo recording instead
    of an amplifier.
 2. Live, *Run*. Tap the SSVEP strip: four scores (8, 10, 12, 15 Hz), the

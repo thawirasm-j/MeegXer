@@ -38,11 +38,9 @@ Decided on 2026-12-07:
 
 1. Check that rc1 installs on a clean environment of the participant's OS.
    On the participant's machine, the install itself is task 1.
-2. Prepare the live demo. Its generator is in the repository, not in the
-   package. Download `tools/ssvep_demo.py` from the `v1.0.0rc1` tag. After
-   task 1 (in MeegXer's environment), run
-   `python ssvep_demo.py ~/meegxer-demo`, which writes `ssvep_keys.json` and
-   its recording.
+2. Prepare the live demo. After task 1 (in MeegXer's environment), run
+   `meegxer demo ssvep ~/meegxer-demo`, which writes `ssvep_keys.json` and
+   its recording (up to 1.0.0rc2: `tools/ssvep_demo.py` from the repository).
 3. Have ready a copy of this page's task cards (one task per card, without
    the *What to watch* notes), the observer sheet, and the SUS form.
 4. On the participant's machine, open a plain text editor for task 6. The
