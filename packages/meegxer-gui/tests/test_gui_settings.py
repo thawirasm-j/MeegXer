@@ -413,3 +413,62 @@ def test_closing_while_running_asks_first(
         assert not win.running
     finally:
         dispose(qapp, win)
+
+
+def test_closing_during_an_offline_run_asks_first(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B6: closing during an all-subjects run asked nothing, and the run
+    (with its QC summary) was lost."""
+    control, _ = daemon
+    win = _window(control)
+    try:
+        win.settings["general"]["confirm_quit_running"] = True
+        win.offline_state = "running"
+        calls: list[str] = []
+        monkeypatch.setattr(win, "call", lambda name, **kw: calls.append(name))
+        monkeypatch.setattr(win, "_confirm_close_offline", lambda: False)
+        win.close()
+        assert not getattr(win, "_closed", False)  # cancelled: still open
+        assert "stop_offline" not in calls
+        monkeypatch.setattr(win, "_confirm_close_offline", lambda: True)
+        win.close()
+        assert calls[0] == "stop_offline"
+        win.offline_state = ""
+    finally:
+        dispose(qapp, win)
+
+
+def test_no_other_pipeline_opens_during_a_run(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B7: New from template during an all-subjects run was taken."""
+    control, _ = daemon
+    win = _window(control)
+    try:
+        win.offline_state = "running"
+        asked: list[str] = []
+
+        def keep_changes() -> bool:
+            asked.append("x")
+            return False
+
+        monkeypatch.setattr(win, "_keep_changes", keep_changes)
+        lines: list[str] = []
+        monkeypatch.setattr(win, "log", lines.append)
+        win.new_from_template()
+        win.open_pipeline()
+        win.open_recent("x.json")
+        assert asked == []
+        assert lines == ["Stop the run before starting a new pipeline.",
+                         "Stop the run before opening another pipeline.",
+                         "Stop the run before opening another pipeline."]  # fmt: skip
+        win.offline_state, win._previewing = "running", True  # a preview gives way
+        win.open_pipeline()
+        assert asked == ["x"]
+    finally:
+        dispose(qapp, win)
