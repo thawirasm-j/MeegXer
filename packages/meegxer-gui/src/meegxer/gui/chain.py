@@ -223,7 +223,17 @@ class StripWidget(QFrame):
             "Input" if manifest["role"] == "source" else title(strip.node, strip.params)
         )
         close_room = 30 if manifest["role"] != "source" else 0  # LED, ✕, spacing
-        name = WrapLabel(full, self.strip_width - 24 - 22 - close_room, "title")
+        room = 24 + 22 + close_room  # margins, LED, ✕ and spacing
+        name = WrapLabel(full, self.strip_width - room, "title")
+        # never so narrow that a word of the name is cut (B16: Windows draws
+        # the same point size wider): as wide as its longest word needs
+        longest = max(
+            (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
+        )
+        if longest + room + 2 > self.strip_width:
+            self.strip_width = longest + room + 2
+            self.setFixedWidth(self.strip_width)
+            name.setText(wrap_text(name.fontMetrics(), full, longest + 2))
         name.setToolTip(plain_tip(full))
         head.addWidget(name, 1)
         if manifest["role"] != "source":
