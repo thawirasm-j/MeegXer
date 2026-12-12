@@ -20,6 +20,7 @@ from PySide6.QtCore import (
     QPoint,
     QPointF,
     QRectF,
+    QSize,
     Qt,
     QTimer,
     Signal,
@@ -45,6 +46,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSplitter,
     QToolButton,
     QToolTip,
     QVBoxLayout,
@@ -65,6 +67,7 @@ TAP_STATES = ("off", "comparison", "main")
 RAIL_Y = 26  # the signal line's height in the chain, px below the strips' top
 SIGNAL_WIDTH = 6  # the signal is the thick main line
 GAP_WIDTH = 34  # between two strips
+CHAIN_MIN_HEIGHT = 110  # the strip row on a short window: it scrolls (B15)
 LANE_H = 15  # rows of the parallel rails above the strips
 TOP = 6  # margin above the rails
 PORT = 22  # a strip reads a rail near its left edge, writes near its right
@@ -846,8 +849,11 @@ class ChainView(QScrollArea):
         super().__init__()
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setMinimumHeight(240)
+        # the strips' height is asked of the window (need), not forced on it:
+        # a short window (a laptop) scrolls them up and down instead (beta B15)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.setMinimumHeight(CHAIN_MIN_HEIGHT)
+        self.need = 240  # the height that shows the whole board
         self._doc: PipelineDoc | None = None
         # appearance.strip_width: percent of 158 px, or "text" (strip_width)
         self.strip_size: int | str = 100
@@ -861,8 +867,32 @@ class ChainView(QScrollArea):
         except RuntimeError:  # rebuilt meanwhile: its widgets are gone
             return
         bar = self.horizontalScrollBar().sizeHint().height()
-        need = board + bar + 2 * self.frameWidth()
-        self.setMinimumHeight(max(232 + inner.band, need))
+        self._want(max(232 + inner.band, board + bar + 2 * self.frameWidth()))
+
+    def _want(self, need: int) -> None:
+        """Ask for the height that shows every strip whole: taken from the
+        pane above (the signal view) while it keeps its minimum; a window too
+        short for both scrolls the strips instead."""
+        self.need = need
+        self.updateGeometry()
+        splitter = self.parentWidget()
+        if not isinstance(splitter, QSplitter) or self.height() >= need:
+            return
+        sizes = splitter.sizes()
+        at = splitter.indexOf(self)
+        above = splitter.widget(at - 1) if at >= 1 else None
+        if above is None or not any(sizes):  # not laid out: its sizeHint asks
+            return
+        floor = max(above.minimumHeight(), above.minimumSizeHint().height())
+        grow = min(need - sizes[at], sizes[at - 1] - floor)
+        if grow > 0:
+            sizes[at - 1] -= grow
+            sizes[at] += grow
+            splitter.setSizes(sizes)
+
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        return QSize(hint.width(), self.need)
 
     def rebuild(
         self,
@@ -882,7 +912,7 @@ class ChainView(QScrollArea):
         lay = QHBoxLayout(inner)
         lay.setContentsMargins(8, inner.band + 2, 8, 8)
         lay.setSpacing(0)
-        self.setMinimumHeight(232 + inner.band)
+        self._want(232 + inner.band)
         self._inner = inner
         # once laid out (names and values may take two lines): tall enough for
         # the tallest strip, so none is cut off at the bottom

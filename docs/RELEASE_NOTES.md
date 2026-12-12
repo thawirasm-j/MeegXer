@@ -90,6 +90,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **The ICs view's axis is in arbitrary units** (beta B17). It said µV; an
   independent component's scale is arbitrary, so its axis now reads *a.u.*,
   as MNE plots ICA sources. The traces are drawn as before.
+- **The window fits a laptop's height** (beta B15). It could not be made
+  shorter than 663 px on Windows, more than a 1366x768 screen at 125 % has.
+  On a short window the strip row now scrolls up and down instead of forcing
+  the height, and the signal view keeps 140 px there (200 otherwise).
 
 ### Changed
 

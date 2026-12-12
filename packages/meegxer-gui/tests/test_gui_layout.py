@@ -85,3 +85,37 @@ def test_the_window_fits_a_laptop_screen(
         pump(qapp, 1.0)
     finally:
         win.close()
+
+
+def test_the_window_fits_a_laptop_screens_height(
+    qapp: QApplication, daemon: tuple[str, subprocess.Popen[bytes]]
+) -> None:
+    """Beta B15: the window was at least 663 px tall on Windows, more than a
+    1366x768 laptop at 125 % has (about 570). The strips now ask for their
+    height instead of forcing it: a short window scrolls them, a tall one
+    still shows them whole."""
+    from meegxer.gui.connection import DaemonLink
+    from meegxer.gui.main_window import MainWindow
+    from meegxer.gui.theme import stylesheet
+
+    control, _ = daemon
+    win = MainWindow(DaemonLink(control))
+    try:
+        win.show()
+        win.setStyleSheet(stylesheet(win.theme, 1.4))  # text 40 % wider
+        pump(qapp, 0.5)
+        assert win.minimumSizeHint().height() <= 480  # was 562 here, 663 there
+        win.resize(1024, 600)
+        pump(qapp, 0.5)
+        chain = win.chain
+        assert chain.height() >= chain.need  # room: every strip whole
+        assert not chain.verticalScrollBar().isVisible()
+        for height in (560, 420):  # dragged shorter: the view's 200 px
+            win.resize(1024, height)  # floor gives way to 140 under 600
+            pump(qapp, 0.5)
+        assert win.height() == 420
+        assert chain.height() < chain.need  # short: the strips scroll
+        assert chain.verticalScrollBar().isVisible()
+        assert win.views.height() >= 100  # the view keeps its share
+    finally:
+        win.close()
