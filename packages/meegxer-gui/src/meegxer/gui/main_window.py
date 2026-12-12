@@ -28,6 +28,7 @@ from PySide6.QtGui import (
     QDesktopServices,
     QGuiApplication,
     QKeySequence,
+    QResizeEvent,
     QShortcut,
 )
 from PySide6.QtWidgets import (
@@ -128,6 +129,9 @@ DEFAULT_CHAIN: list[tuple[str, dict[str, Any]]] = [
 
 EPOCH_POINTS = 400  # samples per epoch and channel the epoch review draws
 RECENT = 8  # pipelines and sessions on the Open button's menu
+VIEW_KEEPS = 200  # the signal view's panel keeps this much height
+VIEW_KEEPS_SHORT = 140  # ... on a window shorter than SHORT_WINDOW (beta B15)
+SHORT_WINDOW = 600  # px: a laptop at 125 % (1366x768) has about 570
 IMPORT_TAP = "import_review"  # the tap of a review at import's run
 
 
@@ -374,8 +378,10 @@ class MainWindow(QMainWindow):
         bottom.setStretchFactor(0, 2)
         bottom.setStretchFactor(1, 1)
         splitter.addWidget(bottom)
-        # the view first: it keeps 200 px and takes most of a window's height
-        signal_panel.setMinimumHeight(200)
+        # the view first: it takes most of a window's height and keeps 200 px;
+        # 140 on a short window (a laptop at 125 %: beta B15, resizeEvent)
+        self.signal_panel = signal_panel
+        signal_panel.setMinimumHeight(VIEW_KEEPS)
         splitter.setChildrenCollapsible(False)
         splitter.setSizes([430, 240, 200])
         splitter.setStretchFactor(0, 3)
@@ -397,6 +403,13 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Space"), self, self.start_or_stop)
         self.recording_window.applied.connect(self.apply_recording)
         self.recording_window.review_requested.connect(self.review_at_import)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        screen = self.screen()  # a laptop's screen: short from the start
+        room = screen.availableGeometry().height() if screen else SHORT_WINDOW
+        short = min(event.size().height(), room) < SHORT_WINDOW
+        self.signal_panel.setMinimumHeight(VIEW_KEEPS_SHORT if short else VIEW_KEEPS)
 
     def _top_bar(self) -> QWidget:
         bar = QFrame()
