@@ -13,7 +13,7 @@ import csv
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import metadata
 from pathlib import Path
 from typing import Any, ClassVar
@@ -34,6 +34,7 @@ from meegxer.core.epochs_out import (
     write_epochs,
 )
 from meegxer.core.manifest import SPEC_VERSION, Manifest
+from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink, Source
 from meegxer.core.ports import PortTypeError
 from meegxer.core.recording import describe
@@ -393,6 +394,36 @@ class BidsWriter(_BidsSink):
         self._blocks: list[Block] = []
         self._events: tuple[Event, ...] | None = None  # the rail's, at the writer
         self.target: Target | None = None
+
+    def export_code(self) -> ExportCode:
+        """The signal as <stem>_eeg.set where this writer puts it for the
+        script's RECORDING (bids_target), with an ICA strip's decomposition;
+        not its sidecars (MeegXer's own run writes those)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        lines = [
+            f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+            "out = os.path.join(folder, stem + '_eeg.set')",
+        ]
+        write = "raw.export(out, fmt='eeglab', overwrite=True, verbose='error')"
+        keep = not self.params["overwrite"]
+
+        def code(writes: list[str], helpers: tuple[str, ...]) -> ExportCode:
+            return ExportCode(
+                comment="write the signal into the BIDS derivatives "
+                        f"(<stem>_desc-{desc}_eeg.set, mne.export; not the "
+                        "sidecars MeegXer's run adds)"
+                        + ("; an existing file is kept" if keep else ""),
+                lines=(*lines, *(["if not os.path.exists(out):",
+                                  *(f"    {w}" for w in writes)]
+                                 if keep else writes)),
+                imports=("import os",),
+                helpers=("bids_target", *helpers),
+                packages=("mne-bids",),
+            )  # fmt: skip
+
+        return replace(code([write], ()), with_ica=code(
+            [write, "if ica is not None:", "    add_ica_to_set(out, raw, ica)"],
+            ("add_ica_to_set",)))  # fmt: skip
 
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, Block):

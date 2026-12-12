@@ -693,3 +693,75 @@ def test_epochs_after_a_cut_keep_the_recording_s_clock(
                                atol=1e-20)  # fmt: skip
     assert events(got) == events(run(pipe, marked))
     assert [label for _, _, label in events(got)].count("rejected_epoch") == 1
+
+
+@pytest.fixture
+def bids_dataset(tmp_path: Path) -> Path:
+    """A BIDS dataset: one EEG recording (sub-01, task rest) with events."""
+    import mne_bids
+
+    names = ["Fp1", "Fz", "Cz", "Pz", "O1", "VEOG"]
+    info = mne.create_info(names, 250.0, ["eeg"] * 5 + ["eog"])
+    rng = np.random.default_rng(8)
+    raw = mne.io.RawArray(rng.standard_normal((6, 250 * 20)) * 1e-5, info,
+                          verbose="error")  # fmt: skip
+    raw.set_montage("standard_1020", on_missing="ignore", verbose="error")
+    raw.set_annotations(mne.Annotations([2.0, 5.0], [0.0, 1.0], ["go", "stop"]))
+    raw.info["line_freq"] = 50
+    root = tmp_path / "bids"
+    path = mne_bids.BIDSPath(root=root, subject="01", task="rest", datatype="eeg")
+    mne_bids.write_raw_bids(raw, path, format="EDF", allow_preload=True,
+                            verbose="error")  # fmt: skip
+    return root
+
+
+def bids_pipe(root: Path, *strips: dict[str, Any]) -> dict[str, Any]:
+    params = {"root": str(root), "subject": "01", "task": "rest"}
+    source = {"id": "input", "node": "meegxer.core.bids", "params": params}
+    return {"spec_version": SPEC_VERSION, "nodes": [source, *strips]}
+
+
+def meegxer_batch(pipe: dict[str, Any]) -> None:
+    from meegxer.core.batch import BatchScheduler
+    from meegxer.core.graph import Graph
+    from meegxer.core.registry import Registry
+
+    BatchScheduler().run(Graph.from_dict(pipe, Registry.from_entry_points()))
+
+
+def test_a_bids_input_and_writer_are_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: a BIDS input reads the recording as MeegXer's does (with its
+    events.tsv), and the BIDS writer puts the signal where MeegXer's does
+    (<dataset>/derivatives/meegxer/sub-01/eeg/…_desc-clean_eeg.set)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="highpass", low=1.0),
+        strip("r", "meegxer.nodes.rereference"),
+        strip("out", "meegxer.core.bids_writer"),
+    )
+    meegxer_batch(pipe)
+    target = (bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+              / "sub-01_task-rest_desc-clean_eeg.set")  # fmt: skip
+    want = mne.io.read_raw_eeglab(target, preload=True, verbose="error")
+    for leftover in target.parent.iterdir():  # the script writes them again
+        leftover.unlink()
+    text = export_mne(pipe)
+    assert "mne-bids" in next(ln for ln in text.splitlines() if "pip install" in ln)
+    assert "a recording file in a BIDS dataset" in text
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(text, "run_mne.py", "exec"), scope)
+    scope["pipeline"](str(recording))
+    got = mne.io.read_raw_eeglab(target, preload=True, verbose="error")
+    assert got.ch_names == want.ch_names
+    np.testing.assert_allclose(got.get_data(), want.get_data(), rtol=1e-6,
+                               atol=1e-12)  # fmt: skip
+    assert list(got.annotations.description) == list(want.annotations.description)
+    np.testing.assert_allclose(got.annotations.onset, want.annotations.onset)
+
+
+def test_the_ica_cleaning_template_exports() -> None:
+    """Beta B22: no template exported with --standalone."""
+    from meegxer.core.templates import template_pipeline
+
+    assert "def pipeline(path):" in export_mne(template_pipeline("ica_cleaning"))

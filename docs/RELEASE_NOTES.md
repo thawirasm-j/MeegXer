@@ -98,6 +98,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   "input file not found: <input>.set"; the window now asks for the recording
   (or BIDS dataset) and leaves out the writers whose file name was removed,
   as `meegxer run` does.
+- **The ICA cleaning template exports as a standalone MNE script** (beta
+  B22, part 1). The BIDS input and the BIDS writer now have MNE code: the
+  script reads one recording of a BIDS dataset (mne-bids, with its
+  `events.tsv`) and writes the cleaned signal where MeegXer's writer does
+  (`derivatives/meegxer/…_desc-clean_eeg.set`, without the sidecars).
 
 ### Changed
 

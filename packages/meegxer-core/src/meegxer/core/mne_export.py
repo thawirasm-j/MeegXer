@@ -525,6 +525,39 @@ def specparam_window(x, sfreq, names, fmin, fmax, aperiodic, bands, model,
         rows[i] = [*row, float(fm.get_metrics("gof")), float(fm.get_metrics("error"))]
     return rows, ("channel", "measure"), {"channel": names, "measure": measures}
 ''',
+    "read_bids": '''def read_bids(path):
+    """The BIDS recording at path as MeegXer's BIDS input reads it
+    (mne_bids.read_raw_bids: the dataset's events.tsv, channels.tsv and
+    electrodes), preloaded."""
+    bids_path = mne_bids.get_bids_path_from_fname(path)
+    raw = mne_bids.read_raw_bids(bids_path, verbose="error")
+    raw.load_data()
+    return raw
+''',
+    "bids_target": '''BIDS_ENTITIES = (("subject", "sub"), ("session", "ses"),
+                 ("task", "task"), ("acquisition", "acq"), ("run", "run"))
+
+
+def bids_target(path, desc, root=""):
+    """Where MeegXer's BIDS writers put the derivative files of the BIDS
+    recording at path (spec/bids-derivatives.md): root, else the dataset's
+    derivatives/meegxer, then sub-XX[/ses-YY]/eeg, each file named
+    sub-XX[_ses-YY]_task-ZZ[_acq-..][_run-N]_desc-DESC_<suffix>; the folder
+    and that stem."""
+    bids_path = mne_bids.get_bids_path_from_fname(path)
+    entities = {key: getattr(bids_path, key) for key, _ in BIDS_ENTITIES}
+    if not entities["subject"] or not entities["task"]:
+        raise SystemExit(f"{path}: a BIDS recording names sub- and task-")
+    root = root or os.path.join(str(bids_path.root), "derivatives", "meegxer")
+    folder = os.path.join(root, f"sub-{entities['subject']}")
+    if entities["session"]:
+        folder = os.path.join(folder, f"ses-{entities['session']}")
+    folder = os.path.join(folder, "eeg")
+    parts = [f"{short}-{entities[key]}" for key, short in BIDS_ENTITIES
+             if entities[key]]
+    os.makedirs(folder, exist_ok=True)
+    return folder, "_".join([*parts, f"desc-{desc}"])
+''',
     "write_features_tsv": '''def write_features_tsv(path, feats):
     """The windows as MeegXer's feature TSV: window_start, window_stop,
     timestamp, then one column per value named by its coordinates
@@ -1080,6 +1113,8 @@ HELPER_IMPORTS = {
     "input_ica": ("import numpy as np", "import warnings"),
     "ssvep_window": ("from scipy import signal",),
     "run_features": ("import inspect",),
+    "read_bids": ("import mne_bids",),
+    "bids_target": ("import mne_bids", "import os"),
 }
 
 SCRIPT = '''#!/usr/bin/env python3
@@ -1090,7 +1125,7 @@ It does what MeegXer's offline run of the pipeline does, without MeegXer
 
     python {file} RECORDING [-o OUT] [--epochs EPOCHS_OUT]
 
-RECORDING: a file mne.io.read_raw reads (.set, .edf, .bdf, .vhdr, .fif, ...).
+RECORDING: {recording}.
 OUT: the signal at the chain's end (.fif, .set or .edf); EPOCHS_OUT: the
 epochs of its Epochs strip (-epo.fif or .set).
 
@@ -1299,4 +1334,9 @@ def standalone_script(
         helpers="".join(f"\n{HELPERS[h]}\n" for h in helpers)
         + "".join(f"\n{d.rstrip()}\n\n" for d in definitions),
         body="\n".join(body),
+        recording=(
+            "a recording file in a BIDS dataset (sub-XX_task-YY_eeg.set, ...),\n"
+            "read with mne-bids" if parts and parts[0][1] == "meegxer.core.bids"
+            else "a file mne.io.read_raw reads (.set, .edf, .bdf, .vhdr, .fif, ...)"
+        ),
     )  # fmt: skip
