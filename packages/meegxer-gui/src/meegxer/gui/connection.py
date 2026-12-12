@@ -127,8 +127,9 @@ _WINDOWS_STATUS = {
 def exit_text(code: int) -> str:
     """A process's exit status in words: a Windows status in hex with what it
     means (beta B23: 3221225786 is 0xC000013A, interrupted), a POSIX
-    signal by name, else the number."""
-    if code < 0:
+    signal by name, else the number. A negative status is a signal on POSIX
+    only (Windows has no SIGKILL; there it stays a number)."""
+    if code < 0 and sys.platform != "win32":
         try:
             return f"status {code} (signal {signal.Signals(-code).name})"
         except ValueError:

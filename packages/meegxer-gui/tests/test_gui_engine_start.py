@@ -4,6 +4,7 @@ one line (and a dialog), not with a traceback."""
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 import pytest
@@ -18,7 +19,8 @@ def test_an_exit_status_is_said_in_words() -> None:
         "status 0xC000013A (interrupted, as by Ctrl+C or a closed console window)"
     )
     assert exit_text(0xC0000005) == "status 0xC0000005 (it crashed (access violation))"
-    assert exit_text(-9) == "status -9 (signal SIGKILL)"
+    killed = "status -9" if sys.platform == "win32" else "status -9 (signal SIGKILL)"
+    assert exit_text(-9) == killed
     assert exit_text(1) == "status 1"
 
 
