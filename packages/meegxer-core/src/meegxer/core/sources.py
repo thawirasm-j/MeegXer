@@ -993,6 +993,19 @@ class BidsSource(_RawSource):
         ],
     )
 
+    def export_code(self) -> ExportCode:
+        """mne_bids.read_raw_bids on the script's RECORDING, a file in a BIDS
+        dataset (its events.tsv and channels.tsv, as this input reads them; a
+        review made at import is not applied)."""
+        return ExportCode(
+            comment="read the BIDS recording (mne_bids.read_raw_bids, with its "
+                    "events.tsv; in volts; a review made at import is not "
+                    "applied)",
+            lines=("raw = read_bids(path)",),
+            helpers=("read_bids",),
+            packages=("mne-bids",),
+        )  # fmt: skip
+
     def _bids_path(self) -> mne_bids.BIDSPath:
         import mne_bids
 

@@ -5,6 +5,7 @@ yet is named; the script needs no MeegXer."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -693,3 +694,161 @@ def test_epochs_after_a_cut_keep_the_recording_s_clock(
                                atol=1e-20)  # fmt: skip
     assert events(got) == events(run(pipe, marked))
     assert [label for _, _, label in events(got)].count("rejected_epoch") == 1
+
+
+@pytest.fixture
+def bids_dataset(tmp_path: Path) -> Path:
+    """A BIDS dataset: one EEG recording (sub-01, task rest) with events."""
+    import mne_bids
+
+    names = ["Fp1", "Fz", "Cz", "Pz", "O1", "VEOG"]
+    info = mne.create_info(names, 250.0, ["eeg"] * 5 + ["eog"])
+    rng = np.random.default_rng(8)
+    raw = mne.io.RawArray(rng.standard_normal((6, 250 * 20)) * 1e-5, info,
+                          verbose="error")  # fmt: skip
+    raw.set_montage("standard_1020", on_missing="ignore", verbose="error")
+    # not in alphabetical order: MeegXer numbers labels as they first come
+    labels = ["stop", "go", "BAD_jump", "stop", "go"]
+    raw.set_annotations(mne.Annotations([2.0, 5.0, 7.3, 9.0, 13.0],
+                                        [0.0, 0.0, 0.8, 0.0, 0.0], labels))  # fmt: skip
+    raw.info["line_freq"] = 50
+    root = tmp_path / "bids"
+    path = mne_bids.BIDSPath(root=root, subject="01", task="rest", datatype="eeg")
+    mne_bids.write_raw_bids(raw, path, format="EDF", allow_preload=True,
+                            verbose="error")  # fmt: skip
+    return root
+
+
+def bids_pipe(root: Path, *strips: dict[str, Any]) -> dict[str, Any]:
+    params = {"root": str(root), "subject": "01", "task": "rest"}
+    source = {"id": "input", "node": "meegxer.core.bids", "params": params}
+    return {"spec_version": SPEC_VERSION, "nodes": [source, *strips]}
+
+
+def meegxer_batch(pipe: dict[str, Any]) -> None:
+    from meegxer.core.batch import BatchScheduler
+    from meegxer.core.graph import Graph
+    from meegxer.core.registry import Registry
+
+    BatchScheduler().run(Graph.from_dict(pipe, Registry.from_entry_points()))
+
+
+def test_a_bids_input_and_writer_are_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: a BIDS input reads the recording as MeegXer's does (with its
+    events.tsv), and the BIDS writer puts the signal where MeegXer's does
+    (<dataset>/derivatives/meegxer/sub-01/eeg/…_desc-clean_eeg.set)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="highpass", low=1.0),
+        strip("r", "meegxer.nodes.rereference"),
+        strip("out", "meegxer.core.bids_writer"),
+    )
+    meegxer_batch(pipe)
+    target = (bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+              / "sub-01_task-rest_desc-clean_eeg.set")  # fmt: skip
+    want = mne.io.read_raw_eeglab(target, preload=True, verbose="error")
+    for leftover in target.parent.iterdir():  # the script writes them again
+        leftover.unlink()
+    text = export_mne(pipe)
+    assert "mne-bids" in next(ln for ln in text.splitlines() if "pip install" in ln)
+    assert "a recording file in a BIDS dataset" in text
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(text, "run_mne.py", "exec"), scope)
+    scope["pipeline"](str(recording))
+    got = mne.io.read_raw_eeglab(target, preload=True, verbose="error")
+    assert got.ch_names == want.ch_names
+    np.testing.assert_allclose(got.get_data(), want.get_data(), rtol=1e-6,
+                               atol=1e-12)  # fmt: skip
+    assert list(got.annotations.description) == list(want.annotations.description)
+    np.testing.assert_allclose(got.annotations.onset, want.annotations.onset)
+
+
+def test_a_bids_epochs_writer_is_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: the BIDS epochs writer writes the epochs and each label's
+    ERP where MeegXer's does, as MeegXer's (the ERP study template's)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="bandpass", low=0.1, high=30.0),
+        strip("ep", "meegxer.nodes.epochs", tmin=-0.2, tmax=0.8),
+        {"id": "erp", "node": "meegxer.core.bids_epochs", "input": "ep:epochs",
+         "params": {}},
+    )  # fmt: skip
+    meegxer_batch(pipe)
+    folder = bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    stem = "sub-01_task-rest_desc-clean"
+    want = mne.read_epochs(folder / f"{stem}_epo.fif", verbose="error")
+    want_erps = mne.read_evokeds(folder / f"{stem}_ave.fif", verbose="error")
+    for leftover in folder.iterdir():  # the script writes them again
+        leftover.unlink()
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(export_mne(pipe), "run_mne.py", "exec"), scope)
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope["pipeline"](str(recording))
+    got = mne.read_epochs(folder / f"{stem}_epo.fif", verbose="error")
+    got_erps = mne.read_evokeds(folder / f"{stem}_ave.fif", verbose="error")
+    assert got.event_id == want.event_id == {"stop": 1, "go": 2}
+    np.testing.assert_array_equal(got.events, want.events)
+    np.testing.assert_allclose(got.get_data(), want.get_data(), rtol=1e-6,
+                               atol=1e-12)  # fmt: skip
+    assert [e.comment for e in got_erps] == [e.comment for e in want_erps]
+    for a, b in zip(got_erps, want_erps, strict=True):
+        assert a.nave == b.nave
+        np.testing.assert_allclose(a.data, b.data, rtol=1e-6, atol=1e-12)
+
+
+def test_features_after_a_cut_into_bids_are_meegxer_s(bids_dataset: Path) -> None:
+    """Beta B22: windows after Reject segments start again at each piece, on
+    the recording's clock, as MeegXer's, and the BIDS feature writer writes
+    MeegXer's table (the resting-state template's chain)."""
+    pipe = bids_pipe(
+        bids_dataset,
+        strip("f", "meegxer.nodes.fir_filter", kind="bandpass", low=1.0, high=40.0),
+        strip("r", "meegxer.nodes.rereference"),
+        strip("cut", "meegxer.core.reject_segments"),
+        strip("psd", "meegxer.nodes.psd", window=2.0, step=2.0),
+        {"id": "psd_out", "node": "meegxer.core.bids_features", "input": "psd",
+         "params": {}},
+        {"id": "bands", "node": "meegxer.nodes.band_power", "input": "cut",
+         "params": {"window": 2.0, "step": 1.5}},
+        {"id": "bands_out", "node": "meegxer.core.bids_features",
+         "input": "bands", "params": {}},
+    )  # fmt: skip
+    meegxer_batch(pipe)
+    folder = bids_dataset / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    tables = [folder / f"sub-01_task-rest_desc-clean_{s}_features.tsv"
+              for s in ("psd", "bands")]  # fmt: skip
+    want = [t.read_text() for t in tables]
+    for leftover in folder.iterdir():  # the script writes them again
+        leftover.unlink()
+    scope: dict[str, Any] = {"__name__": "exported"}
+    exec(compile(export_mne(pipe), "run_mne.py", "exec"), scope)
+    recording = next((bids_dataset / "sub-01" / "eeg").glob("*_eeg.edf"))
+    scope["pipeline"](str(recording))
+    for table, text in zip(tables, want, strict=True):
+        rows = [line.split("\t") for line in text.splitlines()]
+        got = [line.split("\t") for line in table.read_text().splitlines()]
+        assert [r[:3] for r in got] == [r[:3] for r in rows]  # windows, onsets
+        assert ["2025", "2525", "8.1"] in [r[:3] for r in rows]  # after the cut
+        np.testing.assert_allclose(np.array([r[3:] for r in got[1:]], float),
+                                   np.array([r[3:] for r in rows[1:]], float),
+                                   rtol=1e-7)  # fmt: skip
+        assert got[0] == rows[0]  # the columns
+        units = json.loads(table.with_suffix(".json").read_text())
+        assert units["onset"]["Units"] == "s"
+
+
+@pytest.mark.parametrize("name", ["ica_cleaning", "erp", "rest"])
+def test_the_templates_export(name: str) -> None:
+    """Beta B22: no template exported with --standalone."""
+    from meegxer.core.templates import template_pipeline
+
+    assert "def pipeline(path):" in export_mne(template_pipeline(name))
+
+
+def test_a_live_template_says_it_is_live() -> None:
+    """Beta B22: SSVEP BCI reads LSL and presses keys: no script, and why."""
+    from meegxer.core.templates import template_pipeline
+
+    with pytest.raises(NotExportable, match="this pipeline is live"):
+        export_mne(template_pipeline("ssvep_bci"))

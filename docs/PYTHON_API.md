@@ -106,7 +106,9 @@ epochs (or None), and each feature strip's windows by its id (decided
 2026-11-27: NumPy arrays): `windows` (start and stop samples), `timestamps`,
 `values` (windows x channels x features), `dims`, `coords` and `unit`; a
 feature TSV writer writes them as MeegXer's, byte for byte. Strips with such
-code so far: the File input, the
+code so far: the File input, the BIDS input (the
+script then reads one recording file of a BIDS dataset, with mne-bids and
+its `events.tsv`), the
 IIR and FIR filters (causal and zero-phase), notch, re-reference, pick
 channels, resample, interpolate bad channels, CSD, ICA with ICLabel (fitted
 again on the recording; a `.set` writer after it stores the decomposition,
@@ -130,9 +132,16 @@ relabelled), Reject segments (the marked spans cut and the pieces joined
 with a `boundary` at each cut, the events shifted over the cuts, as
 MeegXer's output; an epoch across a cut left out; only strips that take
 each sample on its own may follow it: Epochs, the review strips,
-re-reference, pick channels, interpolate bad channels, CSD and the
-writers, any other is named), the `.set`, `.edf`, feature TSV
-and epochs writers, and custom Python scripts: a script's source is
+re-reference, pick channels, interpolate bad channels, CSD, the
+writers, and the PSD, band power, Morlet, specparam, connectivity and
+complexity strips, whose windows start again at each piece, on the
+recording's clock, as MeegXer's; any other is named), the `.set`, `.edf`, feature TSV
+and epochs writers, the BIDS writer (the signal as
+`…_desc-clean_eeg.set` where MeegXer's writer puts it, in the recording's
+dataset's `derivatives/meegxer`; not the sidecars MeegXer adds) and the
+BIDS epochs writer (`…_epo.fif` and each label's ERP in `…_ave.fif`, there
+too), the BIDS feature writer (MeegXer's `…_<strip>_features.tsv`, its
+sidecar with the units only), and custom Python scripts: a script's source is
 inlined (as a module of its own, with its SHA-256) and called as MeegXer
 calls it, `process(raw, ...)`, `process_epochs(epochs, ...)`,
 `features(data, ...)` on MeegXer's windows (its `UNITS` in the sidecar), and

@@ -127,7 +127,15 @@ class Epochs(Processor):
                    f"epochs = mne.Epochs(raw, events, event_id, tmin={tmin!r}, "
                    f"tmax={tmax!r}, baseline={baseline!r}, picks='all', "
                    f"reject_by_annotation={bool(reject)}, preload=True, "
-                   "verbose='error')"),
+                   "verbose='error')",
+                   # labels numbered as they first come, as MeegXer's (MNE:
+                   # alphabetically; the ERPs' order follows it, beta B22)
+                   "names = {v: k for k, v in epochs.event_id.items()}",
+                   "order = list(dict.fromkeys(epochs.events[:, 2].tolist()))",
+                   "epochs.events[:, 2] = [order.index(c) + 1 "
+                   "for c in epochs.events[:, 2]]",
+                   "epochs.event_id = {names[c]: k + 1 "
+                   "for k, c in enumerate(order)}"),
         )  # fmt: skip
 
     def for_mode(self, params: Params, mode: Mode) -> Processor:

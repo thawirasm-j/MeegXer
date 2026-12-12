@@ -41,16 +41,22 @@ class ExportCode:
     with_ica: ExportCode | None = None
 
 
-# strips that may follow a Reject segments strip: each sample on its own
-# (the others would run across the cuts, where MeegXer starts them again)
+# strips that may follow a Reject segments strip: each sample on its own, or
+# windows started again at each piece (``windowed``, as MeegXer starts them);
+# the others would run across the cuts, where MeegXer starts them again
 AFTER_A_CUT = frozenset({
     "meegxer.nodes.epochs", "meegxer.core.epoch_review", "meegxer.core.review",
     "meegxer.core.reject_segments", "meegxer.nodes.rereference",
     "meegxer.nodes.pick_channels", "meegxer.nodes.interpolate_bads",
     "meegxer.nodes.csd", "meegxer.nodes.channel_maths", "meegxer.nodes.maths",
+    "meegxer.nodes.psd", "meegxer.nodes.band_power", "meegxer.nodes.morlet",
+    "meegxer.nodes.specparam", "meegxer.nodes.connectivity",
+    "meegxer.nodes.complexity",
 })  # fmt: skip
 # in a strip's lines, its node id (a Review strip names its marks file by it)
 STRIP_ID = "__strip_id__"
+# ... and the node its input comes from, ":" as "-" (a BIDS feature table's name)
+STRIP_INPUT = "__strip_input__"
 
 
 class NotExportable(ValueError):
@@ -399,20 +405,23 @@ def eog_channels(raw, picks, eog):
 ''',
     "windowed": '''def windowed(raw, picks, window, step, compute, unit):
     """A feature strip's windows, as MeegXer cuts them: window seconds every
-    step seconds from the first sample, bad channels kept. compute(x, sfreq,
-    names) gives one window's (values, dims, coords); unit is every value's
-    unit, or (dim, units) when each entry of dim has its own."""
+    step seconds from the first sample (after Reject segments, from the
+    first of each piece, on the recording's clock), bad channels kept.
+    compute(x, sfreq, names) gives one window's (values, dims, coords); unit
+    is every value's unit, or (dim, units) when each entry of dim has its own."""
     sfreq = raw.info["sfreq"]
     n, hop = max(1, round(window * sfreq)), max(1, round(step * sfreq))
     x, names = raw.get_data(picks=picks), tuple(raw.ch_names[i] for i in picks)
     out = {"windows": [], "timestamps": [], "values": [], "dims": (),
            "coords": {}, "unit": unit}
-    for start in range(0, x.shape[1] - n + 1, hop):
-        values, out["dims"], out["coords"] = compute(x[:, start : start + n],
-                                                     sfreq, names)
-        out["windows"].append((start, start + n))
-        out["timestamps"].append(0.0 + start / sfreq)  # seconds from the start
-        out["values"].append(values)
+    pieces = getattr(raw, "_meegxer_pieces", None) or [(0, 0, x.shape[1])]
+    for first, at, length in pieces:  # (clock sample, position, samples)
+        for start in range(0, length - n + 1, hop):
+            values, out["dims"], out["coords"] = compute(
+                x[:, at + start : at + start + n], sfreq, names)
+            out["windows"].append((first + start, first + start + n))
+            out["timestamps"].append(0.0 + (first + start) / sfreq)  # seconds
+            out["values"].append(values)
     out["values"] = np.array(out["values"])  # windows x the window's dims
     if callable(unit):  # from the coordinates (a feature script's UNITS)
         out["unit"] = unit(out["coords"]) if out["windows"] else ""
@@ -524,6 +533,75 @@ def specparam_window(x, sfreq, names, fmin, fmax, aperiodic, bands, model,
                        if len(inside) else [np.nan] * 3)
         rows[i] = [*row, float(fm.get_metrics("gof")), float(fm.get_metrics("error"))]
     return rows, ("channel", "measure"), {"channel": names, "measure": measures}
+''',
+    "read_bids": '''def read_bids(path):
+    """The BIDS recording at path as MeegXer's BIDS input reads it
+    (mne_bids.read_raw_bids: the dataset's events.tsv, channels.tsv and
+    electrodes), preloaded."""
+    bids_path = mne_bids.get_bids_path_from_fname(path)
+    raw = mne_bids.read_raw_bids(bids_path, verbose="error")
+    raw.load_data()
+    return raw
+''',
+    "bids_target": '''BIDS_ENTITIES = (("subject", "sub"), ("session", "ses"),
+                 ("task", "task"), ("acquisition", "acq"), ("run", "run"))
+
+
+def bids_target(path, desc, root=""):
+    """Where MeegXer's BIDS writers put the derivative files of the BIDS
+    recording at path (spec/bids-derivatives.md): root, else the dataset's
+    derivatives/meegxer, then sub-XX[/ses-YY]/eeg, each file named
+    sub-XX[_ses-YY]_task-ZZ[_acq-..][_run-N]_desc-DESC_<suffix>; the folder
+    and that stem."""
+    bids_path = mne_bids.get_bids_path_from_fname(path)
+    entities = {key: getattr(bids_path, key) for key, _ in BIDS_ENTITIES}
+    if not entities["subject"] or not entities["task"]:
+        raise SystemExit(f"{path}: a BIDS recording names sub- and task-")
+    root = root or os.path.join(str(bids_path.root), "derivatives", "meegxer")
+    folder = os.path.join(root, f"sub-{entities['subject']}")
+    if entities["session"]:
+        folder = os.path.join(folder, f"ses-{entities['session']}")
+    folder = os.path.join(folder, "eeg")
+    parts = [f"{short}-{entities[key]}" for key, short in BIDS_ENTITIES
+             if entities[key]]
+    os.makedirs(folder, exist_ok=True)
+    return folder, "_".join([*parts, f"desc-{desc}"])
+''',
+    "write_bids_features": '''def write_bids_features(path, feats, sfreq):
+    """The windows as MeegXer's BIDS feature table: window_start,
+    window_stop, onset (s), then one column per value named by its
+    coordinates (Fz|10.0); the values' units in its JSON sidecar."""
+    if not feats["windows"]:
+        print(f"no windows: {path} not written")
+        return
+    shape = feats["values"].shape[1:]
+    axes = [[str(v) for v in feats["coords"].get(dim, range(size))]
+            for dim, size in zip(feats["dims"], shape)]
+    grid = np.array(np.meshgrid(*axes, indexing="ij")).reshape(len(axes), -1)
+    columns = ["|".join(col) for col in grid.T]
+    unit = feats["unit"]
+    if isinstance(unit, str):
+        units = [unit] * len(columns)
+    else:
+        axis = feats["dims"].index(unit[0])
+        units = [unit[1][i] for i in np.indices(shape)[axis].ravel()]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        out = csv.writer(fh, delimiter="\\t", lineterminator="\\n")
+        out.writerow(["window_start", "window_stop", "onset", *columns])
+        for (start, stop), values in zip(feats["windows"], feats["values"]):
+            out.writerow([str(start), str(stop), repr(start / sfreq),
+                          *("n/a" if np.isnan(v) else repr(float(v))
+                            for v in values.ravel())])
+    sidecar = {"Dimensions": list(feats["dims"]),
+               "window_start": {"Description": "First sample of the window",
+                                "Units": "sample"},
+               "window_stop": {"Description": "Sample after the window",
+                               "Units": "sample"},
+               "onset": {"Description": "Window start", "Units": "s"},
+               **{c: {"Units": u} for c, u in zip(columns, units) if u}}
+    with open(path[:-4] + ".json", "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(sidecar, indent=2) + "\\n")
+    print(f"wrote {path}")
 ''',
     "write_features_tsv": '''def write_features_tsv(path, feats):
     """The windows as MeegXer's feature TSV: window_start, window_stop,
@@ -1080,6 +1158,9 @@ HELPER_IMPORTS = {
     "input_ica": ("import numpy as np", "import warnings"),
     "ssvep_window": ("from scipy import signal",),
     "run_features": ("import inspect",),
+    "write_bids_features": ("import csv", "import json", "import numpy as np"),
+    "read_bids": ("import mne_bids",),
+    "bids_target": ("import mne_bids", "import os"),
 }
 
 SCRIPT = '''#!/usr/bin/env python3
@@ -1090,7 +1171,7 @@ It does what MeegXer's offline run of the pipeline does, without MeegXer
 
     python {file} RECORDING [-o OUT] [--epochs EPOCHS_OUT]
 
-RECORDING: a file mne.io.read_raw reads (.set, .edf, .bdf, .vhdr, .fif, ...).
+RECORDING: {recording}.
 OUT: the signal at the chain's end (.fif, .set or .edf); EPOCHS_OUT: the
 epochs of its Epochs strip (-epo.fif or .set).
 
@@ -1162,6 +1243,13 @@ def standalone_script(
     from meegxer.core.stage import Stage
 
     graph = load_session(document, Registry.from_entry_points()).graph
+    source = graph.source.manifest
+    if not source.runs_offline:  # an LSL input: no recording file to read
+        raise NotExportable(
+            f"this pipeline is live (its input, {graph.source.id}, is "
+            f"{source.name}): a standalone MNE script reads a recording file; "
+            "`meegxer export` (needs MeegXer) runs it"
+        )
     missing: list[str] = []
     parts: list[tuple[str, str, ExportCode, tuple[str, ...] | None]] = []
     last_signal = None  # the node the chain's signal comes from
@@ -1218,7 +1306,9 @@ def standalone_script(
                 helpers=(*code.helpers, "cut_marked", "stream_sample"),
             )
         # a strip that needs its own id (a review's marks file is named by it)
+        upstream = repr(str(node.input or "").replace(":", "-"))
         code = replace(code, lines=tuple(line.replace(STRIP_ID, repr(node.id))
+                                         .replace(STRIP_INPUT, upstream)
                                          for line in code.lines))  # fmt: skip
         if any(line.startswith("epochs = ") for line in code.lines):
             epochs_from = node.id  # its epochs are what `epochs` holds now
@@ -1299,4 +1389,9 @@ def standalone_script(
         helpers="".join(f"\n{HELPERS[h]}\n" for h in helpers)
         + "".join(f"\n{d.rstrip()}\n\n" for d in definitions),
         body="\n".join(body),
+        recording=(
+            "a recording file in a BIDS dataset (sub-XX_task-YY_eeg.set, ...),\n"
+            "read with mne-bids" if parts and parts[0][1] == "meegxer.core.bids"
+            else "a file mne.io.read_raw reads (.set, .edf, .bdf, .vhdr, .fif, ...)"
+        ),
     )  # fmt: skip

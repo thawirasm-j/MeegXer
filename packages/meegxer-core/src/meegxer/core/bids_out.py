@@ -13,7 +13,7 @@ import csv
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import metadata
 from pathlib import Path
 from typing import Any, ClassVar
@@ -34,6 +34,7 @@ from meegxer.core.epochs_out import (
     write_epochs,
 )
 from meegxer.core.manifest import SPEC_VERSION, Manifest
+from meegxer.core.mne_export import STRIP_INPUT, ExportCode
 from meegxer.core.node import AnyBlock, Sink, Source
 from meegxer.core.ports import PortTypeError
 from meegxer.core.recording import describe
@@ -394,6 +395,36 @@ class BidsWriter(_BidsSink):
         self._events: tuple[Event, ...] | None = None  # the rail's, at the writer
         self.target: Target | None = None
 
+    def export_code(self) -> ExportCode:
+        """The signal as <stem>_eeg.set where this writer puts it for the
+        script's RECORDING (bids_target), with an ICA strip's decomposition;
+        not its sidecars (MeegXer's own run writes those)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        lines = [
+            f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+            "out = os.path.join(folder, stem + '_eeg.set')",
+        ]
+        write = "raw.export(out, fmt='eeglab', overwrite=True, verbose='error')"
+        keep = not self.params["overwrite"]
+
+        def code(writes: list[str], helpers: tuple[str, ...]) -> ExportCode:
+            return ExportCode(
+                comment="write the signal into the BIDS derivatives "
+                        f"(<stem>_desc-{desc}_eeg.set, mne.export; not the "
+                        "sidecars MeegXer's run adds)"
+                        + ("; an existing file is kept" if keep else ""),
+                lines=(*lines, *(["if not os.path.exists(out):",
+                                  *(f"    {w}" for w in writes)]
+                                 if keep else writes)),
+                imports=("import os",),
+                helpers=("bids_target", *helpers),
+                packages=("mne-bids",),
+            )  # fmt: skip
+
+        return replace(code([write], ()), with_ica=code(
+            [write, "if ica is not None:", "    add_ica_to_set(out, raw, ica)"],
+            ("add_ica_to_set",)))  # fmt: skip
+
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, Block):
             raise PortTypeError(f"{self.manifest.name} accepts Signal blocks only")
@@ -535,6 +566,27 @@ class BidsFeatures(_BidsSink):
         super().__init__(params)
         self._blocks: list[FeatureBlock] = []
 
+    def export_code(self) -> ExportCode:
+        """The windows as <stem>_<strip>_features.tsv where this writer puts
+        them for the script's RECORDING (bids_target), with the values' units
+        in its sidecar (MeegXer's names the strip and its settings too)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        out = f"os.path.join(folder, stem + '_' + {STRIP_INPUT} + '_features.tsv')"
+        write = "write_bids_features(out, feats, raw.info['sfreq'])"
+        keep = not self.params["overwrite"]
+        return ExportCode(
+            comment="write the feature windows into the BIDS derivatives "
+                    "(<stem>_<strip>_features.tsv, MeegXer's table)"
+                    + ("; an existing file is kept" if keep else ""),
+            lines=(f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+                   f"out = {out}",
+                   *(["if not os.path.exists(out):", f"    {write}"] if keep
+                     else [write])),
+            imports=("import os",),
+            helpers=("bids_target", "write_bids_features"),
+            packages=("mne-bids",),
+        )  # fmt: skip
+
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, FeatureBlock):
             raise PortTypeError(f"{self.manifest.name} accepts Features blocks only")
@@ -598,6 +650,34 @@ class BidsEpochs(_BidsSink):
     def __init__(self, params: Mapping[str, object] | None = None) -> None:
         super().__init__(params)
         self._windows: list[FeatureBlock] = []
+
+    def export_code(self) -> ExportCode:
+        """The epochs as <stem>_epo.fif and their ERPs per label as
+        <stem>_ave.fif where this writer puts them for the script's RECORDING
+        (bids_target); not the sidecar (MeegXer's own run writes it)."""
+        desc, root = str(self.params["desc"] or "clean"), str(self.params["root"])
+        writes = [
+            "epochs.save(out, overwrite=True, verbose='error')",
+            "erps = [epochs[label].average() for label in epochs.event_id]",
+            "for erp, label in zip(erps, epochs.event_id):",
+            "    erp.comment = label",
+            "mne.write_evokeds(os.path.join(folder, stem + '_ave.fif'), erps, "
+            "overwrite=True, verbose='error')",
+        ]
+        keep = not self.params["overwrite"]
+        return ExportCode(
+            comment="write the epochs and each label's ERP into the BIDS "
+                    f"derivatives (<stem>_desc-{desc}_epo.fif, _ave.fif; not "
+                    "the sidecar MeegXer's run adds)"
+                    + ("; an existing file is kept" if keep else ""),
+            lines=(f"folder, stem = bids_target(path, {desc!r}, {root!r})",
+                   "out = os.path.join(folder, stem + '_epo.fif')",
+                   *(["if not os.path.exists(out):",
+                      *(f"    {w}" for w in writes)] if keep else writes)),
+            imports=("import os",),
+            helpers=("bids_target",),
+            packages=("mne-bids",),
+        )  # fmt: skip
 
     def write(self, block: AnyBlock) -> None:
         if not isinstance(block, FeatureBlock) or block.dims[:1] != ("epoch",):

@@ -98,6 +98,23 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   "input file not found: <input>.set"; the window now asks for the recording
   (or BIDS dataset) and leaves out the writers whose file name was removed,
   as `meegxer run` does.
+- **The ICA cleaning template exports as a standalone MNE script** (beta
+  B22, part 1). The BIDS input and the BIDS writer now have MNE code: the
+  script reads one recording of a BIDS dataset (mne-bids, with its
+  `events.tsv`) and writes the cleaned signal where MeegXer's writer does
+  (`derivatives/meegxer/…_desc-clean_eeg.set`, without the sidecars).
+- **The ERP study template exports as a standalone MNE script** (beta B22,
+  part 2): the BIDS epochs writer writes the epochs and each label's ERP
+  where MeegXer's does. The Epochs strip's script now numbers the labels as
+  they first come, as MeegXer does (it numbered them alphabetically, so the
+  ERPs came in another order); on ERP CORE's flanker subject the script's
+  ERPs are MeegXer's to 1e-12 V.
+- **The resting-state template exports as a standalone MNE script** (beta
+  B22, part 3), so the three offline templates now all export; SSVEP BCI is
+  live and needs MeegXer. After Reject segments, the PSD, band power, Morlet,
+  specparam, connectivity and complexity strips may follow in a script:
+  their windows start again at each piece, on the recording's clock, as
+  MeegXer's. The BIDS feature writer writes MeegXer's table.
 
 ### Changed
 
