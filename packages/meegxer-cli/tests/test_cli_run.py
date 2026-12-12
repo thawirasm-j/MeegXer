@@ -64,6 +64,39 @@ def test_run_filters_a_set_file(tmp_path: Path) -> None:
     assert "from cache: hp, notch, car" in again.output
 
 
+def test_o_replaces_the_pipelines_own_recording_writers(tmp_path: Path) -> None:
+    """Beta B8: -o added a writer beside the pipeline's own, so a template
+    with a BIDS writer also wrote into a derivatives folder, and on a file
+    not named the BIDS way failed ("BIDS output needs subject and task").
+    Now -o says where the recording goes; a feature table still writes."""
+    raw = tmp_path / "plain.set"
+    make = write_json(tmp_path / "make.json", [
+        {"node": "meegxer.core.synthetic", "params": {"duration": 4, "sfreq": 250}},
+        {"node": "meegxer.core.set_writer", "params": {"path": str(raw)}},
+    ])  # fmt: skip
+    assert runner.invoke(app, ["run", str(make)]).exit_code == 0
+    own, table = tmp_path / "own.set", tmp_path / "bp.tsv"
+    pipeline = write_json(tmp_path / "p.json", [
+        {"id": "input", "node": "meegxer.core.file"},
+        {"id": "hp", "node": "meegxer.nodes.iir_filter",
+         "params": {"kind": "highpass", "low": 1.0}},
+        {"id": "bids", "node": "meegxer.core.bids_writer"},
+        {"id": "file", "node": "meegxer.core.set_writer",
+         "params": {"path": str(own)}},
+        {"id": "bp", "node": "meegxer.nodes.band_power", "input": "hp"},
+        {"id": "table", "node": "meegxer.core.feature_tsv", "input": "bp",
+         "params": {"path": str(table)}},
+    ])  # fmt: skip
+    out = tmp_path / "out.set"
+    result = runner.invoke(app, ["run", str(pipeline), "-i", str(raw),
+                                 "-o", str(out)])  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "note: bids not written" in result.output
+    assert "note: file not written" in result.output
+    assert out.is_file() and table.is_file() and not own.exists()
+    assert not (tmp_path / "derivatives").exists()
+
+
 def test_run_reports_errors(tmp_path: Path) -> None:
     pipeline = write_json(tmp_path / "p.json", [{"node": "meegxer.core.file"}])
     result = runner.invoke(app, ["run", str(pipeline), "-i", str(tmp_path / "no.set")])
