@@ -20,6 +20,7 @@ the ``meegxer.node_providers`` group that returns node classes.
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Iterable, Mapping
 from importlib.metadata import EntryPoint, entry_points
 
@@ -106,8 +107,11 @@ class Registry:
         try:
             return self._classes[canonical_name(name)]
         except KeyError:
+            close = difflib.get_close_matches(name, self._classes, n=3)
+            hint = f"did you mean {', '.join(close)}? " if close else ""
             raise UnknownNodeError(
-                f"no installed node named {name!r}; available: {sorted(self._classes)}"
+                f"no installed node named {name!r}; {hint}`meegxer nodes` lists "
+                "the available ones"
             ) from None
 
     def names(self) -> list[str]:

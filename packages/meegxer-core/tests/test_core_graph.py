@@ -111,8 +111,9 @@ def test_port_type_mismatch_rejected() -> None:
 
 
 def test_unknown_node() -> None:
-    with pytest.raises(UnknownNodeError, match="available"):
+    with pytest.raises(UnknownNodeError, match="`meegxer nodes` lists") as info:
         Graph.from_dict(pipeline(SRC, {"node": "test.missing"}), REGISTRY)
+    assert "meegxer.core.set_writer" not in str(info.value)  # not all (beta B24)
 
 
 def test_replace_keeps_wiring(tmp_path: Path) -> None:

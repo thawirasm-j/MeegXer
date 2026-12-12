@@ -55,8 +55,12 @@ def test_cli_reports_daemon_errors(control: str) -> None:
     assert bad.exit_code == 1 and "name=value" in bad.output
 
 
-def test_cli_times_out_without_daemon() -> None:
+def test_cli_times_out_without_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A token but no daemon answering: the call times out (without a token
+    the CLI says at once that there is no daemon, test_cli_run)."""
     from meegxer.core import control as control_module
+
+    monkeypatch.setenv("MEEGXER_TOKEN", "a-token-but-no-daemon")
 
     original = control_module.ControlClient.__init__
 

@@ -713,7 +713,16 @@ def read_session(path: str | Path) -> dict[str, Any]:
     """A session file with its relative paths resolved against its folder. A
     plain pipeline file is read as a session holding only that pipeline."""
     path = Path(path)
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:  # beta B24
+        what = "not text" if isinstance(exc, UnicodeDecodeError) else str(exc)
+        raise SessionError(
+            f"{path} is not a pipeline or session file: it is not valid JSON ({what})"
+        ) from exc
+    if not isinstance(data, dict):
+        raise SessionError(f"{path} is not a pipeline or session file: it holds "
+                           "no JSON object")  # fmt: skip
     if not is_session(data):
         return {"meegxer_session": SESSION_FORMAT, "pipeline": data}
     base = path.resolve().parent

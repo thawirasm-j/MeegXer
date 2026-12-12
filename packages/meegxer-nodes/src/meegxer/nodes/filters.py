@@ -157,7 +157,7 @@ def _check_band(name: str, freq: float, sfreq: float) -> float:
     nyquist = sfreq / 2
     if not 0 < freq < nyquist:
         raise ValueError(
-            f"{name}={freq} Hz must lie between 0 and Nyquist ({nyquist} Hz)"
+            f"{name}={freq} Hz must be above 0 and below Nyquist ({nyquist} Hz)"
         )
     return freq
 

@@ -521,7 +521,7 @@ def hilbert_fir(delay: int, low: float, sfreq: float) -> np.ndarray:
     ``low`` to Nyquist minus ``low`` (Parks-McClellan, ``scipy.signal.remez``)."""
     nyquist = sfreq / 2
     if not 0 < low < nyquist / 2:
-        raise ValueError(f"low must lie between 0 and a quarter of the sampling "
+        raise ValueError(f"low must be above 0 and below a quarter of the sampling "
                          f"rate ({nyquist / 2:g} Hz)")  # fmt: skip
     taps = sps.remez(2 * delay + 1, [low, nyquist - low], [1.0], type="hilbert",
                      fs=sfreq, maxiter=200)  # fmt: skip

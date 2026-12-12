@@ -67,7 +67,7 @@ def remove_token(control_endpoint: str, token: str) -> None:
 
 def missing_token_hint(control_endpoint: str) -> str:
     return (
-        f"no token for {control_endpoint} at {token_path(control_endpoint)}: "
+        f"no token for {control_endpoint} at {token_path(control_endpoint).resolve()}: "
         "is the daemon running under your account? (or set MEEGXER_TOKEN)"
     )
 

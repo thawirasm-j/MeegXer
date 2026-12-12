@@ -209,3 +209,58 @@ def test_export_standalone_writes_mne_code(tmp_path: Path) -> None:
     refused = runner.invoke(app, ["export", str(ica), "--standalone"])
     assert refused.exit_code == 1
     assert "e1 (meegxer.nodes.eog_regression)" in refused.output
+
+
+def test_messages_from_the_windows_beta(tmp_path: Path) -> None:
+    """Beta B24: the wording of the command line's messages."""
+    # the node list's columns line up, the longest name too
+    lines = runner.invoke(app, ["nodes"]).output.splitlines()
+    roles = {line.index(" processor ") for line in lines if " processor " in line}
+    assert len(roles) == 1
+    # the pipeline's own writer says what it wrote, as -o does
+    written = tmp_path / "rec.set"
+    make = write_json(tmp_path / "make.json", [
+        {"node": "meegxer.core.synthetic", "params": {"duration": 2}},
+        {"node": "meegxer.core.set_writer", "params": {"path": str(written)}},
+    ])  # fmt: skip
+    result = runner.invoke(app, ["run", str(make)])
+    assert result.exit_code == 0 and f"wrote {written}" in result.output
+    # a file that is not JSON is named, with what is wrong
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"spec_version": "1.0.0",\n')
+    result = runner.invoke(app, ["run", str(bad)])
+    assert result.exit_code == 1
+    assert f"{bad} is not a pipeline or session file" in result.output
+    bad.write_bytes(b"\x80\x81")
+    assert (
+        "it is not valid JSON (not text)"
+        in runner.invoke(app, ["run", str(bad)]).output
+    )
+    # an unknown strip: close names and where to see them all, not all 57
+    unknown = write_json(tmp_path / "unknown.json", [
+        {"node": "meegxer.core.synthetic"},
+        {"node": "meegxer.nodes.iir_filtr"},
+    ])  # fmt: skip
+    said = runner.invoke(app, ["run", str(unknown)]).output
+    assert "did you mean meegxer.nodes.iir_filter" in said
+    assert "`meegxer nodes` lists" in said and "meegxer.core.bids" not in said
+    # plain flags have no --no- twin (they took half the help's width)
+    help_text = runner.invoke(app, ["run", "--help"], terminal_width=200).output
+    assert "--overwrite" in help_text and "--no-overwrite" not in help_text
+    assert "--no-sterile" in help_text  # a real choice over the setting
+    # a development checkout says so
+    assert "development checkout" in runner.invoke(app, ["version"]).output
+
+
+def test_status_without_a_daemon_answers_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Beta B24: it waited 5 s for a daemon that has no token to answer."""
+    import time
+
+    monkeypatch.delenv("MEEGXER_TOKEN", raising=False)
+    start = time.monotonic()
+    result = runner.invoke(app, ["status", "--control", "tcp://127.0.0.1:1"])
+    assert result.exit_code == 1
+    assert "no MeegXer daemon at tcp://127.0.0.1:1" in result.output
+    assert time.monotonic() - start < 2.0

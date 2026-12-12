@@ -172,8 +172,8 @@ def test_notch_harmonics_stop_below_nyquist() -> None:
 def test_invalid_frequencies_raise(
     processor: IIRFilter | NotchFilter, params: dict[str, object]
 ) -> None:
-    with pytest.raises(ValueError):
-        run(processor, recording(1.0), **params)
+    with pytest.raises(ValueError, match=r"must be (above 0 and )?below"):
+        run(processor, recording(1.0), **params)  # 0 is not "between" (beta B24)
 
 
 def test_zero_phase_variants_are_offline_only_with_same_params() -> None:
