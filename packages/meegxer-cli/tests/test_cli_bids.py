@@ -57,6 +57,33 @@ def test_all_subjects_continue_past_a_failure_and_resume(tmp_path: Path) -> None
     assert redo.exit_code == 0 and "done 2, skipped 0, failed 0" in redo.output
 
 
+def test_another_pipeline_into_the_same_derivatives_fails(tmp_path: Path) -> None:
+    """Beta B12: a different pipeline run into derivatives an earlier one
+    wrote said "already done, skipped" for every recording and exited 0;
+    now each fails, its files kept, until --overwrite."""
+    root = dataset(tmp_path / "ds", ("01", "02"))
+    first = runner.invoke(app, ["run", str(pipeline(tmp_path / "a.json")),
+                                "--bids", str(root)])  # fmt: skip
+    assert first.exit_code == 0, first.output
+    deriv = root / "derivatives" / "meegxer" / "sub-01" / "eeg"
+    clean = deriv / "sub-01_task-rest_desc-clean_eeg.set"
+    before = clean.read_bytes()
+    other = tmp_path / "b.json"
+    data = json.loads(pipeline(other).read_text())
+    data["nodes"][1]["params"]["low"] = 2.0
+    other.write_text(json.dumps(data))
+    second = runner.invoke(app, ["run", str(other), "--bids", str(root)])
+    assert second.exit_code == 1, second.output
+    assert "done 0, skipped 0, failed 2" in second.output
+    assert "already processed by another pipeline" in second.output
+    assert "--overwrite" in second.output
+    assert clean.read_bytes() == before  # kept
+    replaced = runner.invoke(app, ["run", str(other), "--bids", str(root),
+                                   "--overwrite"])  # fmt: skip
+    assert replaced.exit_code == 0 and "done 2, skipped 0" in replaced.output
+    assert clean.read_bytes() != before
+
+
 def test_single_recording_with_bids_out(tmp_path: Path) -> None:
     root = dataset(tmp_path / "ds", ("05",))
     edf = root / "sub-05" / "eeg" / "sub-05_task-rest_eeg.edf"

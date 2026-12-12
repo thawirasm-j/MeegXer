@@ -53,6 +53,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   window on a 61 s recording ran for minutes at one full core with no
   output: every output sample summed all 160,001 taps. SciPy now picks the
   faster way (an FFT for long windows): the same result, in under a second.
+- **Another pipeline's derivatives are not taken as done** (beta B12).
+  Running a different pipeline into derivatives an earlier one wrote said
+  *already done, skipped* for every recording and exited 0, leaving the old
+  results. Each such recording now fails with the reason, its files kept;
+  `--overwrite` (or another `--bids-out`) replaces them. Rerunning the same
+  pipeline still skips what is done (`spec/bids-derivatives.md`).
 
 ### Changed
 
