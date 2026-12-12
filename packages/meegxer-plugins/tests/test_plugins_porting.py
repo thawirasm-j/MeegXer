@@ -143,11 +143,14 @@ def test_the_cli_speaks_as_meegxer_does(
     line after it, as its paragraphs do."""
     from meegxer.plugins.cli import _split_local
 
+    def plain(text: str) -> str:  # without Rich's colours (Windows CI)
+        return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
     assert main(["run", "--script", str(tmp_path / "nope.py"), "-i", "x.edf"]) == 2
-    assert "Invalid value for --script" in capsys.readouterr().err
+    assert "Invalid value for --script" in plain(capsys.readouterr().err)
     assert main(["new", "x", "--kind", "bogus"]) == 2
-    assert "octave-live" in capsys.readouterr().err
-    assert main(["--help"]) == 0 and "Commands" in capsys.readouterr().out
+    assert "octave-live" in plain(capsys.readouterr().err)
+    assert main(["--help"]) == 0 and "Commands" in plain(capsys.readouterr().out)
     assert _split_local(["check", "--local", "py", "-i", "--engine", "x"]) == (
         ["check", "--local"], ["py", "-i", "--engine", "x"])  # fmt: skip
     assert _split_local(["run", "--script", "a.py"]) == (
