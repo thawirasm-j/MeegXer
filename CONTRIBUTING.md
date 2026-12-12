@@ -70,11 +70,18 @@ the window's views offscreen, for checking a change by eye.
 
 The pages in `docs/` are the user guide, built with Sphinx, MyST (pages stay
 Markdown) and the PyData theme (`docs/conf.py`; its `exclude_patterns` keep
-the process documents out). Build it as CI does:
+the process documents out). Build it as CI does, with the workspace installed:
 
 ```
-uv run --group docs sphinx-build -W --keep-going docs docs/_build/html
+uv sync --all-packages --group docs
+uv run sphinx-build -W --keep-going docs docs/_build/html
 ```
+
+Each build writes two parts of the Reference itself (not committed): the strip
+reference, `docs/strips.md`, from the installed strips' manifests
+(`tools/strip_reference.py`: a strip's entry changes with its manifest), and
+`docs/spec/`, the repository's `spec/` pages. The Python API reference
+(`docs/api.md`) is read from `meegxer.api`'s docstrings (autodoc).
 
 A new page goes into the toctree of its section (`get-started.md`,
 `how-to.md`, `reference.md`, `explanation.md`). The *Docs* workflow builds the

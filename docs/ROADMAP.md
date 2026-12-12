@@ -268,7 +268,11 @@ reference.
    `docs/dev/`; the README is rewritten first (a screenshot in both themes,
    PyPI, CI and licence badges, the install in two lines, links into the
    docs; `docs/INSTALL.md` and `docs/COMMAND_LINE.md` hold what it gave up),
-   the site after rc2.
+   the site after rc2. *Done:* the README (PR #313); the site, published on
+   GitHub Pages (PR #314); the reference: the strip reference generated from
+   the manifests at each build, the Python API (autodoc) and the spec (this
+   PR). Next: tutorials with screenshots, the process documents to
+   `docs/dev/`, accessibility.
 9. **Usability round:** 3–5 people from the lab, System Usability Scale, fixes
    before the last release candidate. The protocol, tasks and results are in
    `docs/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated

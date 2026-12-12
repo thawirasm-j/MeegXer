@@ -20,6 +20,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   quickstart), how-to guides, reference and explanation. CI builds it on
   every pull request; it is published to GitHub Pages from `main` once
   Pages is switched on.
+- **The reference in the user guide.** Every built-in strip, under its *Add
+  strip* menu heading, with its settings (defaults, allowed values, units)
+  and what to cite, generated from the strips themselves; the Python API
+  from its docstrings; and the specification (`spec/`).
 
 ## 1.0.0rc2 (2026-12-11): Basic operations
 
