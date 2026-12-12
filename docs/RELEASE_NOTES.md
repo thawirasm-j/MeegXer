@@ -49,6 +49,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   with one id, or a node reading from a later one (a cycle) opened in the
   window without a word, though `meegxer run` refused it. The window now
   makes the same checks when it opens a file and says why it did not.
+- **A long Smooth window no longer hangs a run** (beta B11). A 1000 s
+  window on a 61 s recording ran for minutes at one full core with no
+  output: every output sample summed all 160,001 taps. SciPy now picks the
+  faster way (an FFT for long windows): the same result, in under a second.
 
 ### Changed
 

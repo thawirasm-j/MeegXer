@@ -663,7 +663,7 @@ class Smooth(Processor):
         if n_out:
             rms = params["method"] == "moving_rms"
             z = y**2 if rms else y
-            out = sps.convolve(z, taps[np.newaxis, :], mode="valid", method="direct")
+            out = sps.convolve(z, taps[np.newaxis, :], mode="valid", method="auto")
             if rms:
                 out = np.sqrt(np.maximum(out, 0.0))
         else:
