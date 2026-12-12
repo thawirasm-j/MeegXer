@@ -730,13 +730,14 @@ def write_session(path: str | Path, session: dict[str, Any]) -> Path:
     base = path.resolve().parent
 
     def relative(p: str) -> str:
-        absolute = Path(p).resolve() if Path(p).is_absolute() else None
-        if absolute is None:
-            return p
+        # a relative path is the run's (from its working folder): read_session
+        # resolves relative paths against the session's folder, so it is
+        # written from there, or absolute (beta B9)
+        absolute = Path(p).resolve()
         try:
             return absolute.relative_to(base).as_posix()
         except ValueError:
-            return p  # outside the session folder: kept absolute
+            return str(absolute)  # outside the session folder: absolute
 
     text = json.dumps(_map_paths(session, relative), indent=1, allow_nan=False)
     path.parent.mkdir(parents=True, exist_ok=True)

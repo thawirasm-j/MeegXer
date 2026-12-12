@@ -413,3 +413,29 @@ def test_every_path_parameter_is_relative_in_the_file(tmp_path: Path) -> None:
             read_session(moved / "s.meegxer.json")["pipeline"]["nodes"]}  # fmt: skip
     assert back["rev"]["file"] == str(moved / "marks.json")
     assert back["input"]["path"] == str(moved / "rec.edf")
+
+
+def test_a_relative_path_is_written_from_the_session_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``meegxer run pipeline.json -i data/rec.set --session out/run.json``:
+    the input was written as ``data/rec.set`` and read back against ``out/``,
+    so the session could not be run again (beta B9)."""
+    monkeypatch.chdir(tmp_path)
+    session = {"meegxer_session": "1.0", "pipeline": {
+        "spec_version": SPEC_VERSION, "nodes": [
+            {"id": "input", "node": "meegxer.core.file",
+             "params": {"path": "data/rec.set"}},
+            {"id": "lab", "node": "lab.unknown",
+             "params": {"path": "out/lab.txt"}},
+        ]}}  # fmt: skip
+    path = write_session(Path("out") / "run.meegxer.json", session)
+    saved = {n["id"]: n["params"]["path"] for n in
+             json.loads(path.read_text())["pipeline"]["nodes"]}  # fmt: skip
+    assert saved == {"input": str(tmp_path / "data" / "rec.set"), "lab": "lab.txt"}
+    back = {n["id"]: n["params"]["path"] for n in
+            read_session(path)["pipeline"]["nodes"]}  # fmt: skip
+    assert back == {
+        "input": str(tmp_path / "data" / "rec.set"),
+        "lab": str(tmp_path / "out" / "lab.txt"),
+    }  # before: input read as out/data/rec.set
