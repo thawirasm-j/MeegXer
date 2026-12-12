@@ -94,6 +94,19 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   shorter than 663 px on Windows, more than a 1366x768 screen at 125 % has.
   On a short window the strip row now scrolls up and down instead of forcing
   the height, and the signal view keeps 140 px there (200 otherwise).
+- **Clearer command-line messages** (beta B24):
+  - `meegxer nodes` lines up its columns.
+  - `meegxer run --help` lists each plain flag once (`--overwrite`, not
+    also `--no-overwrite`), so names are no longer cut in a narrow window.
+    `--sterile/--no-sterile` stays a choice over the setting.
+  - `meegxer run` says `wrote FILE` for the pipeline's own writers too.
+  - A file that is not JSON is named, with what is wrong. An unknown strip
+    gets close names and a pointer to `meegxer nodes`, not all 57 names.
+  - A cut-off of 0 Hz now reads "must be above 0 and below Nyquist", not
+    "must lie between 0 and Nyquist".
+  - `meegxer status` (or set, stop…) with no daemon answers at once, not
+    after 5 s, with the full config path.
+  - `meegxer version` says when it is a development checkout (0.0.0).
 - **Large text fits** (beta B16). At 150 % text size strip names were cut
   ("EOG regres…"): a strip's width now grows with the text size (Settings →
   Appearance → *Strip width* is a percent of 158 px at 100 %), and a strip

@@ -15,7 +15,8 @@ _SINKS = {".set": "meegxer.core.set_writer", ".edf": "meegxer.core.edf_writer"}
 @app.command()
 def version() -> None:
     """Print the installed MeegXer CLI version."""
-    typer.echo(__version__)
+    dev = " (a development checkout, not a release)" if __version__ == "0.0.0" else ""
+    typer.echo(f"{__version__}{dev}")
 
 
 @app.command()
@@ -24,9 +25,10 @@ def nodes() -> None:
     from meegxer.core.registry import Registry
 
     registry = Registry.from_entry_points()
+    width = max((len(n) for n in registry.names()), default=0)  # columns line up
     for name in registry.names():
         manifest = registry.get(name).manifest
-        typer.echo(f"{name:36} {manifest.role:9} {manifest.version}")
+        typer.echo(f"{name:{width}} {manifest.role:9} {manifest.version}")
 
 
 @app.command()
@@ -54,11 +56,14 @@ def new(
     sample: Annotated[
         bool,
         typer.Option(
+            "--sample",
             help="Read the template's sample dataset (each subject is "
-            "downloaded when a run first reads it)."
+            "downloaded when a run first reads it).",
         ),
     ] = False,
-    force: Annotated[bool, typer.Option(help="Replace the file if it exists.")] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace the file if it exists.")
+    ] = False,
 ) -> None:
     """Write a new pipeline from a template."""
     import json
@@ -113,19 +118,22 @@ def run(
     overwrite: Annotated[
         bool,
         typer.Option(
+            "--overwrite",
             help="Replace existing output (else an existing file is kept, "
-            "its save skipped)."
+            "its save skipped).",
         ),
     ] = False,
     allow_version_mismatch: Annotated[
         bool,
         typer.Option(
+            "--allow-version-mismatch",
             help="Run a session whose node versions or plugin images "
-            "differ (their models are refitted)."
+            "differ (their models are refitted).",
         ),
     ] = False,
     strict: Annotated[
-        bool, typer.Option(help="Refuse a session whose input files changed.")
+        bool,
+        typer.Option("--strict", help="Refuse a session whose input files changed."),
     ] = False,
     bids_out: Annotated[
         Path | None,
@@ -282,8 +290,8 @@ def run(
         typer.echo(f"skipped: {note}")
     for note in result.notes:
         typer.echo(f"note: {note}")
-    if output is not None and not any(str(output) in n for n in result.skipped):
-        typer.echo(f"wrote {output}")
+    for path in sink_outputs(graph):  # the pipeline's writers too (beta B24)
+        typer.echo(f"wrote {path}")
     if session is not None:
         typer.echo(f"wrote {session}")
 
@@ -455,7 +463,9 @@ app.add_typer(session_app, name="session")
 @session_app.command("check")
 def session_check(
     file: Annotated[Path, typer.Argument(help="Session file to check.")],
-    allow_version_mismatch: Annotated[bool, typer.Option()] = False,
+    allow_version_mismatch: Annotated[
+        bool, typer.Option("--allow-version-mismatch")
+    ] = False,
 ) -> None:
     """Report what rerunning a session would reuse, refit or warn about."""
     from meegxer.core.batch import offline_input_fingerprints
@@ -500,10 +510,16 @@ def session_save(
     file: Annotated[Path, typer.Argument(help="Where to write (NAME.meegxer.json).")],
     name: Annotated[str | None, typer.Option(help="Session name.")] = None,
     share_safe: Annotated[
-        bool, typer.Option(help="Name no files (see `meegxer session share`).")
+        bool,
+        typer.Option(
+            "--share-safe", help="Name no files (see `meegxer session share`)."
+        ),
     ] = False,
     drop_text: Annotated[
-        bool, typer.Option(help="With --share-safe: remove the name and description.")
+        bool,
+        typer.Option(
+            "--drop-text", help="With --share-safe: remove the name and description."
+        ),
     ] = False,
     control: Annotated[
         str, typer.Option(help="Daemon control endpoint.")
@@ -534,13 +550,14 @@ def export(
         ),
     ] = None,
     overwrite: Annotated[
-        bool, typer.Option(help="Replace an existing script.")
+        bool, typer.Option("--overwrite", help="Replace an existing script.")
     ] = False,
     standalone: Annotated[
         bool,
         typer.Option(
+            "--standalone",
             help="MNE, NumPy and SciPy code only: no MeegXer needed (for the "
-            "strips that have such code yet)."
+            "strips that have such code yet).",
         ),
     ] = False,
 ) -> None:
@@ -572,7 +589,9 @@ def recover(
     output: Annotated[
         Path | None, typer.Option("--output", "-o", help="Write here instead.")
     ] = None,
-    overwrite: Annotated[bool, typer.Option(help="Replace an existing file.")] = False,
+    overwrite: Annotated[
+        bool, typer.Option("--overwrite", help="Replace an existing file.")
+    ] = False,
 ) -> None:
     """Write the recording a crashed run left in its spool (FILE.part, next to
     the .set or .edf it was writing), then remove the spool."""
@@ -642,9 +661,15 @@ def _client(control: str):  # type: ignore[no-untyped-def]
 
 
 def _call(control: str, method: str, **params: object) -> object:
+    from meegxer.core.auth import missing_token_hint
     from meegxer.core.control import RpcError
 
     client = _client(control)
+    if client.token is None:  # no daemon could answer: say so now (beta B24)
+        client.close()
+        typer.echo(f"error: no MeegXer daemon at {control} "
+                   f"({missing_token_hint(control)})", err=True)  # fmt: skip
+        raise typer.Exit(code=1)
     try:
         return client.call(method, **params)
     except (RpcError, TimeoutError) as exc:
