@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -246,6 +247,7 @@ def test_messages_from_the_windows_beta(tmp_path: Path) -> None:
     assert "`meegxer nodes` lists" in said and "meegxer.core.bids" not in said
     # plain flags have no --no- twin (they took half the help's width)
     help_text = runner.invoke(app, ["run", "--help"], terminal_width=200).output
+    help_text = re.sub(r"\x1b\[[0-9;]*m", "", help_text)  # colours (Windows CI)
     assert "--overwrite" in help_text and "--no-overwrite" not in help_text
     assert "--no-sterile" in help_text  # a real choice over the setting
     # a development checkout says so
