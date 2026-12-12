@@ -37,6 +37,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   reopened. Now, when nothing answers any more, it starts a new engine,
   says the run it held was lost, and offers to recover a recording that run
   was writing. An engine busy for a moment is left alone, as before.
+- **A session made with relative paths runs again** (beta B9).
+  `meegxer run pipeline.json -i data/rec.set --session out/run.meegxer.json`
+  wrote the input as `data/rec.set`, which is read against the session's
+  folder (`out/data/rec.set`), so `meegxer run out/run.meegxer.json` could
+  not find it. A relative path is now taken from the folder the run started
+  in, and written relative to the session's folder when it is inside it,
+  else in full.
 
 ### Changed
 
