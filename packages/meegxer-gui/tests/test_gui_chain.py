@@ -408,9 +408,9 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
     theme = load_theme("dark")
 
     def card(
-        scale: float, size: int | str, which: StripNode = strip
+        scale: float, size: int | str, which: StripNode = strip, extra: str = ""
     ) -> tuple[int, str]:
-        qapp.setStyleSheet(stylesheet(theme, scale))
+        qapp.setStyleSheet(stylesheet(theme, scale) + extra)
         widget = StripWidget(doc, which, theme, status="", advanced=False,
                              selected=False, size=size)  # fmt: skip
         widget.show()
@@ -432,6 +432,10 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
         narrow = card(1.0, 50, eog)
         assert narrow[0] > round(STRIP_WIDTH * 0.5)
         assert narrow[1].split() == ["EOG", "regression"]
+        # the ✕ and spacing take more room (as on Windows): measured, not guessed
+        wide_x = card(1.5, 100, eog, "QToolButton { font-size: 40pt; } "
+                      "QLabel#title { font-size: 22pt; }")  # fmt: skip
+        assert wide_x[1].split() == ["EOG", "regression"]
         small, large = card(1.0, "text"), card(1.6, "text")
         assert large[0] > small[0] * 1.4 and large[1] == "Band power"
     finally:

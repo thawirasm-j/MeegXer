@@ -223,17 +223,7 @@ class StripWidget(QFrame):
             "Input" if manifest["role"] == "source" else title(strip.node, strip.params)
         )
         close_room = 30 if manifest["role"] != "source" else 0  # LED, ✕, spacing
-        room = 24 + 22 + close_room  # margins, LED, ✕ and spacing
-        name = WrapLabel(full, self.strip_width - room, "title")
-        # never so narrow that a word of the name is cut (B16: Windows draws
-        # the same point size wider): as wide as its longest word needs
-        longest = max(
-            (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
-        )
-        if longest + room + 2 > self.strip_width:
-            self.strip_width = longest + room + 2
-            self.setFixedWidth(self.strip_width)
-            name.setText(wrap_text(name.fontMetrics(), full, longest + 2))
+        name = WrapLabel(full, self.strip_width - 24 - 22 - close_room, "title")
         name.setToolTip(plain_tip(full))
         head.addWidget(name, 1)
         if manifest["role"] != "source":
@@ -246,6 +236,19 @@ class StripWidget(QFrame):
             close.clicked.connect(lambda: self.remove_requested.emit(self.strip_id))
             head.addWidget(close)
         lay.addLayout(head)
+        # never so narrow that a word of the name is cut (B16: Windows draws
+        # the same point size wider, and its ✕ and spacing take more room):
+        # laid out, the name gets at least its longest word's width
+        longest = max(
+            (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
+        )
+        self.resize(self.strip_width, self.sizeHint().height())
+        lay.activate()
+        short = longest + 2 - name.width()
+        if short > 0:
+            self.strip_width += short
+            self.setFixedWidth(self.strip_width)
+            name.setText(wrap_text(name.fontMetrics(), full, longest + 2))
 
         if advanced:  # the id is for pipeline files and the command line
             sub = ElidedLabel(strip.id)
