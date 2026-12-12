@@ -44,6 +44,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   not find it. A relative path is now taken from the folder the run started
   in, and written relative to the session's folder when it is inside it,
   else in full.
+- **The window opens only what a run takes** (beta B10). A pipeline file
+  written for a newer spec (9.0.0), one with no `spec_version`, two nodes
+  with one id, or a node reading from a later one (a cycle) opened in the
+  window without a word, though `meegxer run` refused it. The window now
+  makes the same checks when it opens a file and says why it did not.
 
 ### Changed
 

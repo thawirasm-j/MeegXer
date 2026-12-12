@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from itertools import pairwise
@@ -58,8 +59,8 @@ from meegxer.core.block import units_from_wire
 from meegxer.core.control import RpcError
 from meegxer.core.display import DisplayFrame, FeatureFrame
 from meegxer.core.epoch_review import EPOCH_REVIEW_NODE
-from meegxer.core.graph import positions_message
-from meegxer.core.manifest import SPEC_VERSION
+from meegxer.core.graph import check_document, positions_message
+from meegxer.core.manifest import SPEC_VERSION, SpecVersionWarning
 from meegxer.core.notices import LOCAL_CODE_NOTICE
 from meegxer.core.passband import filters_from_wire
 from meegxer.core.review import REVIEW_NODE
@@ -1531,10 +1532,16 @@ class MainWindow(QMainWindow):
             if is_session(data):
                 self.open_session(path)
                 return
+            # what a run refuses is not opened (beta B10)
+            with warnings.catch_warnings(record=True) as found:
+                warnings.simplefilter("always", SpecVersionWarning)
+                check_document(data)
             self.doc.load_pipeline(data)
         except (OSError, ValueError, KeyError) as exc:
             self.log(f"Could not open {path}: {exc}")
             return
+        for warning in found:
+            self.log(str(warning.message))
         self._default_taps()
         self._structure_changed(f"Opened {path}.")
         self._mark_saved(new_history=True)

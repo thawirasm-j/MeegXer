@@ -472,3 +472,52 @@ def test_no_other_pipeline_opens_during_a_run(
         assert asked == ["x"]
     finally:
         dispose(qapp, win)
+
+
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ({"spec_version": "9.0.0"}, "newer than this MeegXer reads"),
+        ({"spec_version": None}, "'spec_version' is a required property"),
+        ({"dup": True}, "duplicate node id 'hp'"),
+        ({"cycle": True}, "which is not an earlier node"),
+    ],
+)
+def test_a_pipeline_a_run_refuses_is_not_opened(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    change: dict[str, Any],
+    said: str,
+) -> None:
+    """Beta B10: the window opened files ``meegxer run`` refuses (a newer
+    spec, no spec_version, two nodes with one id, a cycle) without a word."""
+    from meegxer.core.manifest import SPEC_VERSION
+
+    nodes: list[dict[str, Any]] = [
+        {"id": "input", "node": "meegxer.core.synthetic"},
+        {"id": "hp", "node": "meegxer.nodes.iir_filter", "input": "input"},
+        {"id": "n", "node": "meegxer.nodes.notch", "input": "hp"},
+    ]
+    if change.pop("dup", False):
+        nodes[2]["id"] = "hp"
+    if change.pop("cycle", False):
+        nodes[1]["input"] = "n"
+    data: dict[str, Any] = {"spec_version": SPEC_VERSION, "nodes": nodes, **change}
+    data = {k: v for k, v in data.items() if v is not None}
+    file = tmp_path / "bad.json"
+    file.write_text(json.dumps(data))
+    control, _ = daemon
+    win = _window(control)
+    try:
+        before = [s.id for s in win.doc.strips]
+        lines: list[str] = []
+        monkeypatch.setattr(win, "log", lines.append)
+        win.open_file(str(file))
+        assert [s.id for s in win.doc.strips] == before
+        assert len(lines) == 1
+        assert lines[0].startswith(f"Could not open {file}: ")
+        assert said in lines[0]
+    finally:
+        dispose(qapp, win)
