@@ -180,6 +180,12 @@ class BatchResult:
     notes: list[str] = field(default_factory=list)  # what sinks changed mid-run
 
 
+class SecondReviewerError(GraphError):
+    """Two reviewers, and the first one ran it again: their review is saved;
+    another reviewer gives the second (``docs/REVIEW.md``, step 6b). No
+    failure, though the run ends here (beta B18)."""
+
+
 class RunStopped(RuntimeError):
     """The run was asked to stop (``BatchScheduler(stop=…)``)."""
 
@@ -594,7 +600,7 @@ class BatchScheduler:
                 reviews.append(own)
                 continue
             if k == 2 and self.reviewer and reviews[0].reviewer == self.reviewer:
-                raise GraphError(
+                raise SecondReviewerError(
                     f"{node.id}: needs a second reviewer: {self.reviewer} reviewed "
                     "as reviewer 1; run it again as another reviewer"
                 )

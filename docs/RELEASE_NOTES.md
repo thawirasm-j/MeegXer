@@ -84,6 +84,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **A second Start during a live run says it runs** (beta B20). It logged
   *Could not load the pipeline* (the engine refuses another while one
   runs); the window now says the pipeline is already running.
+- **Reviewer 1's save is no failed run** (beta B18). With two reviewers,
+  saving the first review was logged as *Offline run failed*; the window now
+  says the review is saved and that another reviewer runs it next.
 
 ### Changed
 

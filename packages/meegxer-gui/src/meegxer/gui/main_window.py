@@ -2159,6 +2159,9 @@ class MainWindow(QMainWindow):
                 self.log(self._strip_note(str(note)))
             for note in offline.get("skipped", []):
                 self.log(self._not_saved(str(note)))
+        elif state == "error" and "SecondReviewerError: " in str(offline.get("error")):
+            # reviewer 1 of 2 saved: no failure (beta B18)
+            self.log(f"Review saved. {plain_error(str(offline.get('error')))}.")
         elif state == "error":
             self.log(f"Offline run failed: {plain_error(str(offline.get('error')))}")
         elif state == "stopped" and previewed:

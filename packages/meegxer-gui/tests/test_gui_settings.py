@@ -568,3 +568,30 @@ def test_a_second_start_while_live_says_it_runs(
     finally:
         win.running = False
         dispose(qapp, win)
+
+
+def test_reviewer_ones_save_is_no_failed_run(
+    qapp: QApplication,
+    daemon: tuple[str, subprocess.Popen[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B18: with two reviewers, reviewer 1's save was logged as
+    "Offline run failed"; their review is saved and the next is another's."""
+    control, _ = daemon
+    win = _window(control)
+    try:
+        lines: list[str] = []
+        monkeypatch.setattr(win, "log", lines.append)
+        why = ("rev: needs a second reviewer: A reviewed as reviewer 1; run it "
+               "again as another reviewer")  # fmt: skip
+        win.offline_state = "running"
+        win._offline_status({"state": "error",
+                             "error": f"SecondReviewerError: {why}"})  # fmt: skip
+        assert lines == [f"Review saved. {why}."]
+        lines.clear()
+        win.offline_state = "running"
+        win._offline_status({"state": "error", "error": "ValueError: bad"})
+        assert lines == ["Offline run failed: bad"]
+    finally:
+        win.offline_state = ""
+        dispose(qapp, win)
