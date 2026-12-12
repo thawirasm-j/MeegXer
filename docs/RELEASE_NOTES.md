@@ -15,6 +15,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   block stopped the run. It is now tried against the signal the strip is
   running on first, and refused with the reason, as it is after the run
   ends.
+- **A live LSL stream that stops is noticed** (beta B2–B4). When no samples
+  come for 2 s the LSL input shows *waiting for its stream* and the log
+  says so (the run went on as if nothing had happened). When the stream
+  comes back after a break of more than 1 s (or 500 sample periods), the
+  first sample after it gets a `BAD_gap` mark and the log says about how
+  long was lost, as the XDF input marks its breaks: the samples on either
+  side are joined, so the Epochs strip leaves out an epoch across it. Two
+  streams of the same name are named in the log, with the one being read.
 
 ### Changed
 

@@ -337,3 +337,115 @@ def test_find_streams_lists_signal_and_marker_streams() -> None:
     names = [str(s["name"]).lower() for s in found]
     assert names == sorted(names)
     del signal, markers
+
+
+def _read_until(source: LslSource, n: int, seconds: float = 5.0) -> list[Block]:
+    received: list[Block] = []
+    deadline = time.monotonic() + seconds
+    while sum(b.n_samples for b in received) < n and time.monotonic() < deadline:
+        block = source.read(1000)
+        assert block is not None
+        if block.n_samples:
+            received.append(block)
+        time.sleep(0.01)
+    return received
+
+
+def test_a_stream_that_stops_is_reported_and_its_lost_samples_marked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Beta B2/B3: a stream killed mid-run went unnoticed (the input stayed
+    ready) and the samples on either side were joined with no mark."""
+    import meegxer.core.lsl as lsl
+
+    monkeypatch.setattr(lsl, "STALL_AFTER", 0.3)
+    name = unique("mx-gap")
+    info = SignalInfo(("Fz", "Cz"), 250.0)
+    sink = LslSink({"stream_name": name})
+    data = np.zeros((2, 250))
+    t0 = pylsl.local_clock()
+    sink.write(Block(data, info, 0, t0))
+    source = LslSource({"stream_name": name, "timeout": 5.0})
+    source.open()
+    sink.write(Block(data, info, 250, t0 + 1.0))
+    assert sum(b.n_samples for b in _read_until(source, 250)) >= 250
+    assert source.new_events() == ()
+    time.sleep(0.4)  # the stream sends nothing
+    source.read(1000)
+    assert source.stalled
+    assert "no samples from LSL stream" in source.notes[-1]
+    first = source._next
+    time.sleep(2.0)  # back after more than 500 periods (2 s at 250 Hz)
+    sink.write(Block(data[:, :25], info, 500, t0 + 5.0))
+    _read_until(source, 25)
+    assert not source.stalled
+    (gap,) = source.new_events()
+    assert (gap.label, gap.sample_index) == ("BAD_gap", first)
+    assert "s of samples lost" in source.notes[-1]
+    source.close()
+    sink.close()
+
+
+def test_a_short_wait_between_chunks_is_no_gap() -> None:
+    name = unique("mx-nogap")
+    info = SignalInfo(("Fz",), 250.0)
+    sink = LslSink({"stream_name": name})
+    t0 = pylsl.local_clock()
+    sink.write(Block(np.zeros((1, 250)), info, 0, t0))
+    source = LslSource({"stream_name": name, "timeout": 5.0})
+    source.open()
+    for k in range(1, 4):  # contiguous chunks, sent with pauses
+        sink.write(Block(np.zeros((1, 250)), info, 250 * k, t0 + k))
+        time.sleep(0.1)
+    _read_until(source, 750)
+    assert source.new_events() == () and not source.stalled
+    source.close()
+    sink.close()
+
+
+def test_a_live_run_shows_its_input_waiting_and_logs_why(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import meegxer.core.lsl as lsl
+
+    monkeypatch.setattr(lsl, "STALL_AFTER", 0.3)
+    name = unique("mx-stall")
+    info = SignalInfo(("Fz",), 250.0)
+    sink = LslSink({"stream_name": name})
+    sink.write(Block(np.zeros((1, 250)), info, 0, pylsl.local_clock()))
+    graph = Graph.chain([LslSource({"stream_name": name, "timeout": 5.0}),
+                         MemoryProbe()])  # fmt: skip
+    sched = RealtimeScheduler(graph)
+    sched.start()
+    try:
+        sink.write(Block(np.zeros((1, 250)), info, 250, pylsl.local_clock()))
+        deadline = time.monotonic() + 8
+        status = sched.status()
+        while time.monotonic() < deadline:
+            status = sched.status()
+            states = {n["id"]: n["status"] for n in status.get("nodes", [])}
+            if states.get("lsl_in1") == "waiting":
+                break
+            time.sleep(0.05)
+        assert states.get("lsl_in1") == "waiting"
+        assert status["running"]
+        assert any("no samples from LSL stream" in e for e in status["errors"])
+    finally:
+        sched.stop()
+        sink.close()
+
+
+def test_two_streams_of_one_name_are_reported() -> None:
+    """Beta B4: two streams with the same name were read without a word."""
+    name = unique("mx-twin")
+    info = SignalInfo(("Fz",), 250.0)
+    first = LslSink({"stream_name": name})
+    second = LslSink({"stream_name": name, "stream_type": "EEG2"})
+    first.write(Block(np.zeros((1, 25)), info, 0, pylsl.local_clock()))
+    second.write(Block(np.zeros((1, 25)), info, 0, pylsl.local_clock()))
+    source = LslSource({"stream_name": name, "timeout": 2.0})
+    source.open()
+    assert any("2 LSL streams are named" in n for n in source.notes)
+    source.close()
+    first.close()
+    second.close()

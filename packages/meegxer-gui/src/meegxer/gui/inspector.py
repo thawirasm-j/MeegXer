@@ -88,6 +88,7 @@ STATUS_NAMES = {
     "bypassed": "passing data through uncalibrated",
     "stopped": "pipeline stopped",
     "error": "error (see the log)",
+    "waiting": "waiting for its stream (no samples coming in)",
 }
 
 
