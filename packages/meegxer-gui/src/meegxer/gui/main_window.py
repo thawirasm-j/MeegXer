@@ -1012,7 +1012,10 @@ class MainWindow(QMainWindow):
             capture_output=True, text=True, check=False, timeout=120,
         )  # fmt: skip
         if result.returncode != 0:
-            reason = (result.stderr.strip().splitlines() or ["unknown error"])[-1]
+            # the last line that says something (not the border of a box
+            # the command line draws around a usage error)
+            said = [ln.strip(" │╭╮╰╯─") for ln in result.stderr.splitlines()]
+            reason = ([ln for ln in said if ln] or ["unknown error"])[-1]
             self.log(f"Could not add {Path(path).name}: {reason}")
             # the dialog in plain words: without the command line's "error: "
             # and its backticks around a command to run

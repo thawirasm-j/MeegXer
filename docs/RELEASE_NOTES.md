@@ -113,6 +113,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   folder name). It says that the live run plays the file as if it were a
   stream; no amplifier or LSL is needed. `tools/ssvep_demo.py` still works
   and calls it.
+- **`meegxer-plugin` looks and answers like `meegxer`** (beta B24): it is
+  a Typer command now, with the same help layout. A wrong command line names
+  the option at fault (`Invalid value for --script: …`) and still exits 2.
+  The flags and exit codes are unchanged. The local-code notice has a blank
+  line after its first line, as between its paragraphs.
 - **Clearer window wording** (beta B24):
   - New from template no longer tells a live template (SSVEP BCI, which
     reads a stream) to set a BIDS dataset.
