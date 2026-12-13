@@ -388,6 +388,9 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(2, 1)
         lay.addWidget(splitter, 1)
+        self.splitter = splitter
+        self.bottom_panel = bottom  # the strip settings and the log
+        self._chain_need = 0  # the strip row's height when last fitted
         self.setCentralWidget(root)
         self.stacked = StackedWindow(self.theme)
         self.stacked.closed.connect(self._stacked_closed)
@@ -411,6 +414,32 @@ class MainWindow(QMainWindow):
         room = screen.availableGeometry().height() if screen else SHORT_WINDOW
         short = min(event.size().height(), room) < SHORT_WINDOW
         self.signal_panel.setMinimumHeight(VIEW_KEEPS_SHORT if short else VIEW_KEEPS)
+        self._fit_chain()
+
+    def _fit_chain(self, *, changed_only: bool = False) -> None:
+        """The strip row first: its whole height while the window has room,
+        taken from the strip settings and log down to their least height,
+        then from the view down to its own (a laptop at 125 % hid the
+        strips' last rows behind a scroll: B15 on Windows). The view and
+        the settings share the rest as they did (as the user dragged them).
+        With ``changed_only``, only when the strip row's height changed."""
+        need = self.chain.sizeHint().height()
+        if changed_only and need == self._chain_need:
+            return
+        self._chain_need = need
+        sizes = self.splitter.sizes()
+        total = sum(sizes)
+        if len(sizes) != 3 or total <= 0:
+            return
+        view_min = self.signal_panel.minimumHeight()
+        bottom = self.bottom_panel
+        bottom_min = max(bottom.minimumHeight(), bottom.minimumSizeHint().height())
+        chain_min = self.chain.minimumSizeHint().height()
+        chain = max(chain_min, min(need, total - view_min - bottom_min))
+        rest = total - chain
+        share = sizes[0] / max(1, sizes[0] + sizes[2])
+        view = max(view_min, min(rest - bottom_min, round(rest * share)))
+        self.splitter.setSizes([view, chain, rest - view])
 
     def _top_bar(self) -> QWidget:
         bar = QFrame()
@@ -809,6 +838,7 @@ class MainWindow(QMainWindow):
             advanced=self.advanced,
             selected=self.selected,
         )
+        self._fit_chain(changed_only=True)  # strips added, removed, restyled
         self.view.names = self._probe_names()
         self.refresh_inspector()
         self._transport()
@@ -1348,6 +1378,7 @@ class MainWindow(QMainWindow):
             advanced=self.advanced,
             selected=self.selected,
         )
+        self._fit_chain(changed_only=True)  # more or fewer settings shown
 
     def change_input(self, strip_id: str, source: str) -> None:
         """What a strip reads: a feature rail (its strip), a rail output

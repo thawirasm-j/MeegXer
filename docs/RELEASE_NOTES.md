@@ -93,7 +93,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **The window fits a laptop's height** (beta B15). It could not be made
   shorter than 663 px on Windows, more than a 1366x768 screen at 125 % has.
   On a short window the strip row now scrolls up and down instead of forcing
-  the height, and the signal view keeps 140 px there (200 otherwise).
+  the height, and the signal view keeps 140 px there (200 otherwise). The
+  strip row gets its whole height first, from the strip settings and log,
+  so on a laptop at full height every strip shows whole without a scroll.
 - **Clearer command-line messages** (beta B24):
   - `meegxer nodes` lines up its columns.
   - `meegxer run --help` lists each plain flag once (`--overwrite`, not

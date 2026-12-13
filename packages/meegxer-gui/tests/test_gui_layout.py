@@ -117,5 +117,18 @@ def test_the_window_fits_a_laptop_screens_height(
         assert chain.height() < chain.need  # short: the strips scroll
         assert chain.verticalScrollBar().isVisible()
         assert win.views.height() >= 100  # the view keeps its share
+        # a laptop at 125 % (566 px) with a taller chain: the strip row
+        # first, the settings and log give way (B15 on Windows: it showed
+        # 218 of its 272 px while the settings kept 130)
+        from meegxer.core.templates import template_pipeline
+
+        win.setStyleSheet("")
+        win._load_template("ERP study", template_pipeline("erp"))
+        pump(qapp, 0.5)
+        win.resize(1093, 566)
+        pump(qapp, 0.5)
+        assert chain.height() >= chain.need
+        assert not chain.verticalScrollBar().isVisible()
+        assert win.views.height() >= 100
     finally:
         win.close()

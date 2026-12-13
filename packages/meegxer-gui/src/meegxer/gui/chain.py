@@ -909,7 +909,13 @@ class ChainView(QScrollArea):
         if inner is None or not inner.strips:
             return
         try:  # the board's layout: the rails band, lowered strips, margins
-            board = inner.layout().minimumSize().height()
+            layout = inner.layout()
+            board = layout.minimumSize().height()
+            if layout.hasHeightForWidth() and inner.width() > 0:
+                # wrapped names and values take the height they need at the
+                # width the board is given (taller than its least with some
+                # fonts: a scroll bar on a window tall enough, DejaVu Sans)
+                board = max(board, layout.totalHeightForWidth(inner.width()))
         except RuntimeError:  # rebuilt meanwhile: its widgets are gone
             return
         bar = self.horizontalScrollBar().sizeHint().height()
