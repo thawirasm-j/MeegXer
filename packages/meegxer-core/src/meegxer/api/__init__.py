@@ -101,7 +101,10 @@ def run(
     adopt_models(loaded, offline_input_fingerprints(graph))
     for warning in loaded.warnings:
         warnings.warn(warning, stacklevel=2)
-    result = BatchScheduler(block_size=block_size, sterile=sterile).run(graph)
+    scheduler = BatchScheduler(  # the collector holds what run returns
+        block_size=block_size, sterile=sterile, outputs=False
+    )
+    result = scheduler.run(graph)
     for skipped in result.skipped:
         warnings.warn(f"skipped: {skipped}", stacklevel=2)
     for note in result.notes:

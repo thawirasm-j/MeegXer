@@ -1,3 +1,5 @@
+import weakref
+from collections.abc import Mapping
 from pathlib import Path
 from typing import ClassVar
 
@@ -9,7 +11,7 @@ from meegxer.core.block import Block, Event
 from meegxer.core.cache import DirectoryCache, MemoryCache
 from meegxer.core.graph import Graph, GraphError
 from meegxer.core.manifest import Manifest
-from meegxer.core.node import Params, Processor, TransformResult
+from meegxer.core.node import AnyBlock, Params, Processor, Sink, TransformResult
 from meegxer.core.probes import MemoryProbe
 from meegxer.core.serialization import State
 from meegxer.core.sinks import SetSink
@@ -196,6 +198,88 @@ def test_sinks_are_written(tmp_path: Path) -> None:
     loaded = FileSource({"path": str(out)}).read(10**6)
     assert loaded is not None
     np.testing.assert_allclose(loaded.data, raw_signal().data * 2, atol=1e-11)
+
+
+class Remember(Processor):
+    """Scale's output, remembered by weak reference only."""
+
+    manifest: ClassVar[Manifest] = manifest("remember")
+    outputs: ClassVar[list[weakref.ref[np.ndarray]]] = []
+
+    def transform(
+        self, block: Block, model: State, state: State | None, params: Params
+    ) -> TransformResult:
+        out = block.data * 2.0
+        type(self).outputs.append(weakref.ref(out))
+        return TransformResult(Block(out, block.info, block.sample_index,
+                                     block.timestamp), {})  # fmt: skip
+
+
+class Freed(Sink):
+    """At close: is anything still holding what Remember produced?"""
+
+    manifest: ClassVar[Manifest] = Manifest.from_dict({
+        "spec_version": "1.0.0", "name": "test.freed", "version": "0.1.0",
+        "type": "stream", "role": "sink",
+        "inputs": [{"name": "in", "type": "signal"}], "outputs": [], "params": [],
+    })  # fmt: skip
+
+    def __init__(self, params: Mapping[str, object] | None = None) -> None:
+        super().__init__(params)
+        self.freed_at_close: bool | None = None
+
+    def write(self, block: AnyBlock) -> None:
+        pass
+
+    def close(self) -> None:
+        self.freed_at_close = all(ref() is None for ref in Remember.outputs)
+
+
+def write_recording(path: Path, duration: float = 2.0) -> None:
+    sink = SetSink({"path": str(path), "overwrite": True})
+    block = SyntheticSource({"duration": duration, "n_channels": 3,
+                             "sfreq": 250.0}).read(10**6)  # fmt: skip
+    assert block is not None
+    sink.write(block)
+    sink.close()
+
+
+@pytest.mark.parametrize("block_size", [None, 100])
+def test_a_file_input_frees_its_samples_once_read(
+    tmp_path: Path, block_size: int | None
+) -> None:
+    """Q4: the input's whole recording is not kept to the end of the run."""
+    path = tmp_path / "rec.set"
+    write_recording(path)
+    graph = Graph.chain([FileSource({"path": str(path)}), Stage(Scale()),
+                         Stage(Scale()), Freed()])  # fmt: skip
+    src = graph.source.impl
+    assert isinstance(src, FileSource)
+    samples = weakref.ref(src._raw[0])
+    n = src.n_samples
+    BatchScheduler(block_size=block_size, outputs=False).run(graph)
+    assert samples() is None
+    assert src.n_samples == n and src.info.n_channels == 3  # what stays
+    assert src.read(10) is None  # read to the end, as before
+    with pytest.raises(RuntimeError, match="released"):
+        src._raw[0][:, :10]
+
+
+def test_without_outputs_a_stream_is_freed_before_its_last_sink_closes() -> None:
+    Remember.outputs.clear()
+    sink = Freed()
+    graph = Graph.chain([source(), Stage(Remember()), sink])
+    result = BatchScheduler(outputs=False).run(graph)
+    assert Remember.outputs and sink.freed_at_close
+    assert result.outputs == {}
+
+
+def test_with_outputs_each_branch_s_last_stream_is_kept() -> None:
+    Remember.outputs.clear()
+    sink = Freed()
+    graph = Graph.chain([source(), Stage(Remember()), sink])
+    result = BatchScheduler().run(graph)
+    assert set(result.outputs) == {"remember1"} and sink.freed_at_close is False
 
 
 def test_infinite_source_refused() -> None:

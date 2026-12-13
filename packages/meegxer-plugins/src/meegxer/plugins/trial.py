@@ -141,7 +141,7 @@ def try_script(
                       "params": settings})  # fmt: skip
     graph = Graph.from_dict({"spec_version": SPEC_VERSION, "nodes": nodes}, registry)
     try:
-        result = BatchScheduler().run(graph)
+        result = BatchScheduler(outputs=False).run(graph)
     finally:
         graph["script"].impl.processor.close()  # type: ignore[union-attr]
     trial = Trial(name, kind, written=str(out) if out else "")

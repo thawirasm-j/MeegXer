@@ -441,7 +441,8 @@ class OfflineJob:
         self.scheduler = BatchScheduler(cache=DirectoryCache(self.cache_dir),
                                         review=self._await_review,
                                         reviewer=self.reviewer,
-                                        stop=self._stop.is_set)  # fmt: skip
+                                        stop=self._stop.is_set,
+                                        outputs=False)  # fmt: skip
         result = self.scheduler.run(graph)
         for store in self.probes.values():
             store.close()
