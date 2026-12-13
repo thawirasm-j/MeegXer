@@ -184,3 +184,30 @@ def test_the_live_ssvep_template_has_no_sample(tmp_path: Path) -> None:
     assert nodes["ssvep"]["params"]["detections"] is True
     assert "ssvep_8=left" in nodes["keys"]["params"]["keys"]
     assert "sample: none" in runner.invoke(app, ["templates"]).output
+
+
+def test_the_ssvep_demo_is_a_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`meegxer demo ssvep OUT` writes the demo recording and its pipeline (a
+    pip install has no tools/ folder); --help explains it and writes nothing."""
+    monkeypatch.chdir(tmp_path)
+    helped = runner.invoke(app, ["demo", "ssvep", "--help"])
+    assert helped.exit_code == 0 and "SSVEP" in helped.output
+    assert list(tmp_path.iterdir()) == []
+    out = tmp_path / "demo"
+    made = runner.invoke(app, ["demo", "ssvep", str(out)])
+    assert made.exit_code == 0, made.output
+    assert f"wrote {out / 'ssvep_keys.json'}" in made.output
+    assert "meegxer arm keys" in made.output
+    raw = mne.io.read_raw_edf(out / "ssvep.edf", verbose="error")
+    assert raw.info["sfreq"] == 250 and len(raw.annotations) == 24
+    nodes = {
+        n["id"]: n for n in json.loads((out / "ssvep_keys.json").read_text())["nodes"]
+    }
+    assert nodes["input"]["params"]["path"] == str((out / "ssvep.edf").resolve())
+    assert nodes["keys"]["node"] == "meegxer.nodes.keyboard"
+    refused = runner.invoke(
+        app, ["new", "ssvep_bci", str(tmp_path / "x.json"), "--sample"]
+    )
+    assert "meegxer demo ssvep" in refused.output

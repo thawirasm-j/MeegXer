@@ -107,6 +107,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   - `meegxer status` (or set, stop…) with no daemon answers at once, not
     after 5 s, with the full config path.
   - `meegxer version` says when it is a development checkout (0.0.0).
+- **`meegxer demo ssvep [OUT]`** (beta B24): the SSVEP → keypress demo is
+  a command, so a pip or uv tool install has it (it was
+  `tools/ssvep_demo.py`, only in the repository, and it took `--help` for a
+  folder name). It says that the live run plays the file as if it were a
+  stream; no amplifier or LSL is needed. `tools/ssvep_demo.py` still works
+  and calls it.
 - **Clearer window wording** (beta B24):
   - New from template no longer tells a live template (SSVEP BCI, which
     reads a stream) to set a BIDS dataset.

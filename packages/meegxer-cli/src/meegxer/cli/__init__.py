@@ -79,7 +79,7 @@ def new(
         raise typer.Exit(code=1)
     if sample and not TEMPLATES[template].sample:
         typer.echo(f"error: the {template} template has no sample dataset "
-                   "(try it with tools/ssvep_demo.py)", err=True)  # fmt: skip
+                   "(try it with `meegxer demo ssvep`)", err=True)  # fmt: skip
         raise typer.Exit(code=1)
     pipeline = template_pipeline(template, sample=sample)
     output.write_text(json.dumps(pipeline, indent=2) + "\n", encoding="utf-8")
@@ -454,6 +454,31 @@ def sterile_check(
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     typer.echo(f"ok: {checked} is up to date")
+
+
+demo_app = typer.Typer(no_args_is_help=True,
+                       help="Demos that need no amplifier or download.")  # fmt: skip
+app.add_typer(demo_app, name="demo")
+
+
+@demo_app.command("ssvep")
+def demo_ssvep(
+    out: Annotated[Path, typer.Argument(help="Folder to write the demo into.")] = Path(
+        "meegxer-demo"
+    ),
+) -> None:
+    """The SSVEP → keypress demo: a synthetic SSVEP recording and the SSVEP
+    BCI template reading it. The live run plays the file as if it were a
+    stream (no amplifier or LSL needed); detections press arrow keys once the
+    keyboard strip is armed."""
+    from meegxer.core.demos import write_ssvep_demo
+
+    recording, pipeline = write_ssvep_demo(out)
+    typer.echo(f"wrote {recording}")
+    typer.echo(f"wrote {pipeline}")
+    typer.echo(f"play it live: meegxer daemon --pipeline {pipeline} --start, "
+               "then meegxer arm keys (or in the window: Open…, Live, Run, "
+               "then Arm on the keyboard strip)")  # fmt: skip
 
 
 session_app = typer.Typer(no_args_is_help=True, help="Session files (reproducibility).")
