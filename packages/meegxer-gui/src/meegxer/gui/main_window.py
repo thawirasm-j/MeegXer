@@ -382,7 +382,8 @@ class MainWindow(QMainWindow):
         # the view first: it takes most of a window's height and keeps 200 px;
         # 140 on a short window (a laptop at 125 %: beta B15, resizeEvent)
         self.signal_panel = signal_panel
-        signal_panel.setMinimumHeight(VIEW_KEEPS)
+        signal_panel.setMinimumHeight(VIEW_KEEPS_SHORT)  # its least
+        self.view_keeps = VIEW_KEEPS  # what it keeps on a tall window
         splitter.setChildrenCollapsible(False)
         splitter.setSizes([430, 240, 200])
         splitter.setStretchFactor(0, 3)
@@ -413,7 +414,11 @@ class MainWindow(QMainWindow):
         screen = self.screen()  # a laptop's screen: short from the start
         room = screen.availableGeometry().height() if screen else SHORT_WINDOW
         short = min(event.size().height(), room) < SHORT_WINDOW
-        self.signal_panel.setMinimumHeight(VIEW_KEEPS_SHORT if short else VIEW_KEEPS)
+        # the view's 200 px are kept as the window lays out its rows, not as
+        # its least height: Windows reads that once, as a drag begins, so a
+        # floor that gave way under 600 px stopped the first drag at the
+        # tall floor's (B15 on Windows: 426 px, and 366 only on a second)
+        self.view_keeps = VIEW_KEEPS_SHORT if short else VIEW_KEEPS
         self._fit_chain()
 
     def _fit_chain(self, *, changed_only: bool = False) -> None:
@@ -431,14 +436,14 @@ class MainWindow(QMainWindow):
         total = sum(sizes)
         if len(sizes) != 3 or total <= 0:
             return
-        view_min = self.signal_panel.minimumHeight()
+        view_min = self.view_keeps
         bottom = self.bottom_panel
         bottom_min = max(bottom.minimumHeight(), bottom.minimumSizeHint().height())
         chain_min = self.chain.minimumSizeHint().height()
         chain = max(chain_min, min(need, total - view_min - bottom_min))
         rest = total - chain
         share = sizes[0] / max(1, sizes[0] + sizes[2])
-        view = max(view_min, min(rest - bottom_min, round(rest * share)))
+        view = min(rest - bottom_min, max(view_min, round(rest * share)))
         self.splitter.setSizes([view, chain, rest - view])
 
     def _top_bar(self) -> QWidget:
