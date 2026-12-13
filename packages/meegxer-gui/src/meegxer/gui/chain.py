@@ -411,6 +411,18 @@ class InputStrip(StripWidget):
         )
         rec.clicked.connect(self.recording_requested)
         lay.addWidget(rec)
+        # never so narrow that the input's name or a button is cut (B16 on
+        # Windows at strip width 50 and text 150 %: "BIDS re", "OFFLIN"):
+        # the combo shows its input whole, and the strip is at least what
+        # its layout then needs
+        combo.ensurePolished()
+        combo.setMinimumContentsLength(len(combo.currentText()))
+        for child in (mode, rec):
+            child.ensurePolished()
+        needed = self.minimumSizeHint().width()
+        if needed > self.strip_width:
+            self.strip_width = needed
+            self.setFixedWidth(self.strip_width)
 
 
 def menu_point(anchor: QWidget) -> QPoint:
