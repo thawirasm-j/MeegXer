@@ -256,6 +256,11 @@ class Source(_ConfiguredNode):
         """The files this source reads (recorded with their hashes in sessions)."""
         return []
 
+    def release(self) -> None:
+        """A batch run has read the whole stream and every reader of it is done:
+        drop the samples kept for reading (``info``, ``n_samples``, events and
+        rails' setup stay). Default: nothing kept, nothing to drop."""
+
     def rails(self, block: Block) -> dict[str, RailOutput]:
         """What the source's rail outputs (its extra outputs, e.g. the ICs of a
         file that carries a decomposition, docs/RAILS.md) hold over the

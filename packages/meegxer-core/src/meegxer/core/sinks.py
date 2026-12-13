@@ -27,7 +27,7 @@ from typing import IO, Any, ClassVar, Literal
 
 import numpy as np
 
-from meegxer.core.block import VOLTS, Block, Event, FeatureBlock
+from meegxer.core.block import VOLTS, Block, Event, FeatureBlock, SignalInfo
 from meegxer.core.manifest import SPEC_VERSION, Manifest
 from meegxer.core.mne_export import ExportCode
 from meegxer.core.node import AnyBlock, Sink
@@ -227,9 +227,17 @@ def read_spool(path: Path) -> tuple[dict[str, Any], np.ndarray]:
     data_path, header_path = spool_paths(path)
     header = json.loads(header_path.read_text(encoding="utf-8"))
     n = len(header["ch_labels"])
-    flat = np.fromfile(data_path, dtype="<f8") if data_path.exists() else np.empty(0)
-    whole = flat[: flat.size - flat.size % n] if n else flat[:0]
-    return header, np.array(whole.reshape(-1, n).T)
+    size = data_path.stat().st_size // 8 if data_path.exists() else 0
+    samples = size // n if n else 0
+    whole = np.empty((n, samples))
+    step = max(1, (1 << 22) // max(1, n))  # read ~32 MB at a time: one copy (Q4)
+    if samples:
+        with data_path.open("rb") as fh:
+            for at in range(0, samples, step):
+                count = min(step, samples - at)
+                chunk = np.fromfile(fh, dtype="<f8", count=count * n)
+                whole[:, at : at + count] = chunk.reshape(count, n).T
+    return header, whole
 
 
 def recover(path: Path, output: Path | None = None, overwrite: bool = False) -> Path:
@@ -375,7 +383,9 @@ class _RawFileSink(Sink):
         if not str(self.params["path"]):
             raise ValueError(f"{self.manifest.name}: 'path' is required")
         self._spool: IO[bytes] | None = None
-        self._first: Block | None = None
+        # the stream's channels and rate (not its first block: in a batch run
+        # that is the whole recording, kept to the end; Q4)
+        self._info: SignalInfo | None = None
         self._next_index = 0
         self._written = 0  # samples in the file so far
         self._header: dict[str, Any] = {}
@@ -390,13 +400,13 @@ class _RawFileSink(Sink):
             raise PortTypeError(f"{self.manifest.name} accepts Signal blocks only")
         if self._stopped or not block.n_samples:
             return
-        if self._first is None:
+        if self._info is None:
             if self.keep_existing(self.path):
                 self._stopped = True
                 return
             self._open(block)
-        elif block.info != self._first.info or block.sample_index < self._next_index:
-            change = ("channels changed" if block.info != self._first.info
+        elif block.info != self._info or block.sample_index < self._next_index:
+            change = ("channels changed" if block.info != self._info
                       else f"samples jump back to {block.sample_index}")  # fmt: skip
             self.notes.append(f"{change} at sample {self._next_index}: "
                               f"{self.path.name} keeps what came before")  # fmt: skip
@@ -407,7 +417,11 @@ class _RawFileSink(Sink):
             self._header.setdefault("boundaries", []).append([self._written, cut])
             self._write_header()  # kept by a crash recovery too
         assert self._spool is not None
-        self._spool.write(np.ascontiguousarray(block.data.T, dtype="<f8").tobytes())
+        step = max(1, (1 << 22) // max(1, block.data.shape[0]))  # ~32 MB at a time
+        for at in range(0, block.data.shape[1], step):
+            self._spool.write(
+                np.ascontiguousarray(block.data[:, at : at + step].T, dtype="<f8")
+            )
         self._spool.flush()  # in the OS's hands: survives a crash of this process
         self._next_index = block.stop_index
         self._written += block.n_samples
@@ -415,7 +429,7 @@ class _RawFileSink(Sink):
     def write_events(self, events: Sequence[Event]) -> None:
         """Kept with the spool (a crash recovery writes them too); the cuts'
         boundaries are written from the cuts themselves."""
-        if self._first is None or self._stopped:
+        if self._info is None or self._stopped:
             return
         self._header["events"] = [[e.sample_index, e.duration, e.label]
                                   for e in events if e.label != BOUNDARY]  # fmt: skip
@@ -441,7 +455,7 @@ class _RawFileSink(Sink):
         self._write_header()
         self._spool = data_path.open("wb")
         _register(self.path)
-        self._first = block
+        self._info = block.info
 
     def _write_header(self) -> None:
         """The spool's header, replaced whole (a crash leaves the old or the new)."""

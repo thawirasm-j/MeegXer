@@ -207,7 +207,7 @@ def run_recording(
         adopt_models(loaded, offline_input_fingerprints(graph))
         cache = DirectoryCache(options.cache_dir) if options.cache_dir else None
         scheduler = BatchScheduler(block_size=options.block_size, cache=cache,
-                                   stop=stop)  # fmt: skip
+                                   stop=stop, outputs=False)  # fmt: skip
         result = scheduler.run(graph)
     except RunStopped:
         raise

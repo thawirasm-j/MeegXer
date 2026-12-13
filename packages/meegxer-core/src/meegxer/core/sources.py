@@ -6,11 +6,12 @@ the synthetic source starts at ``start_time``.
 
 from __future__ import annotations
 
+import gc
 import hashlib
 from collections.abc import Mapping
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 
 import numpy as np
 from scipy import signal
@@ -542,6 +543,18 @@ def _location(loc: FloatArray) -> tuple[float, float, float] | None:
     return (float(xyz[0]), float(xyz[1]), float(xyz[2]))
 
 
+class _Released:
+    """Where a source's samples were (``_RawSource.release``): their shape only;
+    reading them fails loudly instead of giving wrong numbers."""
+
+    def __init__(self, shape: tuple[int, ...]) -> None:
+        self.shape = shape
+
+    def __getitem__(self, key: object) -> NoReturn:
+        raise RuntimeError("the input's samples were released after the run "
+                           "read them")  # fmt: skip
+
+
 class _RawSource(Source):
     """Serves an in-memory MNE Raw block by block."""
 
@@ -603,6 +616,10 @@ class _RawSource(Source):
         self._annotations = [{"onset": float(e["onset"]),
                               "duration": float(e.get("duration", 0.0)),
                               "label": str(e["label"])} for e in events]  # fmt: skip
+        # what reading left in reference cycles (MNE's EEGLAB reader: the file's
+        # samples again, as float32) goes now, not at some later collection; Q4
+        del raw
+        gc.collect()
         return data, info
 
     def annotations(self) -> list[dict[str, float | str]]:
@@ -621,6 +638,15 @@ class _RawSource(Source):
     @property
     def n_samples(self) -> int:
         return int(self._raw[0].shape[1])
+
+    def release(self) -> None:
+        """The samples go once a batch run has read them all (a whole recording
+        in float64 is twice a float32 file; Q4); their shape stays for
+        ``n_samples``. Reading starts from where it ended, so nothing reads
+        them again."""
+        loaded = self.__dict__.get("_raw")
+        if loaded is not None and self._pos >= loaded[0].shape[1]:
+            self.__dict__["_raw"] = (_Released(loaded[0].shape), loaded[1])
 
     def read(self, max_samples: int) -> Block | None:
         data, info = self._raw

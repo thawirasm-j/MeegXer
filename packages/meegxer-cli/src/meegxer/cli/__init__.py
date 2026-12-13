@@ -257,6 +257,7 @@ def run(
         scheduler = BatchScheduler(
             block_size=block_size,
             cache=DirectoryCache(cache_dir) if cache_dir else None,
+            outputs=False,  # the sinks write what the run is for
         )
         result = scheduler.run(graph)
         if session is not None:

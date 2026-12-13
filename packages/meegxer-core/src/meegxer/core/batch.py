@@ -17,6 +17,7 @@ import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -201,6 +202,7 @@ class BatchScheduler:
         reviewer: str = "",
         stop: Callable[[], bool] | None = None,
         sterile: bool | None = None,
+        outputs: bool = True,
     ) -> None:
         if block_size is not None and block_size < 1:
             raise ValueError("block_size must be >= 1")
@@ -217,6 +219,10 @@ class BatchScheduler:
         # the processors in the Sterile worker (docs/STERILE.md); None: the
         # setting (meegxer.core.sterile.enabled)
         self.sterile = sterile
+        # the last stream of each branch (read only by sinks or probes) kept in
+        # BatchResult.outputs; False: freed once its readers are done (callers
+        # whose sinks hold what they need: a whole recording each; Q4)
+        self.outputs = outputs
         # this run is in Sterile mode: its cached outputs are its own (a
         # Sterile run computes in its container, never from a local run's)
         self._isolated = False
@@ -274,13 +280,13 @@ class BatchScheduler:
                 if read:
                     self._spans[node.id] = (read[0].sample_index, read[-1].stop_index,
                                             node.impl.info.sfreq)  # fmt: skip
+                # the stream alone holds the samples, so _release frees them (no
+                # local of this loop keeps a block: _each); Q4
+                del read
                 result.fingerprints[node.id] = source_fingerprint(node.impl)
                 result.computed.append(node.id)
                 if node.manifest.rail_outputs:  # what the file carries (ICs)
-                    for block in streams[node.id]:
-                        if isinstance(block, Block):
-                            self._keep_rails(node.id, TransformResult(
-                                block, {}, (), node.impl.rails(block)))  # fmt: skip
+                    self._keep_source_rails(node.id, node.impl, streams[node.id])
                     self._rail_streams(node, streams, result)
             else:
                 assert node.input is not None
@@ -289,13 +295,14 @@ class BatchScheduler:
                     streams[node.id] = self._run_stage(node, upstream, result)
                     self._rail_streams(node, streams, result)
                 elif isinstance(node.impl, Probe):
-                    for block in upstream:
-                        node.impl.tap(block)
+                    _each(node.impl.tap, upstream)
                 elif isinstance(node.impl, Sink):
-                    for block in upstream:
-                        node.impl.write(block)
+                    _each(node.impl.write, upstream)
                     rate = next((b.info.sfreq for b in upstream
                                  if isinstance(b, Block)), None)  # fmt: skip
+                    del upstream  # written: freed before the sink closes (Q4)
+                    self._done_reading(graph, node, remaining, streams, keep_ids,
+                                       result)  # fmt: skip
                     node.impl.write_events(
                         self._rail.visible_to(graph, node.id, sfreq=rate)
                     )
@@ -305,9 +312,10 @@ class BatchScheduler:
                     result.saved.extend(node.impl.saved)
                     result.notes.extend(f"{node.id}: {note}"
                                         for note in node.impl.notes)  # fmt: skip
-                remaining[node.input_node] -= 1  # type: ignore[index]
-                self._release(graph, node.input_node, remaining, streams,  # type: ignore[arg-type]
-                              keep_ids, result)  # fmt: skip
+                if not isinstance(node.impl, Sink):
+                    del upstream  # as `read` above
+                    self._done_reading(graph, node, remaining, streams, keep_ids,
+                                       result)  # fmt: skip
             self._release(graph, node.id, remaining, streams, keep_ids, result)
         for node in sinks:
             assert isinstance(node.impl, Sink)
@@ -795,8 +803,31 @@ class BatchScheduler:
             )
         return whole, kept
 
-    @staticmethod
+    def _keep_source_rails(self, node_id: str, source: Source, stream: Stream) -> None:
+        """What the input's rails carry over each block it read (a method: no
+        local of ``_run`` keeps a block)."""
+        for block in stream:
+            if isinstance(block, Block):
+                rails = source.rails(block)
+                self._keep_rails(node_id, TransformResult(block, {}, (), rails))
+
+    def _done_reading(
+        self,
+        graph: Graph,
+        node: GraphNode,
+        remaining: dict[str, int],
+        streams: dict[str, Stream],
+        keep: set[str],
+        result: BatchResult,
+    ) -> None:
+        """``node`` has read its input: one reader fewer, the stream freed after
+        its last."""
+        assert node.input_node is not None
+        remaining[node.input_node] -= 1
+        self._release(graph, node.input_node, remaining, streams, keep, result)
+
     def _release(
+        self,
         graph: Graph,
         node_id: str,
         remaining: dict[str, int],
@@ -804,14 +835,18 @@ class BatchScheduler:
         keep: set[str],
         result: BatchResult,
     ) -> None:
-        """Drop a stream once all readers are done, keeping requested outputs."""
+        """Drop a stream once all readers are done, keeping requested outputs
+        (and, with ``outputs``, each branch's last stream)."""
         if remaining[node_id] > 0 or node_id not in streams:
             return
         stream = streams.pop(node_id)
+        node = graph[node_id]
+        if node.role is NodeRole.SOURCE and isinstance(node.impl, Source):
+            node.impl.release()  # its samples: kept below only if asked for
         processor_children = [
             c for c in graph.children(node_id) if c.role is NodeRole.PROCESSOR
         ]
-        if node_id not in keep and processor_children:
+        if node_id not in keep and (processor_children or not self.outputs):
             return
         signal_blocks = [b for b in stream if isinstance(b, Block)]
         if signal_blocks and len(signal_blocks) == len(stream):
@@ -819,6 +854,14 @@ class BatchScheduler:
             result.outputs[node_id] = runs[0] if len(runs) == 1 else runs
         else:
             result.outputs[node_id] = [b for b in stream if isinstance(b, FeatureBlock)]
+
+
+def _each(act: Callable[[Any], object], stream: Stream) -> None:
+    """``act`` on each block of ``stream``. A function, so no loop variable of
+    ``_run`` keeps the last block (and the whole recording it may be a view of)
+    after the stream is freed (Q4)."""
+    for block in stream:
+        act(block)
 
 
 def _non_empty(output: Output) -> tuple[Block | FeatureBlock, ...]:

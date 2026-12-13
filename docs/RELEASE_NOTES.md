@@ -9,6 +9,18 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **An offline run needs about 40 % less memory** (beta question Q4). An
+  hour of 64 channels at 1 kHz (a 0.9 GB `.set`) through band-pass, notch,
+  re-reference, Epochs and two writers peaked at 8.9 GB; it now peaks at
+  5.5 GB (about 6× the file instead of 10×), with the same files written.
+  The input's samples are freed once the first strip has read them, each
+  stream is freed before its last writer closes, a file writer no longer
+  keeps its first block (in an offline run, the whole recording), what MNE's
+  EEGLAB reader leaves behind is collected straight away, and the writer
+  reads its spool back in one copy. Each strip still holds its input and its
+  output at once, so memory grows with the recording: at the same rate 2 h
+  of 64 ch / 1 kHz needs about 11 GB. With `--jobs N` (or
+  `general.batch_jobs`) each worker needs its own.
 - **A live setting the signal cannot take is refused, and the run goes on**
   (beta B1). A filter edge at or above the stream's Nyquist frequency
   (`meegxer set hp low=999` on a 500 Hz stream) was accepted, and the next
