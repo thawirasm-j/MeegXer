@@ -130,5 +130,19 @@ def test_the_window_fits_a_laptop_screens_height(
         assert chain.height() >= chain.need
         assert not chain.verticalScrollBar().isVisible()
         assert win.views.height() >= 100
+        # tall (the view's 200 px floor), then as short as it goes in one
+        # step: Windows reads the least height as a drag begins, and the
+        # first drag stopped at the tall floor's (B15 on Windows: 426, then
+        # 366 on a second drag)
+        win.resize(1093, 900)
+        pump(qapp, 0.5)
+        assert win.signal_panel.height() >= 200  # kept on a tall window,
+        tall = win.minimumHeight()  # though not as the window's least
+        win.resize(1093, 300)
+        pump(qapp, 0.5)
+        layout = win.layout()
+        assert layout is not None
+        assert win.height() == tall == layout.totalMinimumSize().height()
+        assert win.signal_panel.height() >= 140
     finally:
         win.close()

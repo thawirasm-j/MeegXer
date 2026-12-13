@@ -96,6 +96,8 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   the height, and the signal view keeps 140 px there (200 otherwise). The
   strip row gets its whole height first, from the strip settings and log,
   so on a laptop at full height every strip shows whole without a scroll.
+  One drag makes the window as short as it goes (on a large screen the
+  first stopped at about 426 px and a second reached 366).
 - **Clearer command-line messages** (beta B24):
   - `meegxer nodes` lines up its columns.
   - `meegxer run --help` lists each plain flag once (`--overwrite`, not
