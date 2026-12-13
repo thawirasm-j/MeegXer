@@ -265,6 +265,15 @@ def test_a_file_input_frees_its_samples_once_read(
         src._raw[0][:, :10]
 
 
+def test_a_plain_recording_says_nothing_about_epochs(tmp_path: Path) -> None:
+    """The input's epochs port is for an epoched file: a plain one leaves it
+    empty without a note (the beta-B14 note is for an Epochs strip)."""
+    path = tmp_path / "rec.set"
+    write_recording(path)
+    graph = Graph.chain([FileSource({"path": str(path)}), Stage(Scale())])
+    assert not [n for n in BatchScheduler().run(graph).notes if "no epochs" in n]
+
+
 def test_without_outputs_a_stream_is_freed_before_its_last_sink_closes() -> None:
     Remember.outputs.clear()
     sink = Freed()
