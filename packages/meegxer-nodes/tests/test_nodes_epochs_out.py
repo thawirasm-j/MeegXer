@@ -60,8 +60,12 @@ def run(tmp_path: Path, writer: dict[str, Any], review: Any = None
 
 def test_epochs_and_erps_written_as_fif(tmp_path: Path) -> None:
     out = tmp_path / "sub-01-epo.fif"
-    _, windows = run(tmp_path, {"id": "w", "node": "meegxer.core.epochs_writer",
-                                "params": {"path": str(out)}})  # fmt: skip
+    graph, windows = run(tmp_path, {"id": "w", "node": "meegxer.core.epochs_writer",
+                                    "params": {"path": str(out)}})  # fmt: skip
+    # the run's log names both files (beta notes: an -ave.fif "nobody asked for")
+    writer = graph["w"].impl
+    assert isinstance(writer, EpochsWriter)
+    assert writer.saved == [str(out), str(erp_path_for(out))]
     epochs = mne.read_epochs(out, verbose="error")
     assert len(epochs) == 3 and epochs.event_id == {"go": 1, "stop": 2}
     assert epochs.info["sfreq"] == SFREQ and epochs.tmin == pytest.approx(-0.2)

@@ -9,6 +9,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **The run's log names the ERP file the epochs writer adds.** With *ERP*
+  on (the default) the Epochs writer also writes each label's average as
+  `name-ave.fif`; `meegxer run` and the window's log named only the epochs
+  file. Both now say `wrote …-ave.fif` / *Saved …-ave.fif* too.
 - **No "input: no epochs" note for a plain recording.** Every offline run
   from a file said its input cut no epochs (the note from beta B14 meant for
   an Epochs strip); it now comes only from an Epochs strip, or from an

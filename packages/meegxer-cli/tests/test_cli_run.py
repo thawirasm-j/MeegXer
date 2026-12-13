@@ -266,3 +266,23 @@ def test_status_without_a_daemon_answers_at_once(
     assert result.exit_code == 1
     assert "no MeegXer daemon at tcp://127.0.0.1:1" in result.output
     assert time.monotonic() - start < 2.0
+
+
+def test_run_names_the_erps_the_epochs_writer_adds(tmp_path: Path) -> None:
+    """Beta notes (Q4): the -ave.fif beside the epochs was written unnamed."""
+    events = tmp_path / "events.tsv"
+    events.write_text("onset\tduration\ttrial_type\n1.0\t0\tgo\n2.0\t0\tgo\n")
+    out = tmp_path / "ep-epo.fif"
+    pipeline = write_json(tmp_path / "ep.json", [
+        {"id": "src", "node": "meegxer.core.synthetic",
+         "params": {"duration": 4, "sfreq": 100},
+         "recording": {"events": {"file": str(events)}}},
+        {"id": "ep", "node": "meegxer.nodes.epochs",
+         "params": {"tmin": -0.2, "tmax": 0.5}},
+        {"node": "meegxer.core.epochs_writer", "input": "ep:epochs",
+         "params": {"path": str(out)}},
+    ])  # fmt: skip
+    result = runner.invoke(app, ["run", str(pipeline)])
+    assert result.exit_code == 0, result.output
+    wrote = [line for line in result.output.splitlines() if line.startswith("wrote ")]
+    assert wrote == [f"wrote {out}", f"wrote {tmp_path / 'ep-ave.fif'}"]

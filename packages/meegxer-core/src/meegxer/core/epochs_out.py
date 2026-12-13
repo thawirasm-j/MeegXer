@@ -217,3 +217,4 @@ class EpochsWriter(Sink):
                               channel_positions(self._graph))  # fmt: skip
         erp = erp_path_for(self.path) if bool(self.params["erp"]) else None
         self.written = write_epochs(epochs, self.path, erp)
+        self.saved.extend(str(p) for p in self.written[1:])  # the log names the ERPs

@@ -291,7 +291,10 @@ def run(
         typer.echo(f"skipped: {note}")
     for note in result.notes:
         typer.echo(f"note: {note}")
-    for path in sink_outputs(graph):  # the pipeline's writers too (beta B24)
+    written = sink_outputs(graph)  # the pipeline's writers too (beta B24)
+    written += [Path(p) for p in result.saved  # and what a writer adds: ERPs
+                if Path(p) not in written and Path(p).is_file()]  # fmt: skip
+    for path in written:
         typer.echo(f"wrote {path}")
     if session is not None:
         typer.echo(f"wrote {session}")
