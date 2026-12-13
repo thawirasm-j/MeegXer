@@ -73,3 +73,30 @@ def test_the_erp_key_is_beside_the_traces(qapp: QApplication) -> None:
         assert box.width() > view.width() / 2  # the traces keep the room
     finally:
         view.close()
+
+
+def test_the_erp_key_is_at_the_window_s_text_size(qapp: QApplication) -> None:
+    """At 150 % the key read 8-9 pt beside 15 pt text (B16 on Windows): its
+    size was read before the stylesheet applied."""
+    from PySide6.QtWidgets import QLabel
+
+    from meegxer.gui.theme import stylesheet
+
+    theme = load_theme("dark")
+    qapp.setStyleSheet(stylesheet(theme, 1.5))
+    view = ErpView(theme)
+    view.resize(1000, 320)
+    view.show()
+    try:
+        view.refresh(erp(2), "ep1", False)
+        qapp.processEvents()
+        text = QLabel("text")
+        text.ensurePolished()
+        size = text.font().pointSizeF()
+        assert size > 12  # the stylesheet's, not the default
+        label = view.key.items[0][1]
+        assert label.opts["size"] == f"{size:g}pt"
+    finally:
+        view.close()
+        qapp.setStyleSheet("")
+        qapp.processEvents()

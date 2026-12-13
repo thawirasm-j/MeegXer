@@ -132,7 +132,7 @@ class ErpView(QWidget):
         self.plot.setLabel("bottom", "time from the event", units="ms")
         # the key beside the traces, never over them, at the window's text size
         item = self.plot.getPlotItem()
-        self.key = pg.LegendItem(labelTextSize=f"{self.font().pointSizeF():g}pt")
+        self.key = pg.LegendItem()  # its text size set as it is drawn (_draw)
         self.key.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         item.layout.addItem(self.key, 2, 3)
         item.layout.setAlignment(self.key, Qt.AlignmentFlag.AlignTop)
@@ -251,6 +251,11 @@ class ErpView(QWidget):
     def _draw(self) -> None:
         self.plot.clear()
         self.key.clear()
+        # at the window's text size: read now, with the stylesheet applied
+        # (when built, the font was not yet the stylesheet's: B16 on Windows,
+        # 8-9 pt beside 15 pt text), and again after Settings changes it
+        self.ensurePolished()
+        self.key.setLabelTextSize(f"{self.font().pointSizeF():g}pt")
         self.plot.setLabel("left", self.axis_unit())
         zero = pg.InfiniteLine(0.0, angle=90, pen=pg.mkPen(
             self.theme.text_muted, style=Qt.PenStyle.DashLine))  # fmt: skip
