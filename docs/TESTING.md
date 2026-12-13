@@ -1682,6 +1682,19 @@ and at 100 %. The user's own settings were left untouched (a copy).
 | AM5 B16 at 200 % | not run | *Text size* offers 90–150 % only; the step was wrong |
 | AM6 The ERP key and the Review headers | passed; one follow-up fixed | Windows: the key beside the traces, the headers whole. The key's text was 8–9 pt beside 15 pt text (read before the stylesheet applied; now it follows the text size: #342). A grab of the ERP view alone drew the key at the top left, over the axis, while the whole window's grab showed it on the right: to look at on a real screen |
 
-The follow-ups are to be rechecked on Windows at the next beta. The
-Epochs strip's long *Around events* values end in "…" at every size, with
-the whole value in the tooltip, as designed.
+The Epochs strip's long *Around events* values end in "…" at every size,
+with the whole value in the tooltip, as designed.
+
+The follow-ups were rechecked on Windows before v1.0.0rc2 (2026-12-13,
+`main` at 1fba8a2), by the agent on the same workstation driving the real
+window (two 2560 × 1440 screens at 100 %; drags by real mouse input,
+`SendInput`). The user's own settings were left untouched (a copy).
+
+| Item | Result | Notes |
+|---|---|---|
+| AM7 #343 the strip row at full height | passed | Windows: maximized at 100 %, the strip row 272 of 272 px with no scroll bar, settings and log 174 px each; at `QT_SCALE_FACTOR=1.25`, 275 of 275, settings and log 158 |
+| AM8 #344 one drag to the shortest window | passed | Windows: the first drag went 900 → 366 px (the minimum), a second no shorter; at 1.25, 900 → 367. At the shortest window: view 140, strip row 110 (scrolls), settings and log 38 |
+| AM9 #340 long names at 100 and 150 % | passed | Windows: all 8 names whole on at most two lines, no "…"; "Detect / amplitude & flat" at 168 px (100 %) |
+| AM10 #340, #341 strip width 50 | passed | Windows: every name whole at 100 and 150 %; the Input strip (166 / 222 px) shows "BIDS recording", "◼ OFFLINE" and "Recording…" whole |
+| AM11 #342 the ERP key | passed | Windows: the key's text 10 pt at 100 %, 15 pt at 150 %, as the window's; beside the traces on the screen. A `widget.grab()` of the ERP view alone still draws it at the top left, over the axis: Qt's grab of one view, not what the screen shows |
+| AM12 Memory of a 1-hour offline run (beta Q4) | not run | Needs a 16 GB PC; the workstation has 128 GB. On Linux the run peaks at 5.5 GB (8.9 GB before) |

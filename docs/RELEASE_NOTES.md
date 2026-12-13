@@ -33,8 +33,8 @@ the next candidate.
 Checked in `docs/TESTING.md` §AL by Claude on Linux (the CLI, the real
 window offscreen against the daemon), then on Windows in a real window;
 §AK's recheck on Windows confirmed rc1's fixes and the stall's, and §AM the
-beta round's window fixes (B15, B16; the follow-ups fixed after it are still
-to be looked at on Windows).
+beta round's window fixes (B15, B16) and, rechecked, the follow-ups fixed
+after it.
 
 ### Upgrading from 1.0.0rc1
 
