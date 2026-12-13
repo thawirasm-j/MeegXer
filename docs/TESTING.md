@@ -1653,3 +1653,35 @@ results are added to each row.
 | AL3 Amounts in the shown unit | passed after a fix | Claude: the amounts are read in µV/s after a derivative (`test_after_a_derivative_amounts_are_in_the_shown_uv_per_s`, the export's threshold after a derivative at 20000 µV/s); in the window the Threshold card reads *20000 µV/s* after a derivative, *3* after Normalize, *30 µV* on the input. Before #307 the fields and cards said µV whatever the input (fixed: they show the input's unit once its data is there; decided 2026-12-11); Windows: passed, the *Offset* field *10 µV* before the run and *10 µV/s* after (clip ±100 µV/s), the trace offset by 10 µV/s; Threshold *20000 µV/s* on field and card; after Normalize *3* (*3 µV* before that run). The step had said the Maths card shows the unit: it shows only the operation (its main setting), so the step now says the field | |
 | AL4 Normalize live | passed | Claude: *uncalibrated* before, *ready* after calibrating 5 s, its tap drawn with *no unit*; Windows: passed, *not calibrated yet* with a Calibrate button, *calibrating* for 5 s, then *calibrated and running*, the tap's axis *no unit*. Minor, for every live calibration and from before these strips: the log says *Calibrating … on 5 s of input…* but not when it is done (the strip's status says it) | |
 | AL5 CLI and export agree | passed | Claude: *fitted: dt, nz*; `out.set` and `mne_out.set`: 33 channels, largest difference 0.0, *big* 26, *standard* 22, *target* 11; Windows: passed, *fitted: dt, nz*, `33 True 0.0`, *big* 26, *standard* 22, *target* 11 in both; no "not answering" message and no errors in any step | |
+
+## AM. The window's height and large text on Windows (beta B15, B16)
+
+Run on Windows with the maintainer (2026-12-13, `main` at e4c7bcf), by an
+agent on the laptop driving the real window. The screen was 2560 × 1440 at
+100 %, so B15 was run on an emulated 1366 × 768 screen at 125 % (offscreen,
+1093 × 566 logical), and also on the real screen at `QT_SCALE_FACTOR=1.25`
+and at 100 %. The user's own settings were left untouched (a copy).
+
+1. **B15.** Open the ERP template (`meegxer new erp b15.json --sample`).
+   Maximize, then drag the window as short as it goes: the whole window
+   fits on the screen, and a short window scrolls the strip row instead of
+   growing. The signal view keeps 140 px on a short window, 200 otherwise.
+2. **B16.** *Settings* → *Appearance* → *Text size* 150 %, a pipeline
+   with *EOG regression* and *Spectral parameterization* added: every
+   strip name reads whole (it may wrap onto two lines). Again at 100 %,
+   and with *Strip width* 50 at 100 and 150 %. The ERP key sits beside
+   the traces at the window's text size; the Review window's headers
+   ("Duration (s)") are not cut.
+
+| Item | Result | Notes |
+|---|---|---|
+| AM1 B15 the window fits a laptop's height | passed; two follow-ups fixed | Windows: on the emulated laptop the shortest window was 394 px (frame), about 420 with a real title bar, under the 566 px there; the view kept 140 px, the strip row scrolled, the status line always showed. Follow-ups, fixed after the run: at full height the strip row was 40 px short (218 of 272 px) while the settings and log kept 130 (the strip row now gets its height first, the maintainer's choice: #343); on a large screen the first drag stopped at 426 px and a second reached 366 (one drag now: #344) |
+| AM2 B16 names whole at 150 % | passed | Windows: all 8 names whole, every strip 237 px; *EOG regression* and *Spectral parameterization* whole at every size |
+| AM3 B16 at 100 % | failed, fixed | Windows: "Detect amplitude & flat" showed "Detect / amplitude & …". A name of three or more words was cut on its second line: the strip widened only to the longest word. It now widens until the name reads whole on two lines (the maintainer's choice: #340) |
+| AM4 B16 at strip width 50 | failed, fixed | Windows: "Detect / amplitu…", "BIDS / epoc…" (the same cause as AM3); the Input strip at 150 % showed "BIDS re" and "OFFLIN" (its controls were not measured; now they are: #341) |
+| AM5 B16 at 200 % | not run | *Text size* offers 90–150 % only; the step was wrong |
+| AM6 The ERP key and the Review headers | passed; one follow-up fixed | Windows: the key beside the traces, the headers whole. The key's text was 8–9 pt beside 15 pt text (read before the stylesheet applied; now it follows the text size: #342). A grab of the ERP view alone drew the key at the top left, over the axis, while the whole window's grab showed it on the right: to look at on a real screen |
+
+The follow-ups are to be rechecked on Windows at the next beta. The
+Epochs strip's long *Around events* values end in "…" at every size, with
+the whole value in the tooltip, as designed.
