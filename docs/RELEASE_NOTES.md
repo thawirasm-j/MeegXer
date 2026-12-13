@@ -9,6 +9,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### Fixed
 
+- **No "input: no epochs" note for a plain recording.** Every offline run
+  from a file said its input cut no epochs (the note from beta B14 meant for
+  an Epochs strip); it now comes only from an Epochs strip, or from an
+  epochs file whose epochs were all left out.
 - **An offline run needs about 40 % less memory** (beta question Q4). An
   hour of 64 channels at 1 kHz (a 0.9 GB `.set`) through band-pass, notch,
   re-reference, Epochs and two writers peaked at 8.9 GB; it now peaks at

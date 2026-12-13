@@ -714,7 +714,7 @@ class BatchScheduler:
         for port in node.manifest.rail_outputs:
             key = f"{node.id}:{port.name}"
             streams[key] = list(self._written.get((node.id, port.name), []))
-            if port.name == EPOCHS_RAIL and not streams[key]:  # beta B14
+            if port.name == EPOCHS_RAIL and not streams[key] and cuts_epochs(node):
                 result.notes.append(
                     f"{node.id}: no epochs: no chosen event has its whole window "
                     "in the recording (or every one was rejected); check its "
@@ -854,6 +854,16 @@ class BatchScheduler:
             result.outputs[node_id] = runs[0] if len(runs) == 1 else runs
         else:
             result.outputs[node_id] = [b for b in stream if isinstance(b, FeatureBlock)]
+
+
+def cuts_epochs(node: GraphNode) -> bool:
+    """Whether an empty epochs rail from ``node`` means none were cut (beta B14):
+    an Epochs strip, or an input whose file holds epochs. A plain recording's
+    input has the port too, and leaves it empty."""
+    if node.role is not NodeRole.SOURCE:
+        return True
+    carries = getattr(node.impl, "carries", None)
+    return callable(carries) and EPOCHS_RAIL in carries()
 
 
 def _each(act: Callable[[Any], object], stream: Stream) -> None:
