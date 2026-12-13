@@ -5,7 +5,141 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 (`docs/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
 --prerelease allow meegxer` (or `uv tool upgrade meegxer`).
 
-## Next (not released yet)
+## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
+
+The second release candidate of 1.0. Seven *basic operation* strips let
+people explore EEG in the window without code, as BrainVision Analyzer,
+ERPLAB and OpenViBE offer them: *Channel maths*, *Maths*, *Smooth*,
+*Detrend*, *Normalize*, *Derivative / integral* and *Threshold → events*
+(`docs/ROADMAP.md` M12.11). Each one computes with NumPy or SciPy, is
+compared with them in the validation report, runs live and offline, and is
+exported as code. A signal now carries its unit, so the views draw each
+channel in its own (µV, µV², µV/s, log10(µV), no unit).
+
+It also carries the fixes from the beta round on Windows (B1–B24): a live
+setting the signal cannot take is refused while the run goes on, a stopped
+LSL stream is noticed and its gap marked, the window recovers when its
+engine dies and asks before closing during a run, the standalone export
+covers BIDS input and writers, the command line and window say things
+plainly, and the window fits small screens and large text. An offline run
+needs about 40 % less memory (an hour of 64 channels at 1 kHz: 8.9 GB down
+to 5.5 GB). Plus the fixes since rc1: the engine no longer stalls at the end
+of a large offline run on Windows, the Spectrum view no longer folds high
+frequencies, and the GUI tests no longer time out. The frozen 1.0 specs do
+not change (the control API's status gains an additive `notes` field). The
+usability round (`docs/USABILITY.md`) has not run yet: its fixes go into
+the next candidate.
+
+Checked in `docs/TESTING.md` §AL by Claude on Linux (the CLI, the real
+window offscreen against the daemon), then on Windows in a real window;
+§AK's recheck on Windows confirmed rc1's fixes and the stall's, and §AM the
+beta round's window fixes (B15, B16; the follow-ups fixed after it are still
+to be looked at on Windows).
+
+### Upgrading from 1.0.0rc1
+
+- Install or upgrade with `--prerelease allow` (as above): 1.0.0rc2 is a
+  pre-release.
+- **Shut down a daemon rc1 left running** (`meegxer shutdown`) before
+  starting the new window, which would otherwise connect to it: the old
+  daemon has none of the new strips and sends no units. (The new window
+  still reads the old display frames, protocol 0.4; the daemon now sends
+  0.5, which carries each channel's unit.)
+- **Rebuild the Sterile image** (`meegxer sterile build`): the worker runs
+  the new strips. The Octave image is unchanged.
+- Pipelines, sessions and plugins from rc1 load unchanged (spec 1.0.0).
+  Settings are unchanged (*Ask before closing while a pipeline runs* now
+  covers offline runs too).
+- The control API's `status` reply gains `notes` (the MeegXer version and
+  its last five notes); clients that ignore unknown fields are unaffected.
+- No new dependencies.
+
+### What's new
+
+- *Channel maths* (Channels & reference), the first basic-operation strip
+  (`docs/ROADMAP.md` M12.11). It makes channels from expressions on the
+  others, such as `HEOG = F7 - F8; ROI = mean(P3, Pz, P4)`, as ERPLAB's
+  Channel Operations and BrainVision Analyzer's Linear Derivation do. The
+  result stays in volts. A name the recording already has replaces that
+  channel. It runs live and offline, and it is exported as MNE code. The
+  validation report compares it with `mne.set_bipolar_reference`.
+- *Threshold → events*, a basic operation: an event (onset and duration)
+  for each span where a channel passes a level, above or below it, in µV
+  for volts. A hysteresis keeps noise around the level from splitting a
+  span; spans shorter than a shortest span are dropped, and spans starting
+  within a refractory period after one are skipped (both MeegXer's
+  settings). Live, an event is sent when its span ends. The validation
+  report compares the spans with NumPy's runs above the level.
+- *Derivative / integral*, a basic operation: the derivative by central
+  differences (`numpy.gradient`; live, one sample late) or the integral as
+  the cumulative trapezoid from the first sample
+  (`scipy.integrate.cumulative_trapezoid`; put Detrend or a high-pass first,
+  or a DC offset adds up without bound). The unit follows (V/s, V*s),
+  shown on the axis in µV/s and µV·s, the units Maths' amounts and
+  Threshold's level are then typed in. The validation report compares it
+  with NumPy and SciPy.
+- *Normalize*, a basic operation: each channel as z-scores (mean 0, SD 1,
+  as `scipy.stats.zscore`) or min-max scaled to 0..1; the result has no
+  unit, and the axis says "no unit". It is fitted as Detrend (decided 2026-12-10): offline on the whole
+  recording, live on the calibration, whose scale is then kept. A flat
+  channel becomes 0 rather than NaN. It is exported as NumPy code, and the
+  validation report compares it with SciPy and NumPy.
+- *Detrend*, a basic operation: subtract each channel's mean (the DC
+  offset), its least-squares straight line, or the mean of a baseline
+  range (seconds from the recording's start, as EEGLAB's `pop_rmbase` on
+  continuous data). It is fitted (decided 2026-12-10): offline on the whole
+  recording, which gives `scipy.signal.detrend`; live on the calibration,
+  whose mean or line is then subtracted from every block. It is exported
+  as SciPy code, and the validation report compares it with SciPy.
+- *Smooth*, a basic operation: moving average, moving RMS, Savitzky-Golay
+  (each over a window centred on the sample) or an exponential moving
+  average (time constant, causal). Past the recording's ends the first and
+  last samples are repeated, so the edges do not sink towards zero. Live,
+  the centred windows come half a window late (decided 2026-12-10);
+  offline there is no delay, and the exponential has none either. It runs
+  live and offline, is exported as SciPy code, and the validation report
+  compares it with SciPy (`uniform_filter1d`, `savgol_filter`, `lfilter`).
+- *Maths*, a basic operation on each sample: absolute value, square, square
+  root, log (base 10), gain, offset or clip, on the channel types the strip
+  is set to (EEG by default). Amounts are typed in the unit a channel is
+  shown in (µV for volts). The unit follows the operation (V² after a
+  square, V after its square root, log10(µV) for a log), and Channel maths
+  keeps it (it refuses to add channels in different units). Values below
+  the square root's or the log's domain are lifted to 0 or to the log floor,
+  so no NaN reaches the strips after it (decided 2026-12-10). It runs live
+  and offline, is exported as NumPy code, and the validation report compares
+  it with NumPy. It is listed under *Preprocessing › Basic operations*.
+- A signal can carry its unit (decided 2026-12-09), for the basic-operation
+  strips that take channels out of volts (a square, a log, a z-score). The
+  unit travels with the data, through the offline cache, the display
+  (protocol 0.5, `ch_units`), the Sterile worker and around a plugin. The
+  files write such channels as *misc*, their values as they are, so no reader
+  takes them for EEG in volts. The unit is written where the format has a
+  field: EDF's physical dimension, BIDS `channels.tsv` `units`, and an Epochs
+  strip's windows. A `.set` file has no such field, so there only the type
+  changes. Signals in volts are written as before.
+- The views draw each channel in its unit: volts in µV, V^2 in µV², any
+  other unit as it is, named on the axis (*mixed units* when the channels
+  shown differ). In the stacked view, a row in another unit is fitted to its
+  own row. The ERP view and the running ERP keep each channel's unit.
+
+### Changed
+
+- **A new front page.** The README shows the window (in the dark and light
+  themes), what MeegXer is for, a two-line install and links into the docs.
+  The full install steps moved to `docs/INSTALL.md` and the command-line
+  guide (runs, BIDS derivatives, sessions, the headless daemon) to
+  `docs/COMMAND_LINE.md`; the developer setup is in `CONTRIBUTING.md`.
+  `tools/readme_screenshot.py` renders the README's images.
+- **A user guide site.** The pages in `docs/` build into a site (Sphinx,
+  MyST and the PyData theme) in four parts: get started (install, a
+  quickstart), how-to guides, reference and explanation. CI builds it on
+  every pull request; it is published to GitHub Pages from `main` once
+  Pages is switched on.
+- **The reference in the user guide.** Every built-in strip, under its *Add
+  strip* menu heading, with its settings (defaults, allowed values, units)
+  and what to cite, generated from the strips themselves; the Python API
+  from its docstrings; and the specification (`spec/`).
 
 ### Fixed
 
@@ -187,130 +321,6 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   interruption), the window gave a raw traceback. It now starts the engine
   once more; failing again, it says why in one line and in a dialog, the
   exit status in words.
-
-### Changed
-
-- **A new front page.** The README shows the window (in the dark and light
-  themes), what MeegXer is for, a two-line install and links into the docs.
-  The full install steps moved to `docs/INSTALL.md` and the command-line
-  guide (runs, BIDS derivatives, sessions, the headless daemon) to
-  `docs/COMMAND_LINE.md`; the developer setup is in `CONTRIBUTING.md`.
-  `tools/readme_screenshot.py` renders the README's images.
-- **A user guide site.** The pages in `docs/` build into a site (Sphinx,
-  MyST and the PyData theme) in four parts: get started (install, a
-  quickstart), how-to guides, reference and explanation. CI builds it on
-  every pull request; it is published to GitHub Pages from `main` once
-  Pages is switched on.
-- **The reference in the user guide.** Every built-in strip, under its *Add
-  strip* menu heading, with its settings (defaults, allowed values, units)
-  and what to cite, generated from the strips themselves; the Python API
-  from its docstrings; and the specification (`spec/`).
-
-## 1.0.0rc2 (2026-12-11): Basic operations
-
-The second release candidate of 1.0. Seven *basic operation* strips let
-people explore EEG in the window without code, as BrainVision Analyzer,
-ERPLAB and OpenViBE offer them: *Channel maths*, *Maths*, *Smooth*,
-*Detrend*, *Normalize*, *Derivative / integral* and *Threshold → events*
-(`docs/ROADMAP.md` M12.11). Each one computes with NumPy or SciPy, is
-compared with them in the validation report, runs live and offline, and is
-exported as code. A signal now carries its unit, so the views draw each
-channel in its own (µV, µV², µV/s, log10(µV), no unit). Plus the fixes since
-rc1: the engine no longer stalls at the end of a large offline run on
-Windows, the Spectrum view no longer folds high frequencies, and the GUI
-tests no longer time out. The frozen 1.0 specs do not change. The
-usability round (`docs/USABILITY.md`) has not run yet: its fixes go into
-the next candidate.
-
-Checked in `docs/TESTING.md` §AL by Claude on Linux (the CLI, the real
-window offscreen against the daemon), then on Windows in a real window;
-§AK's recheck on Windows confirmed rc1's fixes and the stall's.
-
-### Upgrading from 1.0.0rc1
-
-- Install or upgrade with `--prerelease allow` (as above): 1.0.0rc2 is a
-  pre-release.
-- **Shut down a daemon rc1 left running** (`meegxer shutdown`) before
-  starting the new window, which would otherwise connect to it: the old
-  daemon has none of the new strips and sends no units. (The new window
-  still reads the old display frames, protocol 0.4; the daemon now sends
-  0.5, which carries each channel's unit.)
-- **Rebuild the Sterile image** (`meegxer sterile build`): the worker runs
-  the new strips. The Octave image is unchanged.
-- Pipelines, sessions and plugins from rc1 load unchanged (spec 1.0.0).
-  Settings are unchanged.
-- No new dependencies.
-
-### What's new
-
-- *Channel maths* (Channels & reference), the first basic-operation strip
-  (`docs/ROADMAP.md` M12.11). It makes channels from expressions on the
-  others, such as `HEOG = F7 - F8; ROI = mean(P3, Pz, P4)`, as ERPLAB's
-  Channel Operations and BrainVision Analyzer's Linear Derivation do. The
-  result stays in volts. A name the recording already has replaces that
-  channel. It runs live and offline, and it is exported as MNE code. The
-  validation report compares it with `mne.set_bipolar_reference`.
-- *Threshold → events*, a basic operation: an event (onset and duration)
-  for each span where a channel passes a level, above or below it, in µV
-  for volts. A hysteresis keeps noise around the level from splitting a
-  span; spans shorter than a shortest span are dropped, and spans starting
-  within a refractory period after one are skipped (both MeegXer's
-  settings). Live, an event is sent when its span ends. The validation
-  report compares the spans with NumPy's runs above the level.
-- *Derivative / integral*, a basic operation: the derivative by central
-  differences (`numpy.gradient`; live, one sample late) or the integral as
-  the cumulative trapezoid from the first sample
-  (`scipy.integrate.cumulative_trapezoid`; put Detrend or a high-pass first,
-  or a DC offset adds up without bound). The unit follows (V/s, V*s),
-  shown on the axis in µV/s and µV·s, the units Maths' amounts and
-  Threshold's level are then typed in. The validation report compares it
-  with NumPy and SciPy.
-- *Normalize*, a basic operation: each channel as z-scores (mean 0, SD 1,
-  as `scipy.stats.zscore`) or min-max scaled to 0..1; the result has no
-  unit, and the axis says "no unit". It is fitted as Detrend (decided 2026-12-10): offline on the whole
-  recording, live on the calibration, whose scale is then kept. A flat
-  channel becomes 0 rather than NaN. It is exported as NumPy code, and the
-  validation report compares it with SciPy and NumPy.
-- *Detrend*, a basic operation: subtract each channel's mean (the DC
-  offset), its least-squares straight line, or the mean of a baseline
-  range (seconds from the recording's start, as EEGLAB's `pop_rmbase` on
-  continuous data). It is fitted (decided 2026-12-10): offline on the whole
-  recording, which gives `scipy.signal.detrend`; live on the calibration,
-  whose mean or line is then subtracted from every block. It is exported
-  as SciPy code, and the validation report compares it with SciPy.
-- *Smooth*, a basic operation: moving average, moving RMS, Savitzky-Golay
-  (each over a window centred on the sample) or an exponential moving
-  average (time constant, causal). Past the recording's ends the first and
-  last samples are repeated, so the edges do not sink towards zero. Live,
-  the centred windows come half a window late (decided 2026-12-10);
-  offline there is no delay, and the exponential has none either. It runs
-  live and offline, is exported as SciPy code, and the validation report
-  compares it with SciPy (`uniform_filter1d`, `savgol_filter`, `lfilter`).
-- *Maths*, a basic operation on each sample: absolute value, square, square
-  root, log (base 10), gain, offset or clip, on the channel types the strip
-  is set to (EEG by default). Amounts are typed in the unit a channel is
-  shown in (µV for volts). The unit follows the operation (V² after a
-  square, V after its square root, log10(µV) for a log), and Channel maths
-  keeps it (it refuses to add channels in different units). Values below
-  the square root's or the log's domain are lifted to 0 or to the log floor,
-  so no NaN reaches the strips after it (decided 2026-12-10). It runs live
-  and offline, is exported as NumPy code, and the validation report compares
-  it with NumPy. It is listed under *Preprocessing › Basic operations*.
-- A signal can carry its unit (decided 2026-12-09), for the basic-operation
-  strips that take channels out of volts (a square, a log, a z-score). The
-  unit travels with the data, through the offline cache, the display
-  (protocol 0.5, `ch_units`), the Sterile worker and around a plugin. The
-  files write such channels as *misc*, their values as they are, so no reader
-  takes them for EEG in volts. The unit is written where the format has a
-  field: EDF's physical dimension, BIDS `channels.tsv` `units`, and an Epochs
-  strip's windows. A `.set` file has no such field, so there only the type
-  changes. Signals in volts are written as before.
-- The views draw each channel in its unit: volts in µV, V^2 in µV², any
-  other unit as it is, named on the axis (*mixed units* when the channels
-  shown differ). In the stacked view, a row in another unit is fitted to its
-  own row. The ERP view and the running ERP keep each channel's unit.
-
-### Fixed
 
 - **The Spectrum view no longer folds high frequencies offline.** It took
   the spectrum of the display's min/max bins at their rate, so on a 20 s
