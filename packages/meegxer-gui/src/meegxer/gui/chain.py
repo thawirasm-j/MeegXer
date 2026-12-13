@@ -138,6 +138,21 @@ def wrap_text(fm: QFontMetrics, text: str, width: int, lines: int = 2) -> str:
     return "\n".join(out[:lines])
 
 
+def fit_width(fm: QFontMetrics, text: str, lines: int = 2) -> int:
+    """The least width at which ``text`` reads whole on ``lines`` lines
+    (``wrap_text`` cuts no word and adds no "…"); never under its longest
+    word."""
+    low = max((fm.horizontalAdvance(w) for w in text.split()), default=0)
+    high = max(low, fm.horizontalAdvance(text))
+    while low < high:  # wider never needs more lines: halve the range
+        mid = (low + high) // 2
+        if "…" in wrap_text(fm, text, mid, lines):
+            low = mid + 1
+        else:
+            high = mid
+    return low
+
+
 class WrapLabel(QLabel):
     """Text on up to ``lines`` lines at whatever width the layout gives it,
     broken between words, the last line ending in "…" if the rest does not
@@ -236,22 +251,21 @@ class StripWidget(QFrame):
             close.clicked.connect(lambda: self.remove_requested.emit(self.strip_id))
             head.addWidget(close)
         lay.addLayout(head)
-        # never so narrow that a word of the name is cut (B16: Windows draws
-        # the same point size wider, and its ✕ and spacing take more room):
-        # the name's least width is its longest word, and the strip is at
-        # least what its layout then needs, measured with the stylesheet's
-        # fonts (children are polished only when shown, unless asked now)
+        # never so narrow that the name is cut (B16: Windows draws the same
+        # point size wider, and its ✕ and spacing take more room): the
+        # name's least width is what reads it whole on its two lines, and
+        # the strip is at least what its layout then needs, measured with
+        # the stylesheet's fonts (children are polished only when shown,
+        # unless asked now)
         for child in self.findChildren(QWidget):
             child.ensurePolished()
-        longest = max(
-            (name.fontMetrics().horizontalAdvance(w) for w in full.split()), default=0
-        )
-        name.setMinimumWidth(longest + 4)
+        least = fit_width(name.fontMetrics(), full) + 4
+        name.setMinimumWidth(least)
         needed = self.minimumSizeHint().width()
         if needed > self.strip_width:
             self.strip_width = needed
             self.setFixedWidth(self.strip_width)
-            name.setText(wrap_text(name.fontMetrics(), full, longest + 4))
+            name.setText(wrap_text(name.fontMetrics(), full, least))
 
         if advanced:  # the id is for pipeline files and the command line
             sub = ElidedLabel(strip.id)

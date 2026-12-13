@@ -405,6 +405,7 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
     doc.set_source("meegxer.core.synthetic")
     strip = doc.insert(1, "meegxer.nodes.band_power")
     eog = doc.insert(1, "meegxer.nodes.eog_regression")
+    detect = doc.insert(1, "meegxer.nodes.detect_amplitude")
     theme = load_theme("dark")
 
     def card(
@@ -436,6 +437,12 @@ def test_strip_width_is_fixed_or_follows_the_text(qapp: QApplication) -> None:
         wide_x = card(1.5, 100, eog, "QToolButton { font-size: 40pt; } "
                       "QLabel#title { font-size: 22pt; }")  # fmt: skip
         assert wide_x[1].split() == ["EOG", "regression"]
+        # a name of more words reads whole on its two lines: the strip
+        # widens to fit them (B16 on Windows: "Detect / amplitude & …")
+        for scale, size in ((1.0, 100), (1.0, 50), (1.5, 50)):
+            shown = card(scale, size, detect)[1]
+            assert shown.split() == ["Detect", "amplitude", "&", "flat"], shown
+            assert len(shown.splitlines()) <= 2
         small, large = card(1.0, "text"), card(1.6, "text")
         assert large[0] > small[0] * 1.4 and large[1] == "Band power"
     finally:

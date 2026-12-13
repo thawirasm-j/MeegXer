@@ -128,7 +128,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 - **Large text fits** (beta B16). At 150 % text size strip names were cut
   ("EOG regres…"): a strip's width now grows with the text size (Settings →
   Appearance → *Strip width* is a percent of 158 px at 100 %), and a strip
-  is never narrower than the longest word of its name. The ERP key
+  is never narrower than its name needs to read whole on two lines (so
+  "Detect amplitude & flat" is no longer "Detect / amplitude & …"; such a
+  strip comes out a little wider than *Strip width*). The ERP key
   sits beside the traces instead of over them, at the window's text size,
   in columns when a butterfly names many channels. The Review window's
   channel names no longer pile up: when rows are closer than a name is
