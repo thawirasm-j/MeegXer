@@ -540,3 +540,42 @@ def test_the_input_card_says_what_it_needs_and_what_it_read(
     shown = texts()
     assert "32 ch · 250 Hz · 2:00" in shown
     assert not any("choose the recording" in t for t in shown)
+
+
+def test_the_input_card_is_never_too_narrow_for_its_controls(
+    qapp: QApplication,
+) -> None:
+    """At strip width 50 and large text the input's name and the buttons read
+    whole (B16 on Windows: "BIDS re", "OFFLIN", "…ecording")."""
+    from PySide6.QtWidgets import QComboBox, QPushButton
+
+    from meegxer.core.control import manifest_to_dict
+    from meegxer.core.registry import Registry
+    from meegxer.gui.chain import InputStrip
+    from meegxer.gui.pipeline_doc import PipelineDoc
+    from meegxer.gui.theme import load_theme, stylesheet
+
+    registry = Registry.from_entry_points()
+    doc = PipelineDoc([manifest_to_dict(registry.get(n).manifest)
+                       for n in registry.names()])  # fmt: skip
+    doc.set_source("meegxer.core.bids")
+    theme = load_theme("dark")
+    qapp.setStyleSheet(stylesheet(theme, 1.5))
+    try:
+        card = InputStrip(doc, doc.strips[0], theme, status="", advanced=False,
+                          selected=False, size=50)  # fmt: skip
+        card.show()
+        qapp.processEvents()
+        combo = card.findChild(QComboBox)
+        assert combo is not None
+        assert combo.width() >= combo.fontMetrics().horizontalAdvance(
+            combo.currentText()
+        )
+        for button in card.findChildren(QPushButton):
+            text = button.fontMetrics().horizontalAdvance(button.text())
+            assert button.width() >= text, button.text()
+        card.close()
+        card.deleteLater()
+    finally:
+        qapp.setStyleSheet("")
+    qapp.processEvents()
