@@ -191,4 +191,38 @@ QScrollBar::handle:horizontal:hover {{ background: {t.accent}; }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
     background: transparent; }}
-"""
+{focus_rules(t)}"""
+
+
+FOCUSED = '[focusvisible="true"]'  # keyboard focus (meegxer.gui.focus)
+
+
+def focus_button(t: Theme, selector: str = "QToolButton") -> str:
+    """A button the keyboard is on: drawn inverted (the text colour filled,
+    the background colour written on it), so it stands out by at least the
+    text's own contrast in every theme. For a widget with its own
+    stylesheet, which the window's rules do not reach."""
+    marked = ", ".join(f"{part.strip()}{FOCUSED}" for part in selector.split(","))
+    return (
+        f"{marked} {{ background: {t.text}; color: {t.background}; "
+        f"border: 1px solid {t.text}; }}\n"
+    )
+
+
+def focus_rules(t: Theme) -> str:
+    """The keyboard focus mark (WCAG 2.4.7): buttons inverted; a button
+    filled with the accent (checked, the primary one) turns to the
+    background with a 2 px accent ring; fields get a 2 px accent border.
+    Last in the stylesheet, so it wins over hover and checked."""
+    f = FOCUSED
+    fields = ", ".join(
+        f"{w}{f}" for w in ("QComboBox", "QLineEdit", "QSpinBox", "QDoubleSpinBox")
+    )
+    return (
+        focus_button(t, "QPushButton, QToolButton")
+        + f"QPushButton{f}:checked, QToolButton{f}:checked, QPushButton#primary{f} "
+        f"{{ background: {t.background}; color: {t.text}; "
+        f"border: 2px solid {t.accent}; padding: 3px 9px; }}\n"
+        f"{fields} {{ border: 2px solid {t.accent}; padding: 1px 5px; }}\n"
+        f"QSpinBox{f}, QDoubleSpinBox{f} {{ padding-right: 19px; }}\n"
+    )

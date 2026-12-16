@@ -85,6 +85,7 @@ from meegxer.gui.elided import ElidedLabel
 from meegxer.gui.epoch_review_window import EpochReviewWindow
 from meegxer.gui.erp_view import Erp, ErpView
 from meegxer.gui.feature_view import FeatureSeries, FeatureView
+from meegxer.gui.focus import install as install_focus_mark
 from meegxer.gui.fold import folding_bar
 from meegxer.gui.history import (
     EditHistory,
@@ -408,6 +409,9 @@ class MainWindow(QMainWindow):
         hints.accessibility().contrastPreferenceChanged.connect(
             self._system_look_changed
         )
+        app = QApplication.instance()
+        if isinstance(app, QApplication):  # keyboard focus is marked (2.4.7)
+            install_focus_mark(app)
         QShortcut(QKeySequence("Ctrl+,"), self, self.open_settings)
         QShortcut(QKeySequence("Ctrl+N"), self, self.new_from_template)
         QShortcut(QKeySequence("Ctrl+O"), self, self.open_pipeline)
