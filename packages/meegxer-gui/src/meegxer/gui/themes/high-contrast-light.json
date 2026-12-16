@@ -1,0 +1,38 @@
+{
+  "name": "High contrast light",
+  "dark": false,
+  "background": "#ffffff",
+  "surface": "#ffffff",
+  "surface_alt": "#ededed",
+  "border": "#000000",
+  "text": "#000000",
+  "text_muted": "#1f1f1f",
+  "accent": "#003fb3",
+  "plot_background": "#ffffff",
+  "grid": "#8c8c8c",
+  "status": {
+    "ready": "#006b2e",
+    "uncalibrated": "#4d4d4d",
+    "calibrating": "#003fb3",
+    "needs-refit": "#8a4600",
+    "bypassed": "#6a1b9a",
+    "armed": "#b00020",
+    "stopped": "#666666",
+    "error": "#b00020"
+  },
+  "incompatible": "#ffe0e5",
+  "incompatible_border": "#b00020",
+  "bypass_hatch": "#6a1b9a",
+  "unknown_channel": "#4d4d4d",
+  "wheel": {
+    "rim_lightness": 0.45,
+    "vertex_lightness": 0.08,
+    "chroma": 0.17
+  },
+  "groups": {
+    "input": "#4d4d4d",
+    "preprocess": "#003fb3",
+    "features": "#8a4600",
+    "output": "#00664f"
+  }
+}
