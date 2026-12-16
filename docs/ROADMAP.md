@@ -43,7 +43,7 @@ methods paper. Milestones and their state also live in `docs/WORKPLAN.md`
 
 One PR per item, as before. Items keep their IDs (M9.1 …) in commits and PRs.
 
-## Status (2026-12-02, 0.5.0b4)
+## Status (2026-12-16, 1.0.0rc2)
 
 M9 is done (0.3.0b1 to 0.3.1b3). M10's exit criterion is met in 0.4.0b1: an
 ERP and a resting-state study run end to end from the GUI and the CLI (the
@@ -67,6 +67,20 @@ export (M11.7, PR #212, #213), an icon (PR #214), the Add strip menu
 regrouped with one strip per filter and Settings reorganised (PR #222–#225,
 #229, #230), and the Windows checks' fixes (§AH, §AI: PR #216–#220, #228,
 #232).
+
+M12 is under way. The specs were frozen at 1.0.0 (M12.1), the validation
+report renders in CI (M12.2, all but the CSD toolbox), and all seven ERP
+CORE components replicate at both levels (M12.3). 1.0.0rc1 (released
+2026-12-08, checked in `docs/TESTING.md` §AK) is the first candidate.
+1.0.0rc2 ("Basic operations, and the beta round's fixes", tagged
+2026-12-13) adds the seven basic-operation strips and signal units
+(M12.11, PR #293–#301, checked in §AL), the new README and the user guide
+site with its reference (M12.8, PR #313–#315), and the beta round's fixes
+(B1–B24, PR #316–#339, and the Windows follow-ups of B15 and B16, PR
+#340–#344, checked in §AM). It
+also adds an offline run that needs about 40 % less memory (beta question
+Q4, PR #346: an hour of 64 ch / 1 kHz peaks at 5.35 GB on Windows, down
+from 8.9 GB, §AM row AM12).
 
 | Item | State | Where |
 |---|---|---|
@@ -95,7 +109,16 @@ Commit IDs and roadmap IDs drifted during M10: the commits named "M10.2",
 (now M10.11), and "M10.3" is the Epochs strip (M10.2 here). This table is the
 reference.
 
-**Next:** M11 is done: its exit criterion is met (SSVEP → keypress, 0.5.0b1; Sterile output identical to local, 0.5.0b2) and its items are in 0.5.0b3 (manual checks Y–AG passed on Windows, in a real window too). 0.5.0b4 (released 2026-12-02) closes its leftovers: the Sterile live delay halved (M11.1) and the review strips in the standalone export (M11.7; still left to the plain export: script folders, Octave scripts and plugin images, by decision, strips reading the ICs rail, and a strip carrying samples over after a cut). Then M12: the spec freeze first (the validation report and the docs build on frozen specs), then the validation report and the ERP CORE replication. Done in M12 so far: the spec freeze (1.0.0), the validation report and the ERP CORE replication (all seven components); 1.0.0rc1 (released 2026-12-08; `docs/RELEASE_NOTES.md`, checked in `docs/TESTING.md` §AK on Linux and Windows) is the build for the usability round (`docs/USABILITY.md`). Still to come: the rest of M12 (the resting-state replication, interoperability and soak tests, cross-OS reproducibility, test 5 in CI, the docs site, publication).
+**Next:** the rest of M12, then 1.0.0. Waiting on the maintainer: the
+usability round (M12.9: 3–5 people from the lab; its fixes go into the
+next candidate, rc3), a copy of the CSD toolbox (M12.2), the
+resting-state dataset (M12.3) and the latency target of acceptance test 3
+(M12.5). Claude's, one PR each: the docs site's tutorials, process
+documents and accessibility (M12.8); the interoperability tests (M12.4);
+acceptance test 5 in CI with a coverage floor (M12.7); cross-OS
+reproducibility (M12.6); the soak test and benchmark (M12.5); the
+resting-state replication (M12.3); the licence audit, Zenodo and the
+JOSS draft (M12.10).
 
 ### M9: Fix and harden (0.3.0bN)
 
@@ -270,13 +293,14 @@ reference.
    docs; `docs/INSTALL.md` and `docs/COMMAND_LINE.md` hold what it gave up),
    the site after rc2. *Done:* the README (PR #313); the site, published on
    GitHub Pages (PR #314); the reference: the strip reference generated from
-   the manifests at each build, the Python API (autodoc) and the spec (this
-   PR). Next: tutorials with screenshots, the process documents to
+   the manifests at each build, the Python API (autodoc) and the spec (PR
+   #315). Next: tutorials with screenshots, the process documents to
    `docs/dev/`, accessibility.
 9. **Usability round:** 3–5 people from the lab, System Usability Scale, fixes
    before the last release candidate. The protocol, tasks and results are in
    `docs/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated
-   think-aloud, the offline path and the live demo).
+   think-aloud, the offline path and the live demo). Not run yet; 1.0.0rc2
+   is now the latest candidate.
 10. **Publication:** Zenodo DOI per release, a dependency licence audit (GPL-3.0
     compatibility, the ICLabel weights), the JOSS paper (statement of need,
     state of the field, validation summary); the methods paper drafted from the
