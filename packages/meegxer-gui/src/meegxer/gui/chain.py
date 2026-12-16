@@ -439,6 +439,7 @@ class InputStrip(StripWidget):
         lay = self.layout()
         assert isinstance(lay, QVBoxLayout)
         combo = QComboBox()
+        combo.setAccessibleName("Input source")
         for m in doc.sources():
             combo.addItem(title(m["name"]), m["name"])
         combo.setCurrentIndex(combo.findData(strip.node))

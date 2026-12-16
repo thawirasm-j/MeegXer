@@ -395,6 +395,7 @@ class ReviewWindow(StackedWindow):
         tools = QHBoxLayout()
         tools.addWidget(QLabel("Label"))
         self.label = QComboBox()
+        self.label.setAccessibleName("Label")
         self.label.setEditable(True)  # a new label is typed in
         self.label.addItems([str(x) for x in request.get("labels", [])])
         self.label.setMinimumWidth(160)
@@ -636,6 +637,7 @@ class ReviewWindow(StackedWindow):
         bar = QHBoxLayout()
         bar.addWidget(QLabel("Montage"))
         self.montage = QComboBox()
+        self.montage.setAccessibleName("Montage")
         for name in MONTAGES:
             self.montage.addItem(name.capitalize(), name)
         self.montage.setCurrentIndex(
@@ -665,6 +667,7 @@ class ReviewWindow(StackedWindow):
         scales = ((self.sensitivity, SENSITIVITIES, "µV/mm", "sensitivity"),
                   (self.speed, SPEEDS, "mm/s", "speed"))  # fmt: skip
         for box, values, unit, key in scales:
+            box.setAccessibleName(key.capitalize())
             want = float(self._pref(key))
             for v in sorted({*map(float, values), want}):
                 box.addItem(f"{v:g} {unit}", v)

@@ -124,6 +124,7 @@ class EpochReviewWindow(QWidget):
         tools.addWidget(accept)
         tools.addWidget(reject)
         self.label = QComboBox()
+        self.label.setAccessibleName("Label")
         self.label.setEditable(True)  # a new label is typed in
         self.label.addItems([str(x) for x in request.get("labels", [])])
         self.label.setSizeAdjustPolicy(  # the longest label, whole

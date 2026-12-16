@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import pytest
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QAccessible
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QWidget
 
 
 def _settle(qapp: QApplication, seconds: float = 0.3) -> None:
@@ -37,8 +37,9 @@ def unnamed(root: QWidget, *, shown_only: bool = True) -> list[str]:
         if w.window() is not root.window():  # a combo box's pop-up list
             continue
         # a combo box on Linux gives its value as its name (its label goes by
-        # a relation); on Windows and macOS, the name set on it
-        spoken = said(w) if w.accessibleName() == "" else w.accessibleName()
+        # a relation); on Windows and macOS only the name set on it, so every
+        # platform asks for that one
+        spoken = w.accessibleName() if isinstance(w, QComboBox) else said(w)
         if not re.search(r"[^\W\d_]", spoken):  # a letter, in any script
             parent = w.parentWidget()
             out.append(f"{type(w).__name__} in {type(parent).__name__}: "
