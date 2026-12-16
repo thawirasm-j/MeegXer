@@ -1,4 +1,4 @@
-"""Suggestions (docs/REVIEW.md step 4b): a detector's events reviewed in a
+"""Suggestions (docs/dev/REVIEW.md step 4b): a detector's events reviewed in a
 Review strip with priors. Each gets a verdict kept with its origin; later
 strips see the verdicts only."""
 

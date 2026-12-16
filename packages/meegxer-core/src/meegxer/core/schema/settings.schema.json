@@ -133,7 +133,7 @@
       }
     },
     "review": {
-      "description": "How the review window shows a recording (docs/REVIEW.md), where the Review strip does not set it.",
+      "description": "How the review window shows a recording (docs/dev/REVIEW.md), where the Review strip does not set it.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

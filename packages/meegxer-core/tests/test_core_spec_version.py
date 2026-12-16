@@ -1,4 +1,4 @@
-"""The spec version gate (spec 0.2.24, ``docs/SPEC_FREEZE.md`` B1): one rule for
+"""The spec version gate (spec 0.2.24, ``docs/dev/SPEC_FREEZE.md`` B1): one rule for
 manifests, pipelines and sessions; and the freeze (spec 1.0.0)."""
 
 import re
@@ -109,7 +109,7 @@ def test_the_current_version_loads_quietly_and_0_2_with_a_warning(
     registry: Registry,
 ) -> None:
     """The freeze (spec 1.0.0): files written for 0.2.x still load, deprecated
-    until 2.0 (docs/SPEC_FREEZE.md, the deprecation policy)."""
+    until 2.0 (docs/dev/SPEC_FREEZE.md, the deprecation policy)."""
     assert SPEC_VERSION == "1.0.0"
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -125,7 +125,7 @@ def test_the_current_version_loads_quietly_and_0_2_with_a_warning(
 
 
 def test_latency_samples_is_deprecated() -> None:
-    """D11 (docs/SPEC_FREEZE.md): informational, deprecated at 1.0."""
+    """D11 (docs/dev/SPEC_FREEZE.md): informational, deprecated at 1.0."""
     with pytest.warns(SpecVersionWarning, match="latency_samples is deprecated"):
         found = Manifest.from_dict(manifest(SPEC_VERSION, latency_samples=4))
     assert found.latency_samples == 4  # still read until 2.0
@@ -166,7 +166,7 @@ def test_every_built_in_carries_the_host_s_spec_version(registry: Registry) -> N
 def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
     registry: Registry,
 ) -> None:
-    """D1 (docs/SPEC_FREEZE.md, B4): ``x-*`` is an extension space in every
+    """D1 (docs/dev/SPEC_FREEZE.md, B4): ``x-*`` is an extension space in every
     object the schemas close; any other unknown field is still refused."""
     data = manifest(SPEC_VERSION, **{"x-lab": {"owner": "me"}})
     data["inputs"][0]["x-note"] = "raw EEG"
@@ -190,7 +190,7 @@ def test_x_fields_are_allowed_and_ignored_other_unknown_ones_refused(
 
 
 def test_provenance_environment_and_references_are_closed() -> None:
-    """D18 (docs/SPEC_FREEZE.md): the session's last open objects take the
+    """D18 (docs/dev/SPEC_FREEZE.md): the session's last open objects take the
     fields the spec names and ``x-*``; any other field is refused."""
     import jsonschema
 

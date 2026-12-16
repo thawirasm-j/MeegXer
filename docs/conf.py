@@ -1,7 +1,7 @@
 """Sphinx configuration for the MeegXer user guide (``docs/``).
 
 Built with Sphinx, MyST (the guide's pages stay Markdown) and the PyData
-theme (decided 2026-12-11, ``docs/ROADMAP.md`` M12.8):
+theme (decided 2026-12-11, ``docs/dev/ROADMAP.md`` M12.8):
 ``uv sync --all-packages --group docs``, then
 ``uv run sphinx-build -W --keep-going docs docs/_build/html``.
 """
@@ -32,14 +32,7 @@ myst_heading_anchors = 3
 exclude_patterns = [
     "_build",
     "HANDOFF.md",
-    "results",
-    "REVIEW.md",
-    "RELEASING.md",
-    "ROADMAP.md",
-    "SPEC_FREEZE.md",
-    "TESTING.md",
-    "USABILITY.md",
-    "WORKPLAN.md",
+    "dev",  # the process documents and stored results (docs/dev/README.md)
 ]
 
 html_theme = "pydata_sphinx_theme"

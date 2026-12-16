@@ -46,7 +46,7 @@ block in the container against 0.1–0.2 ms locally; the run kept up with its
 input (the same samples in 25 s), with 62 of 2209 blocks late (3 %; 0
 locally). Offline the cost is the container's start (a few seconds) and one
 hop per strip per block. On Windows with Docker Desktop (the maintainer's headset over LSL,
-`docs/TESTING.md` §X4), Sterile on: a delay of 4 ms (95 % of blocks) and 1
+`docs/dev/TESTING.md` §X4), Sterile on: a delay of 4 ms (95 % of blocks) and 1
 late block.
 
 Since 2026-11-28 a live run sends a run of strips in one hop per block

@@ -340,7 +340,7 @@ def _describe_chain(graph: Any, node_id: str) -> str:
 def _events_rows(events: list[dict[str, Any]], pieces: list[Block]) -> list[list[str]]:
     """The raw recording's events on the processed recording's time: shifted
     past the spans cut before them, left out inside a cut, with a ``boundary``
-    row at each cut (docs/REVIEW.md)."""
+    row at each cut (docs/dev/REVIEW.md)."""
     sfreq = pieces[0].info.sfreq
     spans = [(b.sample_index / sfreq, b.stop_index / sfreq) for b in pieces]
     rows: list[tuple[float, float, str]] = []

@@ -129,8 +129,8 @@ clean = run("pipeline.json", raw)  # mne.io.Raw in, mne.io.Raw out
 
 MeegXer 1.0 is in release candidates. The pipeline, session, plugin and BIDS
 derivatives formats are frozen at spec 1.0.0, with only additive changes
-until 2.0 ([`docs/SPEC_FREEZE.md`](docs/SPEC_FREEZE.md)). The road to 1.0 is in
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+until 2.0 ([`docs/dev/SPEC_FREEZE.md`](docs/dev/SPEC_FREEZE.md)). The road to 1.0 is in
+[`docs/dev/ROADMAP.md`](docs/dev/ROADMAP.md).
 
 > **Not a medical device.** MeegXer is research software. It is not meant to
 > diagnose, treat or monitor any condition, and its outputs (including key

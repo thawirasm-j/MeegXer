@@ -1,4 +1,4 @@
-"""Manual review (docs/REVIEW.md): marks in a sidecar per recording, a batch run
+"""Manual review (docs/dev/REVIEW.md): marks in a sidecar per recording, a batch run
 that asks for a review, an offline run that pauses for it."""
 
 from __future__ import annotations
@@ -170,7 +170,7 @@ def test_an_offline_run_pauses_for_the_review(
     assert not file.exists()
 
 
-# -- a Reject segments strip cuts rejected spans out (docs/REVIEW.md) ----------------
+# -- a Reject segments strip cuts rejected spans out (docs/dev/REVIEW.md) ------------
 
 
 def cut_graph(tmp_path: Path, after: list[dict[str, Any]]) -> Graph:
@@ -508,7 +508,7 @@ def test_stop_offline_ends_a_run_waiting_at_a_review(
 def test_display_presets_never_mark_downstream_models_for_refit(
     change: dict[str, str], refit: bool
 ) -> None:
-    """D4 (docs/SPEC_FREEZE.md): the presets the review window opens with are
+    """D4 (docs/dev/SPEC_FREEZE.md): the presets the review window opens with are
     ``display_only``: left out of the fingerprint the nodes after it, their
     models and the output cache depend on. Other settings still count."""
     from meegxer.core.batch import offline_input_fingerprints

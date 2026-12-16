@@ -1,5 +1,5 @@
 """Detectors: strips that propose events, from published methods in MNE only
-(docs/REVIEW.md, principle 6). Each passes the signal on unchanged and emits
+(docs/dev/REVIEW.md, principle 6). Each passes the signal on unchanged and emits
 its findings on the Events rail, where a Review strip can take them as
 suggestions and a Reject segments strip can cut the ``BAD_…`` spans.
 

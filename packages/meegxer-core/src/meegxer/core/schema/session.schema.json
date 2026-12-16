@@ -99,7 +99,7 @@
           }
         },
         "review": {
-          "description": "A review strip's review (docs/REVIEW.md): who reviewed (left out when the session is shared), when (ISO 8601, UTC), and the fingerprint of the input it was made on. The marks are in the review's own sidecar.",
+          "description": "A review strip's review (docs/dev/REVIEW.md): who reviewed (left out when the session is shared), when (ISO 8601, UTC), and the fingerprint of the input it was made on. The marks are in the review's own sidecar.",
           "type": "object",
           "patternProperties": {"^x-": true},
           "additionalProperties": false,

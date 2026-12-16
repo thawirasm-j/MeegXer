@@ -62,7 +62,7 @@ DEFAULTS: dict[str, Any] = {
             "smoothing": 2,
         },
     },
-    "review": {  # the review window (docs/REVIEW.md), where the strip does not
+    "review": {  # the review window (docs/dev/REVIEW.md), where the strip does not
         "units": "uv_per_mm",
         "sensitivity": 7.0,  # µV/mm
         "speed": 30.0,  # mm/s

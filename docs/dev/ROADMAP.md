@@ -3,7 +3,7 @@
 From the first beta (0.3.0b1) to **1.0.0, software that can be published and
 cited**: stable formats, validated methods, safe defaults, usable without the
 developer, and ready for review as a software paper (JOSS) and, beyond it, a
-methods paper. Milestones and their state also live in `docs/WORKPLAN.md`
+methods paper. Milestones and their state also live in `docs/dev/WORKPLAN.md`
 (M9–M12); what each release shipped is in `docs/RELEASE_NOTES.md`.
 
 ## Decisions (2026-10-17)
@@ -47,7 +47,7 @@ One PR per item, as before. Items keep their IDs (M9.1 …) in commits and PRs.
 
 M9 is done (0.3.0b1 to 0.3.1b3). M10's exit criterion is met in 0.4.0b1: an
 ERP and a resting-state study run end to end from the GUI and the CLI (the
-maintainer's checks, `docs/TESTING.md` §C to §E). 0.4.0b2 adds the interop
+maintainer's checks, `docs/dev/TESTING.md` §C to §E). 0.4.0b2 adds the interop
 items (M10.5–M10.7, checked in §F to §H) and 0.4.0b3 undo and the end of the
 review track (M10.10, M10.11, §I to §K): M10 is done. 0.5.0b1 ("BCI") adds
 M11's BCI work (LDA, the keyboard sink, the SSVEP BCI template: M10.9), the
@@ -71,7 +71,7 @@ regrouped with one strip per filter and Settings reorganised (PR #222–#225,
 M12 is under way. The specs were frozen at 1.0.0 (M12.1), the validation
 report renders in CI (M12.2, all but the CSD toolbox), and all seven ERP
 CORE components replicate at both levels (M12.3). 1.0.0rc1 (released
-2026-12-08, checked in `docs/TESTING.md` §AK) is the first candidate.
+2026-12-08, checked in `docs/dev/TESTING.md` §AK) is the first candidate.
 1.0.0rc2 ("Basic operations, and the beta round's fixes", tagged
 2026-12-13) adds the seven basic-operation strips and signal units
 (M12.11, PR #293–#301, checked in §AL), the new README and the user guide
@@ -95,8 +95,8 @@ from 8.9 GB, §AM row AM12).
 | M10.8 Batch workers, QC report | Done: `--jobs N` worker processes (and `general.batch_jobs` for the GUI's all-subjects run), a QC report per recording (mne.Report) and the dataset's `qc.tsv` and `qc.html` | PR #107 |
 | M10.9 Templates, sample data | Done: ERP, resting-state and ICA cleaning templates (GUI *New…*, `meegxer new`), and the ERP CORE and EEGBCI samples, fetched per subject on first use; the live *SSVEP BCI (keys)* template (LSL → SSVEP detection with detections as events → keyboard), with `meegxer demo ssvep` to try it without an amplifier | PR #106, #112, #146 |
 | M10.10 Undo for chain edits | Done: *Undo* and *Redo* (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) for every chain and setting edit, quick changes of one setting as one step; live, settings undo without a restart (`meegxer.gui.history`) | this PR |
-| M10.11 Manual review (added) | Done: steps 1–5 of `docs/REVIEW.md` Design v2 done: Review strip, Reject segments, review display, review at import, review points, detectors, suggestions with verdicts, epoch review, rejected epochs on the Events rail. Step 6 done: the review report, in the QC report (6a), and two reviewers, blind, then resolved, with Cohen's kappa (6b) | PR #81 – #100, #139, this PR |
-| M11.1 Sterile mode | Done (`docs/STERILE.md`): the Sterile worker and a host proxy per built-in strip, over the plugin wire format (PR #162); the image, built from the installed MeegXer and labelled with its code's hash (`meegxer sterile build`, `meegxer sterile check`), in which every built-in processor gives the local run's output exactly (CI's container job) (PR #163); the switch: the `general.sterile` setting, *Sterile* in the GUI (offering to build a missing image), `--sterile` on `meegxer run` and `meegxer daemon`, `sterile=` in the Python API, offline and live, the delay measured (2–3 ms per strip per block on Linux) (PR #164). Custom scripts run in Sterile mode too, in a container of the image, their code sent in at the start (PR #166). A live run sends a run of strips to the worker in one hop per block, the host keeping every model, state and setting (decided 2026-11-28; band-pass, notch, re-reference at 16 ch / 500 Hz: 4.0 to 2.0 ms per block) (PR #211). Checked on Windows with Docker Desktop (`docs/TESTING.md` §X) | PR #162, #163, #164, #166, #211 |
+| M10.11 Manual review (added) | Done: steps 1–5 of `docs/dev/REVIEW.md` Design v2 done: Review strip, Reject segments, review display, review at import, review points, detectors, suggestions with verdicts, epoch review, rejected epochs on the Events rail. Step 6 done: the review report, in the QC report (6a), and two reviewers, blind, then resolved, with Cohen's kappa (6b) | PR #81 – #100, #139, this PR |
+| M11.1 Sterile mode | Done (`docs/STERILE.md`): the Sterile worker and a host proxy per built-in strip, over the plugin wire format (PR #162); the image, built from the installed MeegXer and labelled with its code's hash (`meegxer sterile build`, `meegxer sterile check`), in which every built-in processor gives the local run's output exactly (CI's container job) (PR #163); the switch: the `general.sterile` setting, *Sterile* in the GUI (offering to build a missing image), `--sterile` on `meegxer run` and `meegxer daemon`, `sterile=` in the Python API, offline and live, the delay measured (2–3 ms per strip per block on Linux) (PR #164). Custom scripts run in Sterile mode too, in a container of the image, their code sent in at the start (PR #166). A live run sends a run of strips to the worker in one hop per block, the host keeping every model, state and setting (decided 2026-11-28; band-pass, notch, re-reference at 16 ch / 500 Hz: 4.0 to 2.0 ms per block) (PR #211). Checked on Windows with Docker Desktop (`docs/dev/TESTING.md` §X) | PR #162, #163, #164, #166, #211 |
 | M11.2 Plugin hardening | Done: the container limits (memory 2 GB, 256 processes, optional CPUs; no network, read-only, no capabilities) and digest pinning (a plugin runs by its recorded image ID; a session refuses another) were in place. Now the plugin wire reader checks every size and descriptor before reading (256 MiB payload cap, read in pieces), and the GUI drops display frames it cannot decode; both fuzzed with seeded mutations in CI | this PR |
 | M11.3 LDA classifier | Done: the *LDA* strip reads a feature strip (CSP, band power…; *Reads*), fits shrinkage LDA (scikit-learn, Ledoit-Wolf) on the windows lying in its classes' trials, and gives each window's class probabilities and a `pred_<class>` event on the Events rail; offline and live (spec 0.2.23) | PR #143 |
 | M11.4 Keyboard sink | Done: the *Keyboard (key presses)* output presses a key for each event it maps (`pred_left=left`), only while armed by hand for one live run (the strip's *Arm*, `meegxer arm NODE`), at most *Keys per second* (2), disarmed by Esc, *Disarm* or *Stop*; never in a batch run, never from a pipeline (pynput). "Not a medical device" in the README and the new About box. Live runs now hand action sinks each new event and file writers the Events rail | PR #145 |
@@ -113,8 +113,8 @@ reference.
 usability round (M12.9: 3–5 people from the lab; its fixes go into the
 next candidate, rc3), a copy of the CSD toolbox (M12.2), the
 resting-state dataset (M12.3) and the latency target of acceptance test 3
-(M12.5). Claude's, one PR each: the docs site's tutorials, process
-documents and accessibility (M12.8); the interoperability tests (M12.4);
+(M12.5). Claude's, one PR each: the docs site's accessibility, and its
+tutorials after the usability round (M12.8); the interoperability tests (M12.4);
 acceptance test 5 in CI with a coverage floor (M12.7); cross-OS
 reproducibility (M12.6); the soak test and benchmark (M12.5); the
 resting-state replication (M12.3); the licence audit, Zenodo and the
@@ -122,7 +122,7 @@ JOSS draft (M12.10).
 
 ### M9: Fix and harden (0.3.0bN)
 
-1. **Beta triage:** everything the manual release checks (`docs/TESTING.md`) and
+1. **Beta triage:** everything the manual release checks (`docs/dev/TESTING.md`) and
    beta users turn up comes first.
 2. **CI catches platform type errors:** a `mypy --platform win32` step in the lint
    job (the beta check found one only on Windows).
@@ -201,7 +201,7 @@ JOSS draft (M12.10).
 
 1. **Spec freeze 1.0:** pipeline, session and plugin specs at 1.0 with JSON Schema;
    the deprecation policy written down. Decisions and the audit of each spec
-   against the code: `docs/SPEC_FREEZE.md` (2026-12-02). *Done:* spec 1.0.0
+   against the code: `docs/dev/SPEC_FREEZE.md` (2026-12-02). *Done:* spec 1.0.0
    (manifest, pipeline, session, plugin protocol, BIDS derivatives).
 2. **Validation report** (generated in CI, published in the docs; feeds the
    paper): each built-in against its reference with stated tolerances. Filters
@@ -267,7 +267,7 @@ JOSS draft (M12.10).
    to -200 ms; incorrect minus correct at FCz, 0 to 100 ms): level A every
    score within 0.0005 µV, the group -9.264 µV (SD 5.900, d_z 1.57) as
    theirs; level B -10.202 µV, within [-11.26, -7.26] µV. All seven ERP
-   CORE components now replicate at both levels (`docs/TESTING.md` §AJ),
+   CORE components now replicate at both levels (`docs/dev/TESTING.md` §AJ),
    published in `docs/ERP_CORE.md` (decided 2026-12-07: a results page,
    group values only). Still to come: the resting-state dataset.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
@@ -294,11 +294,14 @@ JOSS draft (M12.10).
    the site after rc2. *Done:* the README (PR #313); the site, published on
    GitHub Pages (PR #314); the reference: the strip reference generated from
    the manifests at each build, the Python API (autodoc) and the spec (PR
-   #315). Next: tutorials with screenshots, the process documents to
-   `docs/dev/`, accessibility.
+   #315); the process documents moved to `docs/dev/`, outside the site
+   (this PR). Next: accessibility; then the tutorials with screenshots,
+   after the usability round (decided 2026-12-16: the tutorials would walk
+   through the round's own tasks, and its fixes change the window they
+   show).
 9. **Usability round:** 3–5 people from the lab, System Usability Scale, fixes
    before the last release candidate. The protocol, tasks and results are in
-   `docs/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated
+   `docs/dev/USABILITY.md` (decided 2026-12-07: on 1.0.0rc1, moderated
    think-aloud, the offline path and the live demo). Not run yet; 1.0.0rc2
    is now the latest candidate.
 10. **Publication:** Zenodo DOI per release, a dependency licence audit (GPL-3.0
@@ -320,7 +323,7 @@ JOSS draft (M12.10).
     equivalence test where it runs live, has an `export_code` hook, and is
     additive: the frozen 1.0 specs do not change.
     **Done in 1.0.0rc2** (PR #293–#301; units #294–#295; checked in
-    `docs/TESTING.md` §AL).
+    `docs/dev/TESTING.md` §AL).
 
 ## After 1.0
 

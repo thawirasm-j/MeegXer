@@ -1,4 +1,4 @@
-"""Review at import (docs/REVIEW.md, Design v2: mode 1).
+"""Review at import (docs/dev/REVIEW.md, Design v2: mode 1).
 
 A recording is reviewed once, before any pipeline: its events (added, moved,
 renamed, deleted), labelled spans, bad channels, and a crop at the start and

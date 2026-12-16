@@ -1,4 +1,4 @@
-"""The Python API check of docs/TESTING.md §H (M10.7).
+"""The Python API check of docs/dev/TESTING.md §H (M10.7).
 
 ``uv run python tools/api_check.py [RECORDING [EVENT]] [--plot]`` runs a
 band-pass (1 to 30 Hz) and an Epochs strip on EVENT (-200 to 800 ms) over

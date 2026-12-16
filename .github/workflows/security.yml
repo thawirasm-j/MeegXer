@@ -1,6 +1,6 @@
 name: Security
 
-# Supply-chain checks (docs/ROADMAP.md M9.4): known vulnerabilities in the locked
+# Supply-chain checks (docs/dev/ROADMAP.md M9.4): known vulnerabilities in the locked
 # dependencies (pip-audit against uv.lock), and CodeQL's code scanning. Weekly as
 # well, because new advisories appear for dependencies that did not change.
 

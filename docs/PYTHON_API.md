@@ -148,7 +148,7 @@ calls it, `process(raw, ...)`, `process_epochs(epochs, ...)`,
 a live `transform(data, state, ...)` once on the whole recording, its
 `fit(raw, ...)` fitted again first as MeegXer fits it offline (MeegXer sends a
 plugin single precision; the script keeps double, so the two agree to single
-precision). More come strip by strip (`docs/ROADMAP.md`, M11.7). Any other
+precision). More come strip by strip (`docs/dev/ROADMAP.md`, M11.7). Any other
 strip (a script folder, an Octave script, a
 plugin image, a strip reading the ICs rail, a strip carrying samples
 over after a Reject segments strip) is named and the script is not

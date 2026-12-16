@@ -6,7 +6,7 @@ emits. Events are kept in sample-index order and tagged with their origin; a
 strip sees the input's events and those of the strips upstream of it (a rail
 exists only to the right of where it is written), never its own or later ones.
 
-A strip may take some labels over (a Review strip with priors, docs/REVIEW.md
+A strip may take some labels over (a Review strip with priors, docs/dev/REVIEW.md
 step 4b: its ``takes_over``): strips after it no longer see the events with
 those labels from before it, only what it emits for them (the verdicts).
 

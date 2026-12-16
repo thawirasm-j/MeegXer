@@ -1,4 +1,4 @@
-"""The EEGLAB decomposition check of docs/TESTING.md §G (M10.6).
+"""The EEGLAB decomposition check of docs/dev/TESTING.md §G (M10.6).
 
 ``uv run python tools/eeglab_ica_demo.py OUT_DIR`` writes two EEGLAB files of
 the ICA test recording (19 channels, 60 s, tests/data/m6_ica.npz) carrying

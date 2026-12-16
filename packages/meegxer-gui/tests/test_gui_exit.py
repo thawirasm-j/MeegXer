@@ -1,4 +1,4 @@
-"""M5 exit (docs/WORKPLAN.md): build Synthetic -> HP -> probe -> notch -> probe, see
+"""M5 exit (docs/dev/WORKPLAN.md): build Synthetic -> HP -> probe -> notch -> probe, see
 the 50 Hz line in difference mode, and kill the GUI without interrupting
 processing."""
 

@@ -1,4 +1,4 @@
-"""Epoch review (docs/REVIEW.md step 5): accept, reject or relabel each epoch of
+"""Epoch review (docs/dev/REVIEW.md step 5): accept, reject or relabel each epoch of
 an Epochs strip; later strips read the reviewed epochs rail."""
 
 from __future__ import annotations

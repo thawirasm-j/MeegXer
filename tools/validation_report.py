@@ -92,7 +92,7 @@ def render(records: list[dict[str, Any]], commit: str = "") -> str:
     out += [
         "Each built-in strip compared with a reference implementation of its",
         "published method, with the tolerance the comparison must meet (M12.2,",
-        "`docs/ROADMAP.md`). The rows are the test suite's own comparisons,",
+        "`docs/dev/ROADMAP.md`). The rows are the test suite's own comparisons,",
         "recorded as they run (`meegxer.core.validation`) and rendered by",
         "`tools/validation_report.py`; CI renders it on every run (the",
         "*Validation report* job's summary and artifact).",

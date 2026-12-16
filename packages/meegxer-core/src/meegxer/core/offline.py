@@ -401,7 +401,7 @@ class OfflineJob:
         self.probes: dict[str, ProbeStore] = {}
         self.features: dict[str, FeatureStore] = {}
         self._thread: threading.Thread | None = None
-        # a review strip waiting for its marks (docs/REVIEW.md): the run thread
+        # a review strip waiting for its marks (docs/dev/REVIEW.md): the run thread
         # waits on the event; submit_review or cancel_review answers it
         self.review_request: ReviewRequest | None = None
         self._review_reply: ReviewAnswer | None = None
@@ -643,7 +643,7 @@ class OfflineJob:
             "state": self.state,
             "stopping": self._stop.is_set() and self.busy,  # 0.2.19: stop_offline
             "error": self.error,
-            # state "review": the strip waiting for marks (docs/REVIEW.md)
+            # state "review": the strip waiting for marks (docs/dev/REVIEW.md)
             "review": request.to_wire() if request is not None else None,
             "skipped": list(self.skipped),
             "saved": list(self.saved),

@@ -1,4 +1,4 @@
-"""The review part of the QC report (docs/REVIEW.md step 6): who reviewed,
+"""The review part of the QC report (docs/dev/REVIEW.md step 6): who reviewed,
 what they viewed and marked, how they answered suggestions, epochs kept."""
 
 from __future__ import annotations

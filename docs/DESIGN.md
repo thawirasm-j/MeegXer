@@ -199,7 +199,7 @@ transform(block, model, state, params)        -> block_out, state, events
   exact ratio of the rates, so index / rate is the same time on either side and
   probes at different rates still line up. A span a review strip rejects is
   cut out but the index keeps counting: the stream has a gap there, with a
-  `boundary` event, and strips after it restart per piece (`docs/REVIEW.md`).
+  `boundary` event, and strips after it restart per piece (`docs/dev/REVIEW.md`).
   Markers from a separate stream (the
   LSL input's `marker_stream`) are placed on the signal's sample index once, at
   the inlet, from their LSL timestamp; downstream, events align by index only.
@@ -488,7 +488,7 @@ same node interface plugins use so both remain possible.
 ## 5. v1 scope
 
 Status: everything under **In** has shipped (0.2.1a8); the first beta (0.3.0b1)
-passed the manual release checks (`docs/TESTING.md`); next is 1.0.0. What each
+passed the manual release checks (`docs/dev/TESTING.md`); next is 1.0.0. What each
 release added: `docs/RELEASE_NOTES.md`.
 
 **In:**
@@ -534,7 +534,7 @@ release added: `docs/RELEASE_NOTES.md`.
    `spec/session.md`); BIDS derivatives layout in `spec/bids-derivatives.md`, one
    recording or a whole dataset from the CLI.
 
-**Added for 1.0** (decided 2026-10-17, plan in `docs/ROADMAP.md`): Sterile mode;
+**Added for 1.0** (decided 2026-10-17, plan in `docs/dev/ROADMAP.md`): Sterile mode;
 resample and channel-pick strips; epoching, an events writer and an ERP view;
 bad-segment marking; XDF input; EEGLAB decompositions onto the ICs rail; a
 Python API over the batch scheduler for MNE users; parallel batch workers with QC

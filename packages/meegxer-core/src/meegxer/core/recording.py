@@ -346,7 +346,7 @@ def _raw_events(
         return read_events_file(overrides.events_file), "file"
     if callable(getattr(source, "annotations", None)):
         events = source.annotations()  # type: ignore[attr-defined]
-        reviewed = getattr(source, "import_reviewed", False)  # docs/REVIEW.md
+        reviewed = getattr(source, "import_reviewed", False)  # docs/dev/REVIEW.md
         return events, "import review" if reviewed else "recording"
     return [], "none"
 

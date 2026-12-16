@@ -183,7 +183,7 @@ class BatchResult:
 
 class SecondReviewerError(GraphError):
     """Two reviewers, and the first one ran it again: their review is saved;
-    another reviewer gives the second (``docs/REVIEW.md``, step 6b). No
+    another reviewer gives the second (``docs/dev/REVIEW.md``, step 6b). No
     failure, though the run ends here (beta B18)."""
 
 
@@ -210,7 +210,7 @@ class BatchScheduler:
         self.cache = cache
         self.calibration_seconds = calibration_seconds
         # asked for the marks of a review strip with no current review
-        # (docs/REVIEW.md); without it such a recording stops (ReviewNeeded)
+        # (docs/dev/REVIEW.md); without it such a recording stops (ReviewNeeded)
         self.review = review
         self.reviewer = reviewer  # saved with each review made in this run
         # asked before each node: true stops the run there (RunStopped). A node
@@ -503,7 +503,7 @@ class BatchScheduler:
         rate: float,
     ) -> tuple[Event, ...]:
         """The marks of a review strip: its sidecar's when made on this input,
-        else a review asked for (docs/REVIEW.md), saved to the sidecar; with
+        else a review asked for (docs/dev/REVIEW.md), saved to the sidecar; with
         two reviewers, each one's blind review, then the resolve (step 6b)."""
         assert self._graph is not None and isinstance(stage.processor, ReviewStrip)
         try:
@@ -590,7 +590,7 @@ class BatchScheduler:
         path: Path,
     ) -> Review:
         """Two reviewers, each blind to the other's marks, then the resolve
-        (docs/REVIEW.md step 6b): the marks both made alike go on; the rest
+        (docs/dev/REVIEW.md step 6b): the marks both made alike go on; the rest
         are suggestions to decide, in verify mode."""
         from meegxer.core.two_reviewers import (
             agreement,
@@ -657,7 +657,7 @@ class BatchScheduler:
         rate: float,
     ) -> tuple[EpochVerdict, ...]:
         """The verdicts of an epoch review strip: its sidecar's when made on
-        this input, else a review asked for (docs/REVIEW.md), saved."""
+        this input, else a review asked for (docs/dev/REVIEW.md), saved."""
         assert self._graph is not None and isinstance(stage.processor, EpochReview)
         try:
             path = review_path(self._graph, node.id, stage.params)

@@ -1,6 +1,6 @@
 """Serializable model/state values and content fingerprints.
 
-Node models and states must be serializable (docs/WORKPLAN.md decision): sessions
+Node models and states must be serializable (docs/dev/WORKPLAN.md decision): sessions
 are saved and resumed, and a future Rust core must be able to hold them. Allowed
 values are numeric/bool numpy arrays, Python scalars, strings, None, and lists or
 str-keyed dicts of those.

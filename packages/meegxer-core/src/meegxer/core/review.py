@@ -1,4 +1,4 @@
-"""Manual review (docs/REVIEW.md): a strip whose marks a person makes.
+"""Manual review (docs/dev/REVIEW.md): a strip whose marks a person makes.
 
 The review strip passes its input on unchanged and puts the marks made for the
 recording on the Events rail (labelled spans: ``BAD_muscle``, ``eyes_closed``,
@@ -306,7 +306,7 @@ class ReviewStrip(Processor):
                  "description": "Reviewers per recording: with 2, each marks "
                                 "it without seeing the other's marks, then "
                                 "one person resolves where they differ "
-                                "(docs/REVIEW.md, step 6b)"},
+                                "(docs/dev/REVIEW.md, step 6b)"},
                 {"name": "reject", "type": "string", "default": "BAD",
                  "description": "Comma-separated labels the Reject key gives "
                                 "a span (a Reject segments strip after this "
@@ -352,7 +352,7 @@ class ReviewStrip(Processor):
         taken = point_words(params)
         return ExportCode(
             comment="the review's marks saved for this recording as annotations, "
-            "its bad channels marked (docs/REVIEW.md; used as saved)"
+            "its bad channels marked (docs/dev/REVIEW.md; used as saved)"
             + (f", its verdicts for {', '.join(taken)}" if taken else ""),
             lines=(
                 f"raw = review_marks(raw, path, {STRIP_ID}, "
@@ -645,7 +645,7 @@ def save_review(path: Path, review: Review, node_id: str) -> None:
     if review.raters:  # resolved from two reviewers (step 6b)
         meta["MeegXer"]["raters"] = list(review.raters)
         meta["MeegXer"]["agreement"] = review.agreement or {}
-    if points:  # the suggestion each row answers (docs/REVIEW.md, step 4b)
+    if points:  # the suggestion each row answers (docs/dev/REVIEW.md, step 4b)
         meta.update({
             "channel": {"Description": "Channel a bad_channel suggestion names"},
             "suggestion_origin": {"Description": "Strip that proposed the "

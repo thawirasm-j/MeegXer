@@ -1,4 +1,4 @@
-"""Epoch review (docs/REVIEW.md, Design v2 step 5): a person accepts, rejects or
+"""Epoch review (docs/dev/REVIEW.md, Design v2 step 5): a person accepts, rejects or
 relabels each epoch of an Epochs strip.
 
 The strip sits after an Epochs strip. It passes the signal on unchanged, reads
@@ -149,7 +149,7 @@ class EpochReview(Processor):
 
         return ExportCode(
             comment="the epoch review's verdicts saved for this recording: "
-            "rejected epochs dropped, the others relabelled (docs/REVIEW.md; "
+            "rejected epochs dropped, the others relabelled (docs/dev/REVIEW.md; "
             "used as saved)",
             lines=(
                 f"epochs = epoch_verdicts(raw, epochs, path, {STRIP_ID}, "

@@ -1,4 +1,4 @@
-"""The review window (docs/REVIEW.md): the offline run pauses at a review strip,
+"""The review window (docs/dev/REVIEW.md): the offline run pauses at a review strip,
 the marks made on the signal view are saved next to the recording, and the run
 goes on."""
 

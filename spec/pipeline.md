@@ -8,7 +8,7 @@ together, and a host refuses a pipeline that breaks one, naming the node
 
 - **One source, first.** A pipeline has exactly one source, and it is the
   first node; a source takes no `input`. Several sources may come in a 1.x
-  minor, as an addition (`docs/SPEC_FREEZE.md`, D2).
+  minor, as an addition (`docs/dev/SPEC_FREEZE.md`, D2).
 - **Ids** are unique within the pipeline. A node without one gets its name's
   last segment plus a counter (`iir_filter1`).
 - **Inputs** name an earlier node, so the graph is acyclic by construction:

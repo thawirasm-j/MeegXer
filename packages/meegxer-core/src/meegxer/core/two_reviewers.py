@@ -1,4 +1,4 @@
-"""Two reviewers, blind, then resolved (``docs/REVIEW.md`` step 6b).
+"""Two reviewers, blind, then resolved (``docs/dev/REVIEW.md`` step 6b).
 
 With a Review strip's ``reviewers`` at 2, each reviewer marks the recording
 without seeing the other's marks, in a sidecar of their own (``rater_path``).

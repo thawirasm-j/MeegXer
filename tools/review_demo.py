@@ -1,4 +1,4 @@
-"""The review checks of docs/TESTING.md §J (review report) and §K (two
+"""The review checks of docs/dev/TESTING.md §J (review report) and §K (two
 reviewers).
 
 ``uv run python tools/review_demo.py OUT_DIR`` writes two small BIDS datasets

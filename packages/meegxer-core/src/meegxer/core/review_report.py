@@ -1,4 +1,4 @@
-"""The review part of a recording's QC report (``docs/REVIEW.md`` step 6).
+"""The review part of a recording's QC report (``docs/dev/REVIEW.md`` step 6).
 
 For each review of the recording, the run's QC row and report say who reviewed
 and when, how much of the recording they looked at, what they marked (per
