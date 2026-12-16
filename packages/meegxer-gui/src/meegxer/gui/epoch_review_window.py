@@ -94,9 +94,11 @@ class EpochReviewWindow(QWidget):
         tools = QHBoxLayout()
         back = QPushButton("◀")
         back.setToolTip("Previous epoch (←); PgUp: previous page")
+        back.setAccessibleName("Previous epoch")
         back.clicked.connect(lambda: self.step(-1))
         ahead = QPushButton("▶")
         ahead.setToolTip("Next epoch (→); PgDn: next page")
+        ahead.setAccessibleName("Next epoch")
         ahead.clicked.connect(lambda: self.step(1))
         tools.addWidget(back)
         tools.addWidget(ahead)
@@ -122,6 +124,7 @@ class EpochReviewWindow(QWidget):
         tools.addWidget(accept)
         tools.addWidget(reject)
         self.label = QComboBox()
+        self.label.setAccessibleName("Label")
         self.label.setEditable(True)  # a new label is typed in
         self.label.addItems([str(x) for x in request.get("labels", [])])
         self.label.setSizeAdjustPolicy(  # the longest label, whole

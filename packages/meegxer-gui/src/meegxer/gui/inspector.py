@@ -37,6 +37,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from meegxer.gui.accessible import name as accessible_name
+from meegxer.gui.accessible import name_form
 from meegxer.gui.labels import (
     SAVE_ENDINGS,
     SHOWN_IN_MS,
@@ -156,6 +158,7 @@ class LabelPicker(QWidget):
             self.line.editingFinished.connect(self._typed)
             lay.addWidget(self.line, 1)
             self.button.setText("▾")
+            self.button.setAccessibleName("Pick event labels")
         else:
             self.button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
             grow = QSizePolicy.Policy
@@ -821,6 +824,7 @@ class Inspector(QScrollArea):
             form.addRow(label, editor)
         if form.rowCount():
             lay.addLayout(form)
+            name_form(form)  # each field named by its label (screen readers)
         if switches:
             lay.addLayout(_grid(switches))
 
@@ -897,6 +901,7 @@ class Inspector(QScrollArea):
         row = QHBoxLayout()
         row.addWidget(QLabel("Record"))
         seconds = _Number()
+        accessible_name(seconds, "Record (seconds)")
         seconds.setDecimals(1)
         seconds.setRange(1, 3600)
         seconds.setValue(60)

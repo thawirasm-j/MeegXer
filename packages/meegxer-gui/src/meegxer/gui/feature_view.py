@@ -186,9 +186,11 @@ class FeatureView(QWidget):
         self.show_label.setObjectName("muted")
         bar.addWidget(self.show_label)
         self.slice = QComboBox()
+        self.slice.setAccessibleName("Value shown")
         self.slice.setToolTip("Which value of the other dimensions to show")
         bar.addWidget(self.slice)
         self.span = QComboBox()
+        self.span.setAccessibleName("Time span shown")
         for seconds in SPANS:
             self.span.addItem(f"{seconds} s", float(seconds))
         self.span.setCurrentIndex(SPANS.index(60))

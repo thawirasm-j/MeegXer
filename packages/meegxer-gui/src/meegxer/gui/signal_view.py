@@ -499,6 +499,10 @@ class TracePlot(pg.PlotWidget):
 
     def __init__(self, theme: Theme) -> None:
         super().__init__(viewBox=TraceViewBox())
+        # a picture to a screen reader: named, its numbers are in the log
+        # and the files written
+        self.setAccessibleName("Signal plot")
+        self.viewport().setAccessibleName("Signal plot")
         self.theme = theme
         self.showGrid(x=True, y=True, alpha=0.25)
         self.setMenuEnabled(False)
@@ -641,6 +645,7 @@ class SignalView(QWidget):
         tools.addWidget(self.channels)
         self.span = QComboBox()
         self.span.setToolTip("Time span shown")
+        self.span.setAccessibleName("Time span shown")
         for seconds in (2, 5, 10, 20, 30):
             self.span.addItem(f"{seconds} s", float(seconds))
         self.span.setCurrentIndex(2)
@@ -712,7 +717,9 @@ class SignalView(QWidget):
         def labelled(text: str, widget: QWidget, tip: str) -> None:
             caption = QLabel(text)
             caption.setObjectName("muted")
+            caption.setBuddy(widget)
             row.addWidget(caption)
+            widget.setAccessibleName(text)
             widget.setToolTip(tip)
             row.addWidget(widget)
 
@@ -1227,6 +1234,7 @@ class StackedWindow(QWidget):
         self.channels = self.make_channels(theme)
         bar.addWidget(self.channels)
         self.span = QComboBox()
+        self.span.setAccessibleName("Time span shown")
         for seconds in (2, 5, 10, 20, 30, 60):
             self.span.addItem(f"{seconds} s", float(seconds))
         self.span.setCurrentIndex(2)
@@ -1234,6 +1242,7 @@ class StackedWindow(QWidget):
         self.spacing_label = QLabel("Spacing")
         bar.addWidget(self.spacing_label)
         self.spacing = QComboBox()
+        self.spacing.setAccessibleName("Spacing")
         self.spacing.addItem("auto", 0.0)
         for uv in (20, 50, 100, 200, 500):
             self.spacing.addItem(f"{uv} µV", float(uv))

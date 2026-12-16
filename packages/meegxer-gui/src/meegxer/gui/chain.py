@@ -86,6 +86,12 @@ GROUP_LABELS = {
 }
 
 
+def spoken_status(status: str) -> str:
+    """A strip's status as a screen reader says it ("needs-refit": "needs
+    refit"); the LED shows it only by colour."""
+    return status.replace("-", " ")
+
+
 def _led(color: str, size: int = 10) -> QLabel:
     led = QLabel()
     led.setFixedSize(size, size)
@@ -242,7 +248,9 @@ class StripWidget(QFrame):
         lay.addWidget(label)
 
         head = QHBoxLayout()
-        head.addWidget(_led(theme.status_color(status)))
+        led = _led(theme.status_color(status))
+        led.setAccessibleName(f"status: {spoken_status(status)}")
+        head.addWidget(led)
         full = (
             "Input" if manifest["role"] == "source" else title(strip.node, strip.params)
         )
@@ -254,6 +262,7 @@ class StripWidget(QFrame):
             close = QToolButton()
             close.setText("✕")
             close.setToolTip("Remove this strip")
+            close.setAccessibleName(f"Remove {full}")
             close.setStyleSheet(
                 "QToolButton { border: none; padding: 0 2px; background: transparent; }"
                 + focus_button(theme)
@@ -345,6 +354,24 @@ class StripWidget(QFrame):
                 f"{problem}: this strip cannot run in "
                 f"{doc.mode} mode; the pipeline will not start."
             )
+        # what a screen reader says (WCAG 4.1.2): the name, its group (the
+        # chain adds its place), then its state and settings
+        word = GROUP_LABELS[group][2:].lower()
+        if doc.is_custom(strip):
+            word = f"custom {word}"
+        self.setAccessibleName(f"{full}, {word} strip")
+        said = [spoken_status(status)] + (["selected"] if selected else [])
+        if problem:
+            said.append(f"{problem}: cannot run in {doc.mode} mode")
+        elif note:
+            said.append(note)
+        if manifest["role"] == "source" and doc.input_summary and not missing:
+            said.append(doc.input_summary)
+        said += [
+            f"{param_label(p)}: {doc.format_param(strip, p)}"
+            for p in doc.shown_params(strip, advanced)
+        ]
+        self.setAccessibleDescription("; ".join(said))
 
     def paintEvent(self, event: Any) -> None:
         """The frame, then, while the keyboard is on the strip, a 2 px ring
@@ -412,6 +439,7 @@ class InputStrip(StripWidget):
         lay = self.layout()
         assert isinstance(lay, QVBoxLayout)
         combo = QComboBox()
+        combo.setAccessibleName("Input source")
         for m in doc.sources():
             combo.addItem(title(m["name"]), m["name"])
         combo.setCurrentIndex(combo.findData(strip.node))
@@ -482,6 +510,7 @@ class Gap(QWidget):
         theme: Theme,
         tap_of: str | None,
         tap_state: str,
+        after: str = "",
     ) -> None:
         super().__init__()
         self.index = index
@@ -518,6 +547,15 @@ class Gap(QWidget):
                 "it Main."
             )
             tap.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            tap.setAccessibleName(f"Probe tap after {after or tap_of}")
+            tap.setAccessibleDescription(
+                {
+                    "main": "Main: shown in the signal view",
+                    "comparison": "shown for comparison",
+                    "off": "not shown",
+                }[tap_state]
+                + "; Enter shows or hides it, Shift+Enter makes it Main"
+            )
             self.tap = tap
             tap.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             tap.clicked.connect(lambda: self.tap_clicked.emit(tap_of, False))
@@ -529,6 +567,8 @@ class Gap(QWidget):
         add = QToolButton()
         add.setText("+")
         add.setToolTip("Insert a strip here")
+        add.setAccessibleName(f"Insert a strip after {after}" if after
+                              else "Insert a strip here")  # fmt: skip
         add.setStyleSheet(
             f"QToolButton {{ border: 1px dashed {theme.border}; "
             "border-radius: 9px; padding: 0 4px; }" + focus_button(theme)
@@ -1035,11 +1075,16 @@ class ChainView(QScrollArea):
             widget.clicked.connect(self.selected)
             widget.remove_requested.connect(self.remove_requested)
             widget.calibrate_requested.connect(self.calibrate_requested)
+            # its place in the chain, said after its name
+            widget.setAccessibleName(
+                f"{widget.accessibleName()}, {i + 1} of {len(doc.strips)}"
+            )
             lay.addWidget(Lowered(widget, theme) if doc.lowered(strip) else widget)
             inner.strips[strip.id] = widget
             ring.append((("strip", strip.id), widget))
             tap_of = strip.id if strip.id in tappable else None
-            gap = Gap(i + 1, theme, tap_of, taps.get(strip.id, "off"))
+            after = "Input" if i == 0 else title(strip.node, strip.params)
+            gap = Gap(i + 1, theme, tap_of, taps.get(strip.id, "off"), after)
             gap.insert_requested.connect(
                 lambda i, g=gap: self._palette(i, g.add_button)
             )
@@ -1049,6 +1094,7 @@ class ChainView(QScrollArea):
             if gap.tap is not None:
                 ring.append((("tap", strip.id), gap.tap))
         add = QPushButton("+  Add strip")
+        add.setAccessibleName("Add a strip at the end")
         add.setFixedWidth(120)
         add.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         add.setStyleSheet(

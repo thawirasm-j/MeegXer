@@ -93,6 +93,7 @@ class ErpView(QWidget):
         self.show_label.setObjectName("muted")
         bar.addWidget(self.show_label)
         self.condition = QComboBox()
+        self.condition.setAccessibleName("Show")
         self.condition.setToolTip(
             "Every condition on one channel, or one condition on the channels "
             "picked on the head (butterfly)"
