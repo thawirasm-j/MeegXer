@@ -53,7 +53,7 @@
       "additionalProperties": false,
       "properties": {
         "theme": {
-          "description": "dark, light, system (follow the operating system) or the path of a theme JSON file.",
+          "description": "dark, light, high-contrast-dark, high-contrast-light, system (follow the operating system: light or dark, and high contrast when the system asks for more contrast) or the path of a theme JSON file.",
           "type": "string",
           "minLength": 1
         },

@@ -137,11 +137,16 @@ IMPORT_TAP = "import_review"  # the tap of a review at import's run
 
 
 def resolve_theme(name: str) -> Theme:
-    """A theme setting: ``dark``, ``light``, ``system`` (the operating system's
-    choice) or a theme file (dark when it cannot be read)."""
+    """A theme setting: a built-in theme's name, ``system`` (the operating
+    system's choice: light or dark, and its high-contrast version when the
+    system asks for more contrast) or a theme file (dark when it cannot be
+    read)."""
     if name == "system":
         hints = QGuiApplication.styleHints()
         name = "light" if hints.colorScheme() == Qt.ColorScheme.Light else "dark"
+        contrast = hints.accessibility().contrastPreference()
+        if contrast == Qt.ContrastPreference.HighContrast:
+            name = f"high-contrast-{name}"
     try:
         return load_theme(name)
     except (OSError, ValueError, KeyError, TypeError):
@@ -397,6 +402,12 @@ class MainWindow(QMainWindow):
         self.stacked.closed.connect(self._stacked_closed)
         self.recording_window = RecordingWindow(self.call, self.theme)
         self.recording_window.start_dir = lambda: self._start_dir("data_dir")
+        # the system's light or dark and its contrast, followed while open
+        hints = QGuiApplication.styleHints()
+        hints.colorSchemeChanged.connect(self._system_look_changed)
+        hints.accessibility().contrastPreferenceChanged.connect(
+            self._system_look_changed
+        )
         QShortcut(QKeySequence("Ctrl+,"), self, self.open_settings)
         QShortcut(QKeySequence("Ctrl+N"), self, self.new_from_template)
         QShortcut(QKeySequence("Ctrl+O"), self, self.open_pipeline)
@@ -691,9 +702,18 @@ class MainWindow(QMainWindow):
             self._build_timer.stop()
             self.log(f"Building the Sterile image failed: {status.get('error')}")
 
+    def _system_look_changed(self, *_: object) -> None:
+        """The system changed light or dark, or its contrast: a window that
+        follows the system (the ``system`` theme) follows it."""
+        if self.settings["appearance"]["theme"] == "system":
+            self.apply_theme(resolve_theme("system"))
+
     def toggle_theme(self) -> None:
-        """The quick switch: the same as choosing the theme in Settings."""
+        """The quick switch: the same as choosing the theme in Settings; a
+        high-contrast theme switches to the other high-contrast one."""
         name = "light" if self.theme.dark else "dark"
+        if self.theme.name.startswith("High contrast"):
+            name = f"high-contrast-{name}"
         self.settings["appearance"]["theme"] = name
         try:
             core_settings.save_settings(self.settings)

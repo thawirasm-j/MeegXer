@@ -1,0 +1,38 @@
+{
+  "name": "High contrast dark",
+  "dark": true,
+  "background": "#000000",
+  "surface": "#000000",
+  "surface_alt": "#141414",
+  "border": "#ffffff",
+  "text": "#ffffff",
+  "text_muted": "#e6e6e6",
+  "accent": "#ffd400",
+  "plot_background": "#000000",
+  "grid": "#6e6e6e",
+  "status": {
+    "ready": "#00e676",
+    "uncalibrated": "#c8c8c8",
+    "calibrating": "#40c4ff",
+    "needs-refit": "#ffab40",
+    "bypassed": "#ea80fc",
+    "armed": "#ff6e6e",
+    "stopped": "#a8a8a8",
+    "error": "#ff6e6e"
+  },
+  "incompatible": "#3d0010",
+  "incompatible_border": "#ff6e6e",
+  "bypass_hatch": "#ea80fc",
+  "unknown_channel": "#c8c8c8",
+  "wheel": {
+    "rim_lightness": 0.84,
+    "vertex_lightness": 0.98,
+    "chroma": 0.17
+  },
+  "groups": {
+    "input": "#c8c8c8",
+    "preprocess": "#82b1ff",
+    "features": "#ffd180",
+    "output": "#69f0ae"
+  }
+}

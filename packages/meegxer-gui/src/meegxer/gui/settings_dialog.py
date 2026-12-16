@@ -57,7 +57,13 @@ PAGES = (
     "Data & storage",
     "Plugins & privacy",
 )
-THEMES = {"dark": "Dark", "light": "Light", "system": "Follow the system"}
+THEMES = {
+    "dark": "Dark",
+    "light": "Light",
+    "high-contrast-dark": "High contrast dark",
+    "high-contrast-light": "High contrast light",
+    "system": "Follow the system",
+}
 SCALES = (90, 100, 110, 125, 150)
 SPANS = (2, 5, 10, 20, 30)
 SMOOTHING = (0, 1, 2, 5, 10)

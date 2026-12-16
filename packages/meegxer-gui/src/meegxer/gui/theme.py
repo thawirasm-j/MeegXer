@@ -1,8 +1,10 @@
 """Colour-token themes (docs/DESIGN.md §3.7).
 
 A theme is a small JSON file of colour tokens. The same tokens drive the Qt
-stylesheet and the plots, so a new theme needs no code. ``dark`` (default) and
-``light`` ship with the GUI; ``load_theme`` also accepts a path to a JSON file.
+stylesheet and the plots, so a new theme needs no code. ``dark`` (default),
+``light`` and their high-contrast versions ship with the GUI (text at 7:1 or
+more against its background, WCAG 2.2 AAA; borders and status colours at 3:1
+or more); ``load_theme`` also accepts a path to a JSON file.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-BUILTIN = ("dark", "light")
+BUILTIN = ("dark", "light", "high-contrast-dark", "high-contrast-light")
 # strip groups (input, preprocessing, feature extraction, output) for themes
 # that do not set their own
 DEFAULT_GROUPS = {

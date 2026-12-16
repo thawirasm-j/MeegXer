@@ -103,7 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--theme",
-        help="dark, light, system, or a theme JSON file (default: the setting)",
+        help="dark, light, high-contrast-dark, high-contrast-light, system, or a "
+        "theme JSON file (default: the setting)",
     )
     parser.add_argument("--pipeline", type=Path, help="pipeline JSON to open")
     parser.add_argument(

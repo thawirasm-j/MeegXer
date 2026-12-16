@@ -5,6 +5,18 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 (`docs/dev/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
 --prerelease allow meegxer` (or `uv tool upgrade meegxer`).
 
+## Next (not released yet)
+
+### What's new
+
+- **High-contrast themes.** *High contrast dark* and *High contrast light*
+  (*Settings → Appearance → Theme*, or `--theme high-contrast-dark`) keep
+  text at 7:1 or more against its background (WCAG 2.2, level AAA) and
+  borders, status and strip colours at 3:1 or more. *Follow the system* now
+  picks one of them when the operating system asks for more contrast, and
+  follows the system's light, dark and contrast changes while the window is
+  open (it read them only at start).
+
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
 
 The second release candidate of 1.0. Seven *basic operation* strips let

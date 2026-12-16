@@ -44,7 +44,7 @@ reported (in the log) and use their defaults. The format is checked against
 | | Ask before closing while a pipeline runs | `general.confirm_quit_running` | `true` |
 | | Connection: engine address (used at the next start) | `general.daemon` | `tcp://127.0.0.1:5555` |
 | (toolbar) | Sterile mode: the processing in its container (the *Sterile* button; `docs/STERILE.md`; `MEEGXER_STERILE` and `--sterile`/`--no-sterile` win) | `general.sterile` | `false` |
-| Appearance | Theme: `dark`, `light`, `system`, or a theme file | `appearance.theme` | `dark` |
+| Appearance | Theme: `dark`, `light`, `high-contrast-dark`, `high-contrast-light`, `system`, or a theme file | `appearance.theme` | `dark` |
 | | Text size (%) | `appearance.scale` | `100` |
 | | Strip width: in % of 158 px (50–300), grown with the text size (never narrower than a strip name needs to read whole on two lines), or `"text"` to follow the text size and the font's width | `appearance.strip_width` | `100` |
 | Processing | Workers for an all-subjects BIDS run (0: one per CPU; `MEEGXER_BATCH_JOBS` wins) | `general.batch_jobs` | `1` |
@@ -76,7 +76,15 @@ MeegXer. Diverging, blue (less) to red (more): through white or black (Kovesi's
 CET-D1A and CET-D4), or through the theme's background (MeegXer). Diverging maps are
 never flipped, since that would swap their meaning.
 
-The **☀** button is a quick theme switch: it changes the theme setting.
+The **☀** button is a quick theme switch: it changes the theme setting
+(from a high-contrast theme, to the other high-contrast one).
+
+**High contrast.** *High contrast dark* and *High contrast light* keep text
+at 7:1 or more against its background (WCAG 2.2, level AAA) and borders,
+status and strip colours at 3:1 or more. *Follow the system* picks one of
+them when the operating system asks for more contrast (Windows' contrast
+themes, macOS *Increase contrast*, a desktop's high-contrast setting), and
+follows the system's changes while the window is open.
 
 ## What is remembered
 
