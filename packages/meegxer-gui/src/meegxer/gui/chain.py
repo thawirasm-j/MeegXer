@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from meegxer.gui.focus import mark as mark_focus
 from meegxer.gui.focus import visible as focus_visible
 from meegxer.gui.labels import param_label
 from meegxer.gui.names import badge, title
@@ -1125,12 +1126,8 @@ class ChainView(QScrollArea):
         if child >= 0:
             children = _focusable(target)
             target = children[child] if child < len(children) else target
-        reason = (
-            Qt.FocusReason.OtherFocusReason
-            if shown
-            else Qt.FocusReason.MouseFocusReason
-        )
-        target.setFocus(reason)
+        target.setFocus(Qt.FocusReason.OtherFocusReason)
+        mark_focus(target, shown)  # marked as it was (a click's is not)
         QTimer.singleShot(0, lambda: self._show(target))
 
     def _show(self, widget: QWidget) -> None:

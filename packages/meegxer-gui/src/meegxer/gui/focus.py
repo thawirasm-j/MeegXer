@@ -5,23 +5,19 @@ is not, so the window does not light up whatever was last clicked.
 
 The mark is the dynamic property ``focusvisible``, which the stylesheet
 selects (``QPushButton[focusvisible="true"]``, ``theme.stylesheet``) and a
-strip paints as a ring (``chain.StripWidget``)."""
+strip paints as a ring (``chain.StripWidget``).
+
+It follows ``QApplication.focusChanged``, which fires only when the focus
+moves: an application-wide event filter would see every event of every
+widget, and slowed the window (and its tests) by half."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QFocusEvent
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QWidget
 
 PROPERTY = "focusvisible"
-
-# focus that leaves for a menu or another window comes back to the same
-# widget: it keeps its mark (Enter on Add strip, then Esc, still shows where
-# the keyboard is)
-_KEEP = (
-    Qt.FocusReason.PopupFocusReason,
-    Qt.FocusReason.ActiveWindowFocusReason,
-)
 
 
 def visible(widget: QWidget) -> bool:
@@ -40,29 +36,19 @@ def mark(widget: QWidget, on: bool) -> None:
     widget.update()
 
 
-class FocusVisible(QObject):
-    """Application-wide event filter that marks keyboard focus."""
-
-    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
-        kind = event.type()
-        if (
-            kind in (QEvent.Type.FocusIn, QEvent.Type.FocusOut)
-            and isinstance(obj, QWidget)
-            and isinstance(event, QFocusEvent)
-        ):
-            reason = event.reason()
-            if reason not in _KEEP:
-                on = (
-                    kind == QEvent.Type.FocusIn
-                    and reason != Qt.FocusReason.MouseFocusReason
-                )
-                mark(obj, on)
-        return False
+def _changed(old: QWidget | None, new: QWidget | None) -> None:
+    """Focus moved inside the application: a mouse button held down means a
+    click put it there. From or to nothing (a menu, another window), the
+    widget keeps its mark: Enter on Add strip, then Esc, still shows where
+    the keyboard is."""
+    if old is None or new is None:
+        return
+    mark(old, False)
+    mark(new, QGuiApplication.mouseButtons() == Qt.MouseButton.NoButton)
 
 
 def install(app: QApplication) -> None:
-    """Install the filter once on ``app``."""
-    if getattr(app, "_meegxer_focus", None) is None:
-        watcher = FocusVisible(app)
-        app.installEventFilter(watcher)
-        app._meegxer_focus = watcher  # type: ignore[attr-defined]
+    """Follow the focus once on ``app``."""
+    if not getattr(app, "_meegxer_focus", False):
+        app.focusChanged.connect(_changed)
+        app._meegxer_focus = True  # type: ignore[attr-defined]

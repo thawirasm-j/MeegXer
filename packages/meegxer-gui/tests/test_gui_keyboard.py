@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
@@ -75,13 +75,13 @@ def test_focus_is_marked_from_the_keyboard_not_the_mouse(qapp: QApplication) -> 
     a, b = QPushButton("a", host), QPushButton("b", host)
     host.show()
     host.activateWindow()
-    b.setFocus(Qt.FocusReason.MouseFocusReason)
+    QTest.mouseClick(b, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     assert not visible(a) and not visible(b)
     a.setFocus(Qt.FocusReason.TabFocusReason)
     qapp.processEvents()
     assert visible(a)
-    b.setFocus(Qt.FocusReason.MouseFocusReason)
+    QTest.mouseClick(b, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     assert not visible(a) and not visible(b)
     a.setFocus(Qt.FocusReason.ShortcutFocusReason)
@@ -106,7 +106,7 @@ def test_a_focused_button_is_drawn_inverted(qapp: QApplication) -> None:
         other.move(0, 60)
         host.resize(200, 120)
         host.show()
-        other.setFocus(Qt.FocusReason.MouseFocusReason)
+        QTest.mouseClick(other, Qt.MouseButton.LeftButton)
         qapp.processEvents()
         corner = button.grab().toImage().pixelColor(4, button.height() // 2)
         assert corner != QColor(theme.text), name
@@ -144,8 +144,10 @@ def test_arrow_keys_walk_the_strips_and_taps(qapp: QApplication, win: object) ->
 def test_tab_reaches_a_strip_and_marks_it(qapp: QApplication, win: object) -> None:
     from meegxer.gui.focus import visible
 
-    _strip(win, "input").setFocus(Qt.FocusReason.MouseFocusReason)
-    qapp.processEvents()
+    QTest.mouseClick(_strip(win, "input"), Qt.MouseButton.LeftButton,
+                     pos=QPoint(20, 60))  # fmt: skip
+    _settle(qapp)
+    assert _focused_key(win) == ("strip", "input")  # clicked: focused, not marked
     assert not visible(_strip(win, "input"))
     seen: list[tuple[str, str]] = []
     for _ in range(60):  # through the input card's own controls
