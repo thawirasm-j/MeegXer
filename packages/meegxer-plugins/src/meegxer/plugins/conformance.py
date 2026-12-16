@@ -1,4 +1,4 @@
-"""Plugin conformance suite (spec/plugin-protocol.md, docs/WORKPLAN.md M4).
+"""Plugin conformance suite (spec/plugin-protocol.md, docs/dev/WORKPLAN.md M4).
 
 Runs a plugin through the protocol and the processor contract and reports each
 check. Used by ``meegxer-plugin check`` and by the tests of the reference plugins.

@@ -1,5 +1,5 @@
 """The strip reference of the user guide, generated from the installed
-strips' manifests (``docs/ROADMAP.md`` M12.8).
+strips' manifests (``docs/dev/ROADMAP.md`` M12.8).
 
 Each strip appears under the heading the GUI's *Add strip* menu gives it,
 with the GUI's names for it and its settings, then its node name, where it

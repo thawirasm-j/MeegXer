@@ -1,4 +1,4 @@
-"""Display montages and filters for review pages (docs/REVIEW.md): computed in
+"""Display montages and filters for review pages (docs/dev/REVIEW.md): computed in
 the core from the raw samples of an offline probe."""
 
 from __future__ import annotations

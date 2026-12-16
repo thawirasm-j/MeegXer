@@ -1,4 +1,4 @@
-"""Detector strips (docs/REVIEW.md step 4): amplitude and flat signal, muscle,
+"""Detector strips (docs/dev/REVIEW.md step 4): amplitude and flat signal, muscle,
 blinks; each wraps an MNE function and emits events."""
 
 from __future__ import annotations

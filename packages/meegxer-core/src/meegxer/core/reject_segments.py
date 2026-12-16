@@ -1,4 +1,4 @@
-"""Reject segments (docs/REVIEW.md): cut spans out of the signal by label.
+"""Reject segments (docs/dev/REVIEW.md): cut spans out of the signal by label.
 
 The strip reads the Events rail (the input's events, a review's marks, a
 detector's) and cuts out every span whose label starts with one of its

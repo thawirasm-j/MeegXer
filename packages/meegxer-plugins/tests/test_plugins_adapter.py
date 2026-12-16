@@ -219,7 +219,7 @@ def test_a_reply_s_channels_keep_their_types_positions_and_classes() -> None:
     """A plugin's result info names its channels; their types, positions,
     classes and scores (not on the wire) are kept from the input by label.
     They were dropped, and bads reset: a plugin removing one channel made
-    every other one EEG without a position (docs/SPEC_FREEZE.md, D9)."""
+    every other one EEG without a position (docs/dev/SPEC_FREEZE.md, D9)."""
     from meegxer.core.block import SignalInfo
     from meegxer.plugins.adapter import _info_from
 

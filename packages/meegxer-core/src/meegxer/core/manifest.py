@@ -253,7 +253,7 @@ class Manifest:
             location = "/".join(str(p) for p in exc.absolute_path) or "<root>"
             hint = newer_spec_hint(found)
             raise ManifestError(f"{location}: {exc.message}{hint}") from exc
-        if "latency_samples" in data:  # D11 (docs/SPEC_FREEZE.md)
+        if "latency_samples" in data:  # D11 (docs/dev/SPEC_FREEZE.md)
             warnings.warn(
                 f"{what}: latency_samples is deprecated since spec 1.0 and "
                 "removed in 2.0; it is informational (each block's "

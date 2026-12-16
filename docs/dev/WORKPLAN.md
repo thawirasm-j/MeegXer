@@ -125,7 +125,7 @@ with `SAMPLE_INDEX` counter), `display` (index-aligned min/max decimation, lossy
 Exit run (2026-10-14, 30 min, 64 ch / 1 kHz, Linux container, 59 live parameter
 changes): 0 gaps and 0 duplicates at the daemon input and output, 2 overruns in
 163,403 blocks, daemon latency p95 4.0 ms, end-to-end (generator -> daemon -> receiver
-over LSL) p95 14.1 ms, max 247 ms. Report: `docs/results/m3-stability-30min.json`.
+over LSL) p95 14.1 ms, max 247 ms. Report: `docs/dev/results/m3-stability-30min.json`.
 
 - Real-time scheduler: block-wise pull, deadlines, overrun detection/reporting,
   CPU/latency metrics per stage.
@@ -164,7 +164,7 @@ a follow-up. Exit run (acceptance tests 2 and 3 with both reference plugins in t
 chain, Docker, 64 ch / 1 kHz, 30 min): 0 gaps and 0 duplicates, 460 overruns in 163k
 blocks (0.28%, steady rate), daemon latency p95 8.9 ms, end-to-end p95 18.5 ms
 (max 632 ms). Mean plugin cost per block: 1.2 ms (Python), 3.2 ms (Octave). Report:
-`docs/results/m4-stability-30min-two-plugins.json`.
+`docs/dev/results/m4-stability-30min-two-plugins.json`.
 
 - `spec/plugin-protocol.md` + schemas: framing (header + float32 ch×samples),
   handshake (manifest, spec version), fit/transform/param messages, error and
@@ -334,18 +334,18 @@ layout (M9.8; before, it stopped the run).
   **Passing** (`packages/meegxer-cli/tests/test_cli_session.py`, ICA model reused,
   byte-identical `.set`).
 - **Acceptance test 5:** full suite on Linux and Windows (Docker Desktop / WSL2). Procedure and
-  checklist: `docs/TESTING.md` (with the real-data BIDS check). **Windows part A
+  checklist: `docs/dev/TESTING.md` (with the real-data BIDS check). **Windows part A
   passed** (2026-10-17): static checks, tests, plugin conformance and ASR
   concordance in Docker, GUI with a plugin; 30 min at 64 ch / 1 kHz with a plugin,
   zero gaps or duplicates, end-to-end p95 15.4 ms
-  (`docs/results/a7-windows-30min-plugin.json`).
+  (`docs/dev/results/a7-windows-30min-plugin.json`).
 - Publish to PyPI: the five `meegxer-*` packages plus the `meegxer` bundle (it also
   carries the CLI, GUI and plugin commands so `uv tool install meegxer` exposes
   them). Since 0.2.1 the bundle installs every package, plugins included
   (decision 40; before, it was the "sterile set" without the plugin runtime).
 - Release path: 0.2.1a8 is the last alpha (everything in `docs/DESIGN.md` §5
   is in). **0.3.0b1**, the first beta, after the manual checks of
-  `docs/TESTING.md` passed (test 5 on Windows with Docker, real BIDS data); then
+  `docs/dev/TESTING.md` passed (test 5 on Windows with Docker, real BIDS data); then
   fixes from the beta, and **1.0.0** once tests 1–6 are green. Release notes:
   `docs/RELEASE_NOTES.md`.
 
@@ -380,8 +380,8 @@ identical output.
 
 ## Beta to 1.0: M9–M12
 
-Full plan, decisions and item lists: `docs/ROADMAP.md`. One PR per item, by ID.
-Where each item stands: `docs/ROADMAP.md` → *Status* (M9–M11 done; M12 under way, 1.0.0rc2).
+Full plan, decisions and item lists: `docs/dev/ROADMAP.md`. One PR per item, by ID.
+Where each item stands: `docs/dev/ROADMAP.md` → *Status* (M9–M11 done; M12 under way, 1.0.0rc2).
 
 | Version | Milestone | Exit |
 |---|---|---|
@@ -448,8 +448,8 @@ Where each item stands: `docs/ROADMAP.md` → *Status* (M9–M11 done; M12 under
 | 36 | Features in a linear chain | Branch off: an omitted `input` takes the nearest earlier node with a matching output type (spec 0.2.7); a feature strip's tap is on its rail (a Features probe), shown alone in the feature view | M6c |
 | 37 | Hilbert envelope | Signal strip, piecewise analytic signal with look-ahead (delayed output), one implementation live and offline | M6c |
 | 38 | First feature measures | Connectivity: coh, imcoh, PLV, wPLI; complexity: permutation/sample/spectral entropy, Hjorth, Lempel-Ziv | M6c |
-| 39 | PyPI releases | Six projects (five packages + `meegxer` bundle = sterile build), one shared version from a `v*` tag, Trusted Publishing; tag → TestPyPI, PyPI by manual approved run (`docs/RELEASING.md`) | — |
+| 39 | PyPI releases | Six projects (five packages + `meegxer` bundle = sterile build), one shared version from a `v*` tag, Trusted Publishing; tag → TestPyPI, PyPI by manual approved run (`docs/dev/RELEASING.md`) | — |
 | 40 | Sterile = isolation (0.2.1) | "Sterile" names a runtime mode, never a package: Sterile mode runs all processing (built-ins and plugins) in one no-network container, the host keeps trusted I/O; auditing stays the user's responsibility. Packages renamed `meegxer-sterile` → `meegxer-nodes`, `meegxer-runtime` → `meegxer-plugins`; the `meegxer` bundle installs everything; `meegxer.sterile.*` node names still resolve. Rules 9 and 10 rewritten; the sterile wheel check is gone, an import-linter contract keeps plugins reachable only through entry points | M8 |
 | 41 | Credit and custom grouping (0.2.12) | Manifest `authors`, `references` (citation + DOI or URL), `license`; built-ins cite methods and software with checked DOIs; shown in the inspector, recorded in sessions, gathered into BIDS `ReferencesAndLinks`; informative, never a gate. Plugins and scripts are grouped as "Custom <group>" by their data types (`origin` in `list_nodes`) | M8 |
-| 42 | Scope of 1.0 (`docs/ROADMAP.md`) | Sterile mode and epoching/ERPs are in 1.0; install is shortcut creation only; LSL is the only device path; a JOSS paper with 1.0, aiming for a methods paper; versions 0.3.0bN → 0.4.0bN → 0.5.0bN → 1.0.0rcN | M9–M12 |
+| 42 | Scope of 1.0 (`docs/dev/ROADMAP.md`) | Sterile mode and epoching/ERPs are in 1.0; install is shortcut creation only; LSL is the only device path; a JOSS paper with 1.0, aiming for a methods paper; versions 0.3.0bN → 0.4.0bN → 0.5.0bN → 1.0.0rcN | M9–M12 |
 | 43 | Daemon access (M9.3) | A per-daemon token in a user-only file, checked by ZeroMQ (ZAP, PLAIN) on the control and display sockets; JSON-RPC messages unchanged. Rejected: a token field in every request (changes messages, leaves display open); `ipc://` sockets (unreliable on Windows) | M9 |

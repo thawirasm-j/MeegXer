@@ -1,4 +1,4 @@
-"""Write the live ERP check of docs/TESTING.md §E: a synthetic input played
+"""Write the live ERP check of docs/dev/TESTING.md §E: a synthetic input played
 live with markers (``go`` and ``stop`` taking turns every 1.2 s for ten
 minutes) and an Epochs strip, to open in the GUI.
 

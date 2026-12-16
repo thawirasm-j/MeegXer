@@ -45,7 +45,7 @@ output strip chooses which line it draws from.
 6. **Events: one rail per chain, many contributors**, merged in sample-index order
    and tagged with their origin. ICs and Sources: one rail per producer, so
    nothing is silently replaced. A strip may **take labels over** (a Review
-   strip with suggestions, `docs/REVIEW.md` step 4b): strips after it no longer
+   strip with suggestions, `docs/dev/REVIEW.md` step 4b): strips after it no longer
    see the events with those labels from before it (the input's or an earlier
    strip's), only what it emits for them, its verdicts.
 7. **Feature rails are named** after their strip, numbered when repeated, so a
@@ -254,7 +254,7 @@ output strip chooses which line it draws from.
     default) shades each curve's mean ± SEM. *Reset* (live) starts the
     averages over.
 - **Reviewed epochs:** a **Review epochs** strip after it
-  (`meegxer.core.epoch_review`, `docs/REVIEW.md` step 5) reads the rail and
+  (`meegxer.core.epoch_review`, `docs/dev/REVIEW.md` step 5) reads the rail and
   starts its own `epochs` rail with the epochs a person kept and relabelled,
   and puts each rejected one on the Events rail as a `rejected_epoch` span.
   Later readers take the nearest one (rule 7), so they get the reviewed

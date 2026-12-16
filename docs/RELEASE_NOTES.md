@@ -2,7 +2,7 @@
 
 Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 `meegxer-gui`, `meegxer-cli`) is released together with one version
-(`docs/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
+(`docs/dev/RELEASING.md`). Install or upgrade: `uv tool install --python 3.14
 --prerelease allow meegxer` (or `uv tool upgrade meegxer`).
 
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
@@ -11,7 +11,7 @@ The second release candidate of 1.0. Seven *basic operation* strips let
 people explore EEG in the window without code, as BrainVision Analyzer,
 ERPLAB and OpenViBE offer them: *Channel maths*, *Maths*, *Smooth*,
 *Detrend*, *Normalize*, *Derivative / integral* and *Threshold → events*
-(`docs/ROADMAP.md` M12.11). Each one computes with NumPy or SciPy, is
+(`docs/dev/ROADMAP.md` M12.11). Each one computes with NumPy or SciPy, is
 compared with them in the validation report, runs live and offline, and is
 exported as code. A signal now carries its unit, so the views draw each
 channel in its own (µV, µV², µV/s, log10(µV), no unit).
@@ -27,10 +27,10 @@ to 5.5 GB). Plus the fixes since rc1: the engine no longer stalls at the end
 of a large offline run on Windows, the Spectrum view no longer folds high
 frequencies, and the GUI tests no longer time out. The frozen 1.0 specs do
 not change (the control API's status gains an additive `notes` field). The
-usability round (`docs/USABILITY.md`) has not run yet: its fixes go into
+usability round (`docs/dev/USABILITY.md`) has not run yet: its fixes go into
 the next candidate.
 
-Checked in `docs/TESTING.md` §AL by Claude on Linux (the CLI, the real
+Checked in `docs/dev/TESTING.md` §AL by Claude on Linux (the CLI, the real
 window offscreen against the daemon), then on Windows in a real window;
 §AK's recheck on Windows confirmed rc1's fixes and the stall's, and §AM the
 beta round's window fixes (B15, B16) and, rechecked, the follow-ups fixed
@@ -57,7 +57,7 @@ after it.
 ### What's new
 
 - *Channel maths* (Channels & reference), the first basic-operation strip
-  (`docs/ROADMAP.md` M12.11). It makes channels from expressions on the
+  (`docs/dev/ROADMAP.md` M12.11). It makes channels from expressions on the
   others, such as `HEOG = F7 - F8; ROI = mean(P3, Pz, P4)`, as ERPLAB's
   Channel Operations and BrainVision Analyzer's Linear Derivation do. The
   result stays in volts. A name the recording already has replaces that
@@ -372,9 +372,9 @@ removes the ICA components you name, as EEGLAB's `pop_subcomp`. And three
 fixes from the usability round's dry run: the window runs a chosen set of
 subjects, says where a run saved its files, and no longer fails a subject
 run with *Any task*. This candidate is the build for the usability round
-(`docs/USABILITY.md`): its fixes go into rc2.
+(`docs/dev/USABILITY.md`): its fixes go into rc2.
 
-Checked in `docs/TESTING.md` §AK by Claude on Linux (the CLI, the real
+Checked in `docs/dev/TESTING.md` §AK by Claude on Linux (the CLI, the real
 window offscreen against the daemon, the sample data downloaded), then on
 Windows in a real window, with both images built on Docker Desktop.
 
@@ -509,31 +509,31 @@ Windows in a real window, with both images built on Docker Desktop.
   position or ICLabel class, and cleared the bad channels: a BIDS output then
   wrote them all as EEG, with no electrodes file. The host now keeps them from
   the input by channel label (found by the 1.0 spec audit,
-  `docs/SPEC_FREEZE.md`).
+  `docs/dev/SPEC_FREEZE.md`).
 - **Fixed: a pipeline's name and description lost on saving.** Opening a
   pipeline file in the window and saving it again kept only its strips: the
   file's `name` and `description` were dropped. They are now kept (found by
-  the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
+  the 1.0 spec audit, `docs/dev/SPEC_FREEZE.md`).
 - **Fixed: the Python plugin SDK and `MEEGXER_PROTOCOL_FD`.** The spec says
   the SDKs write their replies to that descriptor when it is set, so a
   library printing to stdout cannot corrupt the protocol; the Python SDK
   wrote to stdout regardless (behind an image's `exec 3>&1 1>&2` the host got
   no reply). It now uses the descriptor, as the Octave SDK does (found by the
-  1.0 spec audit, `docs/SPEC_FREEZE.md`).
+  1.0 spec audit, `docs/dev/SPEC_FREEZE.md`).
 - **Fixed: a Review strip's marks file in a session.** A session made
   relative, and resolved, only the parameters named `path`, `root` or `ica`:
   a Review or Review epochs strip's `file` was written absolute and read back
   against the current folder, so a moved session folder lost its marks. Every
   parameter the node's manifest marks as a path is now handled (found by the
-  1.0 spec audit, `docs/SPEC_FREEZE.md`).
+  1.0 spec audit, `docs/dev/SPEC_FREEZE.md`).
 - **Fixed: a BIDS features table from a rail input.** A *BIDS features
   table* strip reading a rail output (`ep:epochs`) failed at the end of the
   run (`KeyError: 'ep-epochs'`): it looked its file name up as a node. It now
   writes `…_ep-epochs_features.tsv` and its sidecar names the rail's strip
-  (found by the 1.0 spec audit, `docs/SPEC_FREEZE.md`).
+  (found by the 1.0 spec audit, `docs/dev/SPEC_FREEZE.md`).
 - **Fixed: the Input strip's card said "every subject"** when subjects were
   chosen for the run; it now shows them (*2 subjects: 01, 03*) (found in
-  the Windows check, `docs/TESTING.md` §AK6).
+  the Windows check, `docs/dev/TESTING.md` §AK6).
 - **Fixed: the window's log left out a run's notes.** `meegxer run` prints
   what a strip says at the end of a run (the `.set` writer: "stored the ICA
   decomposition (16 components …)"); the window now logs the same, naming
@@ -552,7 +552,7 @@ Windows in a real window, with both images built on Docker Desktop.
 ### Known issues
 
 - **A pin of MeegXer on the Windows taskbar may not stay** after MeegXer
-  closes (as in 0.5.0b4; `docs/TESTING.md` §AH7). The Start menu and
+  closes (as in 0.5.0b4; `docs/dev/TESTING.md` §AH7). The Start menu and
   desktop shortcuts work.
 - **The GUI tests can go past the test timeout on a loaded Windows PC.**
   On the lab PC, with an image building at the same time, three GUI tests
@@ -571,7 +571,7 @@ installed. MeegXer has an icon. The Add strip menu is regrouped, with one
 strip per filter, and Settings gets a Processing page. And the fixes from
 the Windows checks in a real window. This closes M11.
 
-Checked in `docs/TESTING.md` §AH and §AI: by Claude on Linux with Docker
+Checked in `docs/dev/TESTING.md` §AH and §AI: by Claude on Linux with Docker
 (each item's tests, the GUI offscreen, the daemon live through the Sterile
 container, `tools/stability_test.py`), and on Windows 11 (Thai regional
 format, Docker Desktop) by an agent in a real window, in three runs
@@ -724,7 +724,7 @@ of MeegXer now stays after it closes (*Known issues*).
 - **A pin of MeegXer on the Windows taskbar may not stay** after MeegXer
   closes. Before this beta's last change it did not (the maintainer's
   check); the window now tells Windows how to start MeegXer again, which
-  Windows accepts, but the pin itself is still to be seen (`docs/TESTING.md`
+  Windows accepts, but the pin itself is still to be seen (`docs/dev/TESTING.md`
   §AH7). The Start menu and desktop shortcuts work either way.
 
 ## 0.5.0b3 (2026-11-28): Scripts
@@ -740,7 +740,7 @@ attacked Sterile mode and scripting from a hostile script's side
 (`docs/SECURITY.md`): no container escape and no network; what the host
 accepts back from a plugin is now checked.
 
-Checked in `docs/TESTING.md`: §Y to §AG by Claude on Linux with Docker (the
+Checked in `docs/dev/TESTING.md`: §Y to §AG by Claude on Linux with Docker (the
 real window offscreen, the CLI, the daemon live, the Sterile and Octave
 images), and on Windows 11 with Docker Desktop by an agent on the
 maintainer's machine (the full test suite, the CLI, the daemon live, the GUI
@@ -977,7 +977,7 @@ demo, M11's exit criterion is met ("Sterile mode gives the same output as a
 local run; an SSVEP → keypress demo"). Sterile means isolation only: which
 code runs, and whether it suits patient data, stays your call.
 
-Checked in `docs/TESTING.md`: §X by the maintainer on Windows with Docker
+Checked in `docs/dev/TESTING.md`: §X by the maintainer on Windows with Docker
 Desktop (the image, an offline run in the container and the same output
 without, live from a headset, the GUI rebuilding a missing image) and by
 Claude on Linux with Docker (the real window offscreen, the CLI, the daemon
@@ -1041,7 +1041,7 @@ hardening and the shortcuts were already in the 0.4.0b3 packages (tagged
 after them) and are first described here. M11's SSVEP → keypress half of
 its exit criterion is met; Sterile mode (M11.1) is next.
 
-Checked in `docs/TESTING.md`: §L to §V by the maintainer (on Windows, with
+Checked in `docs/dev/TESTING.md`: §L to §V by the maintainer (on Windows, with
 the EEGBCI and their own data, U6 and V5 with a headset over LSL) and by
 Claude through the real window (offscreen), and §W (*Detect…*) by Claude.
 
@@ -1251,7 +1251,7 @@ Undo and redo for every edit, and the review track finished: a review
 report in every recording's QC report, and two reviewers, blind, then
 resolved, with their agreement. This completes M10 (research workflows), but
 for the SSVEP BCI template, which comes with M11's BCI work. Checked in
-`docs/TESTING.md`: §I by the maintainer on Windows, §J and §K by Claude
+`docs/dev/TESTING.md`: §I by the maintainer on Windows, §J and §K by Claude
 through the real window (offscreen).
 
 ### Upgrading from 0.4.0b2
@@ -1285,7 +1285,7 @@ through the real window (offscreen).
   marks per label (how many, how long), the bad channels, how they answered a
   detector's suggestions, and the epochs kept and rejected per label. The
   dataset's `qc.tsv` and `qc.html` get the same columns, so reviews compare
-  across subjects (`docs/REVIEW.md`).
+  across subjects (`docs/dev/REVIEW.md`).
 - **Two reviewers** (review step 6b): a Review strip's *Reviewers* set to 2
   has each recording reviewed twice, blind: reviewer 1 marks it, then
   reviewer 2 (another person; the run says so if the same name comes back)
@@ -1304,8 +1304,8 @@ MeegXer now reads and writes what the other EEG tools use:
 - MNE's ICA files, both ways;
 - MNE objects from Python: `from meegxer.api import run`, with Raw or Epochs back.
 
-Checked by hand in `docs/TESTING.md` §F, §G and §H. Milestone status:
-`docs/ROADMAP.md` → *Status*.
+Checked by hand in `docs/dev/TESTING.md` §F, §G and §H. Milestone status:
+`docs/dev/ROADMAP.md` → *Status*.
 
 ### Upgrading from 0.4.0b1
 
@@ -1358,7 +1358,7 @@ Checked by hand in `docs/TESTING.md` §F, §G and §H. Milestone status:
   nearest its timestamp, as live LSL markers are placed; a marker sent while
   no sample was recorded (in a gap, or before or after the recording) is left
   out and counted in the log. Checked against the official XDF example files
-  (`docs/TESTING.md` §F). Channels are read in volts from the units the
+  (`docs/dev/TESTING.md` §F). Channels are read in volts from the units the
   file states; where it states none they are taken to be µV, and the log says
   so. Where samples were lost a `BAD_gap` mark spans the gap, so epochs across
   it are left out. Under Advanced: *XDF signal stream* and *XDF marker
@@ -1386,7 +1386,7 @@ study run end to end from the GUI and the CLI. Start one from a template with
 its sample data, run every subject on several workers with a QC report each,
 cut epochs (live too) and write them with their ERPs, and watch the ERPs
 build up live, with their SEM, on a head-plot channel picker. Milestone
-status: `docs/ROADMAP.md` → *Status*.
+status: `docs/dev/ROADMAP.md` → *Status*.
 
 ### Upgrading from 0.3.1b4
 
@@ -1499,12 +1499,12 @@ status: `docs/ROADMAP.md` → *Status*.
 
 ## 0.3.1b4 (2026-10-30)
 
-The review track (`docs/REVIEW.md`, Design v2 steps 1 to 5): a person can
+The review track (`docs/dev/REVIEW.md`, Design v2 steps 1 to 5): a person can
 review a recording at import or at any point of a pipeline, with a clinical
 display, take or refuse a detector's suggestions one by one, and review
 epochs with their ERP. Every review is saved per recording, with who reviewed
 and on what input, and its result travels as events to the strips after it
-and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
+and into the output files. Milestone status: `docs/dev/ROADMAP.md` → *Status*.
 
 ### Upgrading from 0.3.1b3
 
@@ -1608,7 +1608,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
   views mark the run's events once it pauses for a review or ends
   (`offline_events`, control API 0.2.13).
 
-- **Review window display** (Design v2, step 2 in `docs/REVIEW.md`):
+- **Review window display** (Design v2, step 2 in `docs/dev/REVIEW.md`):
   - A montage: as recorded, monopolar against the **average** reference (the
     default), longitudinal ("double banana") or transverse bipolar, or a
     Laplacian (Hjorth, by electrode position). Display filters: high-pass,
@@ -1637,7 +1637,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
   Events rail, so it cuts the recording's own `BAD…` events, a review's marks
   and a detector's alike.
   - **The Review strip now produces events only** (Design v2 in
-    `docs/REVIEW.md`); its `reject` setting names the labels the window's
+    `docs/dev/REVIEW.md`); its `reject` setting names the labels the window's
     *Reject* key gives. **A pipeline from 0.3.1b3 with a Review strip no longer
     cuts:** add a Reject segments strip after it to keep cutting.
   - A GUI offline run with a Review strip asks the reviewer's name once, when
@@ -1673,7 +1673,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
 ### Known limitations
 
 - **One reviewer per review:** a second reviewer, comparing and resolving
-  two reviews, and a review report come next (`docs/REVIEW.md` step 6).
+  two reviews, and a review report come next (`docs/dev/REVIEW.md` step 6).
 - **Epochs stay in the run:** epoch files (`-epo.fif`, an epoched `.set`) are
   not written yet, and the ERP view is the epoch review window's only (no
   live running average).
@@ -1691,7 +1691,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
   across a cut, and fitted strips learn from the kept samples only. `.set`,
   EDF and BIDS outputs save the joined pieces with boundary events; BIDS
   `events.tsv` onsets follow the processed recording's time
-  (`docs/REVIEW.md`).
+  (`docs/dev/REVIEW.md`).
 - **Review strip** (Event detection): mark a recording by hand: bad segments
   (`BAD_muscle`, …), states, any label over a span. The marks go on the Events
   rail for the strips after it, and are saved next to each recording (in its
@@ -1703,7 +1703,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
   - If something upstream changes later, the next run asks you to confirm the
     marks again.
   - The CLI stops an unreviewed recording at the strip, says so, and exits with
-    code 2 (`docs/REVIEW.md`).
+    code 2 (`docs/dev/REVIEW.md`).
   - Control API 0.2.8: `submit_review`, `cancel_review`, offline `state`
     `review`.
 
@@ -1779,7 +1779,7 @@ and into the output files. Milestone status: `docs/ROADMAP.md` → *Status*.
 - A file writer whose input changes channels (or feature values) mid-run keeps
   what it received before the change and says so (`meegxer status`, or the
   end of `meegxer run`), instead of ending the run or writing nothing.
-- Checked on real data (OpenNeuro ds004504, `docs/TESTING.md` B4 and B6): the
+- Checked on real data (OpenNeuro ds004504, `docs/dev/TESTING.md` B4 and B6): the
   cleaned derivative loads in EEGLAB and MNE-BIDS with every channel, drift and
   mains line removed; ICA removed the three eye components and with them the
   blinks.
@@ -1862,7 +1862,7 @@ The first beta: every feature planned for v1 (`docs/DESIGN.md` §5) is in. It
 carries the code of 0.2.1a8; what changes is the promise. From here to 1.0.0 the
 pipeline, session and plugin formats change only in compatible ways, and the
 work is fixing what the beta turns up. The manual release checks passed
-(`docs/TESTING.md`: acceptance test 5 on Windows with Docker, and the check on
+(`docs/dev/TESTING.md`: acceptance test 5 on Windows with Docker, and the check on
 real BIDS data, ds004504); the EEGLAB read-back is still to be done, and
 anything it finds goes into 0.3.1b1.
 

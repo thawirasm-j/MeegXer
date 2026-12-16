@@ -3,8 +3,8 @@
 MeegXer reproduces the seven ERP components of ERP CORE (Kappenman,
 Farrens, Zhang, Stewart & Luck 2021, *NeuroImage* 225:117465,
 doi:10.1016/j.neuroimage.2020.117465) from their raw recordings, at two
-levels (M12.3, `docs/ROADMAP.md`). This page summarizes the results. The
-runs, per-subject results and checks are in `docs/TESTING.md` §AJ (rows
+levels (M12.3, `docs/dev/ROADMAP.md`). This page summarizes the results. The
+runs, per-subject results and checks are in `docs/dev/TESTING.md` §AJ (rows
 AJ3 to AJ16). They were run on 2026-12-07 with `tools/erpcore_replication.py`
 on every subject ERP CORE measured.
 
@@ -120,7 +120,7 @@ Per subject, the scores differ from ERP CORE's by up to 1.5 µV (MMN) to
 ICA components and reject different epochs. The largest differences are in
 subjects with very large signals, where the Amplitude detector leaves few
 epochs, and, for the ERN, in subjects with few error trials. The per-subject
-counts and differences are in `docs/TESTING.md` §AJ.
+counts and differences are in `docs/dev/TESTING.md` §AJ.
 
 ## Running it
 
@@ -135,4 +135,4 @@ uv run python tools/erpcore_replication.py --component ERN --fetch -o erpcore-er
 `--component` takes MMN (the default), P3, N400, N170, N2pc, LRP or ERN.
 Add `--subjects 1,2,3` to run only some subjects, or `--level A` or
 `--level B` to run one level. The tool's docstring describes every step,
-and `docs/TESTING.md` §AJ says what to check in a report.
+and `docs/dev/TESTING.md` §AJ says what to check in a report.

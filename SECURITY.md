@@ -30,7 +30,7 @@ Reports are welcome on, for example:
   (CLAUDE.md rules 9 and 10);
 - a "share-safe" session (`meegxer session share`) still carrying file names,
   paths or other identifying text (`docs/DEIDENTIFICATION.md`);
-- the release packages or their build (`docs/RELEASING.md`).
+- the release packages or their build (`docs/dev/RELEASING.md`).
 
 Out of scope: what a plugin or custom script does once you have accepted the
 local-code notice for it (it runs with your permissions, by design), and

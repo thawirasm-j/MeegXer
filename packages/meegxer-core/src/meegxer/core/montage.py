@@ -1,4 +1,4 @@
-"""Display montages and display filters (docs/REVIEW.md, Design v2).
+"""Display montages and display filters (docs/dev/REVIEW.md, Design v2).
 
 What a reviewer sees, never what the pipeline processes: the offline views ask
 for a page through a montage and a filter, and the core computes it from the

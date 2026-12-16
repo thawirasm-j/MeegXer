@@ -6,7 +6,7 @@ package does not hide the status of the others. Usage:
     python tools/smoke_deps.py --python 3.14 [--venv .smoke-venv]
 
 Exits non-zero if any *required* dependency fails; *candidate* dependencies (not
-yet chosen, see docs/WORKPLAN.md) are reported but never fail the run.
+yet chosen, see docs/dev/WORKPLAN.md) are reported but never fail the run.
 """
 
 from __future__ import annotations

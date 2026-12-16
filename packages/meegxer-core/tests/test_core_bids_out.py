@@ -214,7 +214,7 @@ def test_a_features_table_from_a_rail_input(tmp_path: Path) -> None:
     """A features table whose input is a rail output ("ep:epochs") is named
     after it (``ep-epochs``) and its sidecar describes the rail's node: the
     file name was looked up as a node id (KeyError: 'ep-epochs';
-    docs/SPEC_FREEZE.md, bugs)."""
+    docs/dev/SPEC_FREEZE.md, bugs)."""
     raw_root = make_dataset(tmp_path / "ds")
     run({"spec_version": SPEC_VERSION, "nodes": [
         {"id": "input", "node": "meegxer.core.bids",

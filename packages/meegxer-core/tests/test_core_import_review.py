@@ -1,4 +1,4 @@
-"""Review at import (docs/REVIEW.md): saved per recording, applied by every
+"""Review at import (docs/dev/REVIEW.md): saved per recording, applied by every
 pipeline that reads it, the raw file untouched."""
 
 from __future__ import annotations

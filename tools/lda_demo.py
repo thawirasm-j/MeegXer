@@ -1,4 +1,4 @@
-"""The LDA checks of docs/TESTING.md §L: a synthetic motor-imagery recording
+"""The LDA checks of docs/dev/TESTING.md §L: a synthetic motor-imagery recording
 and a CSP + LDA pipeline for it.
 
 ``uv run python tools/lda_demo.py OUT_DIR`` writes

@@ -1,4 +1,4 @@
-"""The review window (docs/REVIEW.md): the stacked view of the recording, with
+"""The review window (docs/dev/REVIEW.md): the stacked view of the recording, with
 the tools to mark it below, while the offline run waits at a review strip.
 
 The traces are the stacked view's (the probes chosen as Main and aux, every

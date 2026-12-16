@@ -1,5 +1,5 @@
 """An edited custom script is noticed while MeegXer runs (found running
-docs/TESTING.md Y4): its code is part of the strip's fingerprint, so its cached
+docs/dev/TESTING.md Y4): its code is part of the strip's fingerprint, so its cached
 output is not reused and a model fitted with the old code needs a refit. A
 Sterile run keeps its cached outputs apart from a local run's, so it computes
 in its container."""

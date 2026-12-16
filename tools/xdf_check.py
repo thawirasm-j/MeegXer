@@ -1,4 +1,4 @@
-"""The XDF check of docs/TESTING.md §F (F4, F5).
+"""The XDF check of docs/dev/TESTING.md §F (F4, F5).
 
 Write the pipeline: ``uv run python tools/xdf_check.py write XDF OUT_DIR``
 writes ``OUT_DIR/xdf_epochs.json``: the XDF file as the input, an Epochs strip

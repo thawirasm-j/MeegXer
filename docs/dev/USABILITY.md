@@ -1,6 +1,6 @@
 # Usability round
 
-M12's exit criterion includes a usability round (`docs/ROADMAP.md`, M12.9).
+M12's exit criterion includes a usability round (`docs/dev/ROADMAP.md`, M12.9).
 In it, 3 to 5 people from the lab each use MeegXer for the first time while
 an observer watches. Each then fills in the System Usability Scale. The
 problems found are fixed before the last release candidate.

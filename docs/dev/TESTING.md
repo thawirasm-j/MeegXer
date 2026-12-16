@@ -1,7 +1,7 @@
 # Manual release checks
 
 Two checks that need a real machine and real data, done before tagging the first
-beta, 0.3.0b1, and again before 1.0.0 (`docs/DESIGN.md` §6, `docs/WORKPLAN.md` M7). Tick each box; write down what you
+beta, 0.3.0b1, and again before 1.0.0 (`docs/DESIGN.md` §6, `docs/dev/WORKPLAN.md` M7). Tick each box; write down what you
 see in the *Notes* column of the result tables, especially anything unexpected.
 
 ---
@@ -109,7 +109,7 @@ uv run python tools/stability_test.py --minutes 30 --plugin-image meegxer/exampl
 - [x] The report ends with `"passed": true` (zero dropped or duplicated samples at
       64 ch / 1 kHz).
 - [x] Note the latency p95 (target < 150 ms). Docker Desktop's file and pipe
-      overhead on Windows is a known risk (`docs/WORKPLAN.md`); if it is close
+      overhead on Windows is a known risk (`docs/dev/WORKPLAN.md`); if it is close
       to the target, note the number.
 
 ### A8. GUI with a plugin
@@ -1493,7 +1493,7 @@ AJ14) and the ERN's 36 (AJ15, AJ16).
 ## AK. 1.0.0rc1: what changed since 0.5.0b4
 
 The release candidate's changes, for a run on Windows (the lab PC: Thai
-regional format) before the tag. The usability round (`docs/USABILITY.md`)
+regional format) before the tag. The usability round (`docs/dev/USABILITY.md`)
 then uses the published rc1. Pull `main`, `uv sync --all-packages`, then
 build both images again (`meegxer sterile build`, `meegxer-plugin octave
 build`): the specs changed, and the images carry them.

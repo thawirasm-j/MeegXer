@@ -84,7 +84,7 @@ def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> Non
     """With ``MEEGXER_PROTOCOL_FD`` set, the SDK writes its replies there, so
     bytes a library prints to stdout go to the log instead of the protocol
     (spec: plugin-protocol.md). It wrote to stdout regardless
-    (docs/SPEC_FREEZE.md, bugs): behind an image's ``exec 3>&1 1>&2`` the
+    (docs/dev/SPEC_FREEZE.md, bugs): behind an image's ``exec 3>&1 1>&2`` the
     host got no reply."""
     import os
     import subprocess
@@ -119,7 +119,7 @@ def test_the_python_sdk_writes_to_the_protocol_descriptor(tmp_path: Path) -> Non
 
 def test_the_sdks_speak_the_host_s_spec_version() -> None:
     """Both SDKs ship with the host and speak its spec version (hello), so the
-    freeze restamps them with it (docs/SPEC_FREEZE.md, B3)."""
+    freeze restamps them with it (docs/dev/SPEC_FREEZE.md, B3)."""
     import re
 
     from meegxer.core.manifest import SPEC_VERSION

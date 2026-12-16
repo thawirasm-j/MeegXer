@@ -206,7 +206,7 @@ class Graph:
     ) -> tuple[str, ...]:
         """The strip's parameters. Display only, so a name the node does not
         have (renamed in a later version, say) is dropped with a warning
-        rather than refusing the pipeline (docs/SPEC_FREEZE.md, D3); an
+        rather than refusing the pipeline (docs/dev/SPEC_FREEZE.md, D3); an
         explicit ``set_strip_params`` still refuses it."""
         chosen = tuple(names)
         known = {p.name for p in impl.manifest.params}

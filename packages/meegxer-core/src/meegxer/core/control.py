@@ -478,7 +478,7 @@ class Daemon:
 
     def import_review_open(self, node: dict[str, Any]) -> dict[str, Any]:
         """The review window's request to review a recording at import
-        (docs/REVIEW.md): the raw file's events and bad channels, or the
+        (docs/dev/REVIEW.md): the raw file's events and bad channels, or the
         review saved before (its marks, bad channels, crop)."""
         return open_import_review(self._raw_source(node))
 
@@ -668,7 +668,7 @@ class Daemon:
         probes become scrollable envelopes (``offline_window``), its sinks write
         files. Independent of the live pipeline, but not while it runs.
         ``reviewer``: who reviews at its review strips (saved with each review,
-        docs/REVIEW.md). ``subjects``: an all-subjects BIDS input runs only
+        docs/dev/REVIEW.md). ``subjects``: an all-subjects BIDS input runs only
         these (``meegxer run --subjects``); the pipeline is not changed."""
         if self._scheduler is not None and self._scheduler.running:
             raise RuntimeError("stop the live pipeline before an offline run")

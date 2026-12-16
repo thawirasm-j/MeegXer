@@ -42,7 +42,7 @@ def test_strip_params_are_checked(names: list[str]) -> None:
 
 
 def test_an_unknown_strip_param_is_dropped_with_a_warning() -> None:
-    """D3 (docs/SPEC_FREEZE.md): display only, so a name the node does not
+    """D3 (docs/dev/SPEC_FREEZE.md): display only, so a name the node does not
     have (renamed later, say) never refuses the pipeline."""
     registry = Registry.from_entry_points()
     with pytest.warns(StripParamsWarning, match=r"\['nope'\] dropped"):

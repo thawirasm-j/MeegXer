@@ -1,4 +1,4 @@
-"""The epoch review window (docs/REVIEW.md, step 5): while the offline run waits
+"""The epoch review window (docs/dev/REVIEW.md, step 5): while the offline run waits
 at a Review epochs strip, each epoch of the Epochs strip before it is accepted,
 rejected or relabelled, with the ERP of what is kept below.
 

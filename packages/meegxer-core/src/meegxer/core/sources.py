@@ -592,7 +592,7 @@ class _RawSource(Source):
         found = (
             find_import_review(self) if self.params.get("import_review", True) else None
         )
-        if found is not None:  # docs/REVIEW.md: events, bad channels, crop
+        if found is not None:  # docs/dev/REVIEW.md: events, bad channels, crop
             review = found[1]
             if review.crop is not None:
                 t0, t1 = review.crop

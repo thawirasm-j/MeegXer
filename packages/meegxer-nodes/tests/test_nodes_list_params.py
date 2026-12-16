@@ -1,4 +1,4 @@
-"""D8 (docs/SPEC_FREEZE.md): a parameter holding a list is a comma-separated
+"""D8 (docs/dev/SPEC_FREEZE.md): a parameter holding a list is a comma-separated
 string, with the format ``spec/README.md`` writes down. The built-ins read it
 alike: spaces around an item ignored, empty items skipped."""
 

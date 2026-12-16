@@ -1,6 +1,6 @@
 """Demos that need no amplifier or download: ``meegxer demo ssvep OUT``.
 
-The SSVEP → keypress demo (M11's exit criterion, ``docs/TESTING.md``) writes
+The SSVEP → keypress demo (M11's exit criterion, ``docs/dev/TESTING.md``) writes
 
 - ``OUT/ssvep.edf``: a synthetic SSVEP recording. 24 trials, each 5 s looking
   at one of four targets flickering at 8, 10, 12 or 15 Hz (cue ``target_8`` …

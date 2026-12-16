@@ -1,4 +1,4 @@
-"""Two reviewers, blind, then resolved (docs/REVIEW.md step 6b)."""
+"""Two reviewers, blind, then resolved (docs/dev/REVIEW.md step 6b)."""
 
 from __future__ import annotations
 

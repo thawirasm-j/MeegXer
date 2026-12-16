@@ -387,7 +387,7 @@ def test_offline_only_session_loads_and_live_start_says_why(
 def test_every_path_parameter_is_relative_in_the_file(tmp_path: Path) -> None:
     """Paths are chosen by the manifest's ``path`` flag (spec 0.2.20), not by
     a few names: a Review strip's marks ``file`` was written absolute and
-    read back against the current folder (docs/SPEC_FREEZE.md, bugs). A node
+    read back against the current folder (docs/dev/SPEC_FREEZE.md, bugs). A node
     not installed here keeps the old names (``path``, ``root``, ``ica``)."""
     folder = tmp_path / "study"
     session = {"meegxer_session": "1.0", "pipeline": {

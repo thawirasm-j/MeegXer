@@ -6,7 +6,7 @@ nodes and plugins (Octave/EEGLAB or MNE-Python). Sterile mode isolates processin
 in a container, away from the machine and the network.
 
 Status: pre-MVP. Full design and rationale: `docs/DESIGN.md` — read it before
-making architectural changes. Milestones and sequencing: `docs/WORKPLAN.md`.
+making architectural changes. Milestones and sequencing: `docs/dev/WORKPLAN.md`.
 
 ## Architecture rules (do not break these)
 
@@ -178,7 +178,7 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   processors that run online must pass
   `meegxer.core.conformance.check_blockwise_equivalence` (acceptance test 1).
 - Releases: push a `v*` tag (TestPyPI), then run the Release workflow from the
-  tag with target `pypi`; see `docs/RELEASING.md`. `tools/set_version.py`
+  tag with target `pypi`; see `docs/dev/RELEASING.md`. `tools/set_version.py`
   stamps one version on every package and pins siblings exactly.
 - Architecture rules 1 and 9 (plugins only through entry points) are import-linter
   contracts in the root `pyproject.toml`;
@@ -210,23 +210,23 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
 - Ask before changing anything listed under "Architecture rules".
 - **Auto-merge, then the next item.** Claude turns on auto-merge (merge
   commit) on each PR it opens; GitHub merges it once the required checks pass.
-  Claude then takes the next item (`docs/ROADMAP.md` → *Status*), one PR per
+  Claude then takes the next item (`docs/dev/ROADMAP.md` → *Status*), one PR per
   item, and stops to report when it needs the maintainer's decision (asked
   with the question prompt), a manual check only the maintainer can run
   (Windows, real downloads, devices, how the GUI looks), or when a milestone
   is reached (its exit criterion met).
 - **Run the manual checks first.** Before asking the maintainer for a manual
-  check (`docs/TESTING.md`), Claude runs every step of it itself: scripts and
+  check (`docs/dev/TESTING.md`), Claude runs every step of it itself: scripts and
   the CLI directly, GUI steps by driving the real window offscreen (the
   daemon, `QT_QPA_PLATFORM=offscreen`, its log and screenshots), with the
   test data in the repo or made by the tools. Only what needs the
   maintainer's machine is left to them (Windows, real downloads, devices,
   how the GUI looks), and the hand-off says what was already run.
 - **When to tag:** betas are themed. When a set of features is merged and its
-  manual checks (`docs/TESTING.md`) pass, Claude proposes a tag (the next
+  manual checks (`docs/dev/TESTING.md`) pass, Claude proposes a tag (the next
   `bN`, or the next series when a milestone's exit criterion is met) with
   the release notes ready in a PR; the maintainer decides. Never tag unasked.
 - `docs/HANDOFF.md`: a one-time handoff note (the work routine, past decisions,
   open items). Read it, but do not edit it; it will be removed. Decisions and
-  working rules go in this file and the design docs (`docs/REVIEW.md`,
+  working rules go in this file and the design docs (`docs/dev/REVIEW.md`,
   `docs/RAILS.md`, …).

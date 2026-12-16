@@ -1,4 +1,4 @@
-"""The MNE ICA check of docs/TESTING.md §H (M10.7).
+"""The MNE ICA check of docs/dev/TESTING.md §H (M10.7).
 
 ``uv run python tools/mne_ica_demo.py OUT_DIR`` writes the ICA test
 recording (19 channels, 60 s, tests/data/m6_ica.npz) as ``ica_demo_raw.fif``

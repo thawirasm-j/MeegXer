@@ -2278,7 +2278,7 @@ class MainWindow(QMainWindow):
 
     def _review(self, request: dict[str, Any] | None) -> None:
         """Open the review window while the offline run waits at a review strip
-        (docs/REVIEW.md), or the epoch review window at a Review epochs strip;
+        (docs/dev/REVIEW.md), or the epoch review window at a Review epochs strip;
         close it when the run no longer waits."""
         window: ReviewWindow | EpochReviewWindow | None = (
             self.review_window or self.epoch_window)  # fmt: skip
@@ -2331,7 +2331,7 @@ class MainWindow(QMainWindow):
         window.raise_()
 
     def review_at_import(self, entry: dict[str, Any]) -> None:
-        """Review the recording itself, before any pipeline (docs/REVIEW.md):
+        """Review the recording itself, before any pipeline (docs/dev/REVIEW.md):
         an offline run of the raw input shows it; the review is saved with the
         recording and every pipeline reading it uses it."""
         if self.running or self.offline_state in ("running", "review"):

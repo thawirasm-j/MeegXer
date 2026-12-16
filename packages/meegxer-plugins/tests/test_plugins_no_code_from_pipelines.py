@@ -1,4 +1,4 @@
-"""Pipelines and sessions never run code (docs/ROADMAP.md M9.6, rule 9).
+"""Pipelines and sessions never run code (docs/dev/ROADMAP.md M9.6, rule 9).
 
 A pipeline or session only names nodes. A local plugin or custom script runs only
 from an index entry the user added after accepting the local-code notice; naming

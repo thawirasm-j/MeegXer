@@ -5,7 +5,7 @@ Decided 2026-11-27: each strip writes its own MNE/SciPy code (the
 code it reproduces, and each strip's code is tested to give the strip's
 offline output; fitted models are fitted again in the script; a strip without
 code is named, and the thin export (``meegxer export``, which needs MeegXer)
-runs any pipeline. Strips come PR by PR (``docs/ROADMAP.md``).
+runs any pipeline. Strips come PR by PR (``docs/dev/ROADMAP.md``).
 
 The script reads the recording into ``raw`` (an ``mne.io.Raw``, preloaded,
 in volts) and runs each strip's lines in chain order. Before a strip's lines,
@@ -641,7 +641,7 @@ def bids_target(path, desc, root=""):
     "review_marks": '''\
 def review_marks(raw, path, strip, file, taken_over):
     """A Review strip's marks, as saved for this recording (MeegXer's BIDS
-    events file: docs/REVIEW.md): its spans as annotations, on the nearest
+    events file: docs/dev/REVIEW.md): its spans as annotations, on the nearest
     sample (the labels it takes over replaced by its verdicts; rejected
     suggestions left out), and the channels it marked bad. Its file: the
     strip's own, else where MeegXer keeps it for this recording."""
@@ -702,7 +702,7 @@ def marks_file(path, desc):
     "epoch_verdicts": '''\
 def epoch_verdicts(raw, epochs, path, strip, file):
     """An Epoch review strip's verdicts, as saved for this recording
-    (MeegXer's BIDS events file: docs/REVIEW.md), by each epoch's first
+    (MeegXer's BIDS events file: docs/dev/REVIEW.md), by each epoch's first
     sample: the rejected epochs dropped (each a rejected_epoch span on the
     recording), the others relabelled; an epoch without one stays."""
     verdicts = file or marks_file(path, re.sub("[^A-Za-z0-9]", "", strip) or "review")

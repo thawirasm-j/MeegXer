@@ -579,7 +579,7 @@ def test_the_input_summary() -> None:
 
 def test_a_pipeline_keeps_its_name_and_description(doc: PipelineDoc) -> None:
     """Opening a pipeline and saving it again kept only its nodes: its
-    ``name`` and ``description`` were lost (docs/SPEC_FREEZE.md, bugs)."""
+    ``name`` and ``description`` were lost (docs/dev/SPEC_FREEZE.md, bugs)."""
     saved = doc.to_pipeline()
     assert "name" not in saved and "description" not in saved  # none: none written
     doc.load_pipeline({**saved, "name": "ERP study",
