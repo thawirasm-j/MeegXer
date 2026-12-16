@@ -418,11 +418,13 @@ class ReviewWindow(StackedWindow):
             f"Previous {what} (←)"
             + ("; PgUp: previous page" if self.points else " or PgUp")
         )
+        back.setAccessibleName(f"Previous {what}")
         back.clicked.connect(lambda: self.step(-1))
         ahead = QPushButton("▶")
         ahead.setToolTip(
             f"Next {what} (→)" + ("; PgDn: next page" if self.points else " or PgDn")
         )
+        ahead.setAccessibleName(f"Next {what}")
         ahead.clicked.connect(lambda: self.step(1))
         unseen = QPushButton("Next unreviewed (N)")
         unseen.clicked.connect(self.next_unreviewed)

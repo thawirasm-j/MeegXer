@@ -23,6 +23,12 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   Where the keyboard is is marked (WCAG 2.2, 2.4.7): a ring inside a strip,
   a button drawn inverted, a field with an accent border. A click is not
   marked, so the window does not light up whatever was last clicked.
+- **Names for screen readers.** Every control the keyboard reaches has a
+  name a screen reader says (WCAG 2.2, 4.1.2): a strip its name, its group
+  and its place ("High-pass, preprocessing strip, 2 of 5") with its status
+  (the LED's colour, in words) and its settings; a probe tap the strip it
+  follows and whether it is shown; ↶ ↷ ☀ ⚙ ? ◀ ▶ what they do; a setting's
+  field its label, in the strip settings and in *Settings*.
 
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
 

@@ -499,6 +499,10 @@ class TracePlot(pg.PlotWidget):
 
     def __init__(self, theme: Theme) -> None:
         super().__init__(viewBox=TraceViewBox())
+        # a picture to a screen reader: named, its numbers are in the log
+        # and the files written
+        self.setAccessibleName("Signal plot")
+        self.viewport().setAccessibleName("Signal plot")
         self.theme = theme
         self.showGrid(x=True, y=True, alpha=0.25)
         self.setMenuEnabled(False)

@@ -349,6 +349,7 @@ class MainWindow(QMainWindow):
         splitter.addWidget(signal_panel)
 
         self.chain = ChainView()
+        self.chain.setAccessibleName("Processing chain")
         self.chain.strip_size = self.settings["appearance"]["strip_width"]
         self.chain.selected.connect(self.select)
         self.chain.remove_requested.connect(self.remove_strip)
@@ -367,6 +368,7 @@ class MainWindow(QMainWindow):
 
         bottom = QSplitter(Qt.Orientation.Horizontal)
         self.inspector = Inspector()
+        self.inspector.setAccessibleName("Strip settings")
         self.inspector.param_changed.connect(self.change_param)
         self.inspector.strip_params_changed.connect(self.change_strip_params)
         self.inspector.input_changed.connect(self.change_input)
@@ -378,6 +380,7 @@ class MainWindow(QMainWindow):
         self.inspector.find_streams = self.find_streams
         bottom.addWidget(self.inspector)
         self.logbox = QPlainTextEdit()
+        self.logbox.setAccessibleName("Log")
         self.logbox.setReadOnly(True)
         self.logbox.setMaximumBlockCount(500)
         bottom.addWidget(self.logbox)
@@ -525,10 +528,12 @@ class MainWindow(QMainWindow):
         self.undo_btn = QPushButton("↶")
         self.undo_btn.setToolTip("Undo the last change to the chain or a setting "
                                  "(Ctrl+Z)")  # fmt: skip
+        self.undo_btn.setAccessibleName("Undo")  # "↶" is not a word
         self.undo_btn.clicked.connect(lambda _=False: self.undo())
         self.redo_btn = QPushButton("↷")
         self.redo_btn.setToolTip("Redo the change last undone (Ctrl+Shift+Z or "
                                  "Ctrl+Y)")  # fmt: skip
+        self.redo_btn.setAccessibleName("Redo")
         self.redo_btn.clicked.connect(lambda _=False: self.redo())
         for b in (self.undo_btn, self.redo_btn):
             b.setEnabled(False)
@@ -570,10 +575,12 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.theme_btn)
         settings_btn = QPushButton("⚙")
         settings_btn.setToolTip("Settings (Ctrl+,)")
+        settings_btn.setAccessibleName("Settings")
         settings_btn.clicked.connect(self.open_settings)
         lay.addWidget(settings_btn)
         about_btn = QPushButton("?")
         about_btn.setToolTip("About MeegXer")
+        about_btn.setAccessibleName("About MeegXer")
         about_btn.clicked.connect(self.show_about)
         lay.addWidget(about_btn)
         return bar
@@ -623,6 +630,9 @@ class MainWindow(QMainWindow):
         self.recording_window.theme = theme
         self.recording_window.setStyleSheet(stylesheet(theme, self.scale))
         self.theme_btn.setText("☀" if theme.dark else "☾")
+        self.theme_btn.setAccessibleName(
+            "Switch to a light theme" if theme.dark else "Switch to a dark theme"
+        )
         self.refresh_chain()
 
     def set_sterile(self, on: bool) -> None:

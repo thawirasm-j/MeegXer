@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
 from meegxer.core import settings as core_settings
 from meegxer.core.montage import MONTAGES
 from meegxer.core.notices import LOCAL_CODE_NOTICE
+from meegxer.gui.accessible import name_forms
 from meegxer.gui.colormaps import DIVERGING, SEQUENTIAL, Maps
 from meegxer.gui.headplot import BANDS, RANGES, SCHEMES, SYMBOLS
 from meegxer.gui.theme import Theme, load_theme
@@ -191,6 +192,7 @@ class SettingsDialog(QDialog):
         buttons.addWidget(ok)
         lay.addLayout(buttons)
         self._load()
+        name_forms(self)  # each field named by its label (screen readers)
 
     # -- the edited settings ----------------------------------------------------
 
