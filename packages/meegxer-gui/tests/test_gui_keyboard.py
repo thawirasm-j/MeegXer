@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
@@ -18,6 +18,15 @@ def _settle(qapp: QApplication, seconds: float = 0.3) -> None:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         qapp.processEvents()
+
+
+def _delete(qapp: QApplication, widget: QWidget) -> None:
+    """Delete a closed window now: a closed one stays alive, and each one
+    alive makes every later restyle slower (a settings test that changes
+    the theme took 1 s longer for each window these tests left)."""
+    widget.deleteLater()
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    qapp.processEvents()
 
 
 @pytest.fixture
@@ -36,6 +45,7 @@ def win(
         yield window
     finally:
         window.close()
+        _delete(qapp, window)
 
 
 def _strip(win: object, strip_id: str) -> QWidget:
@@ -88,6 +98,7 @@ def test_focus_is_marked_from_the_keyboard_not_the_mouse(qapp: QApplication) -> 
     qapp.processEvents()
     assert visible(a)
     host.close()
+    _delete(qapp, host)
 
 
 @pytest.mark.own_process  # restyles the whole application
@@ -115,6 +126,7 @@ def test_a_focused_button_is_drawn_inverted(qapp: QApplication) -> None:
         corner = button.grab().toImage().pixelColor(4, button.height() // 2)
         assert corner == QColor(theme.text), name
         host.close()
+        _delete(qapp, host)
     qapp.setStyleSheet("")
 
 

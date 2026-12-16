@@ -9,7 +9,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -34,11 +34,25 @@ def unnamed(root: QWidget, *, shown_only: bool = True) -> list[str]:
             continue
         if (shown_only and not w.isVisible()) or w.isHidden():
             continue
-        if not re.search(r"[^\W\d_]", said(w)):  # a letter, in any script
+        if w.window() is not root.window():  # a combo box's pop-up list
+            continue
+        # a combo box on Linux gives its value as its name (its label goes by
+        # a relation); on Windows and macOS, the name set on it
+        spoken = said(w) if w.accessibleName() == "" else w.accessibleName()
+        if not re.search(r"[^\W\d_]", spoken):  # a letter, in any script
             parent = w.parentWidget()
             out.append(f"{type(w).__name__} in {type(parent).__name__}: "
                        f"{said(w)!r} {w.toolTip()[:40]!r}")  # fmt: skip
     return out
+
+
+def _delete(qapp: QApplication, widget: QWidget) -> None:
+    """Delete a closed window now: a closed one stays alive, and each one
+    alive makes every later restyle slower (a settings test that changes
+    the theme took 1 s longer for each window these tests left)."""
+    widget.deleteLater()
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    qapp.processEvents()
 
 
 @pytest.fixture
@@ -57,6 +71,7 @@ def win(
         yield window
     finally:
         window.close()
+        _delete(qapp, window)
 
 
 def test_every_control_in_the_window_has_a_name(
@@ -85,7 +100,7 @@ def test_every_setting_has_a_name(qapp: QApplication) -> None:
     try:
         assert not unnamed(dialog, shown_only=False)
     finally:
-        dialog.deleteLater()
+        _delete(qapp, dialog)
 
 
 def test_a_strip_says_its_name_place_state_and_settings(
@@ -140,3 +155,4 @@ def test_a_label_becomes_a_fields_name(qapp: QApplication) -> None:
     assert said(spin) == "Order"
     edit = spin.lineEdit()  # takes the keyboard in the spin box's place
     assert edit is not None and said(edit) == "Order"
+    _delete(qapp, host)

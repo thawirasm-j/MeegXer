@@ -145,6 +145,7 @@ class SettingsDialog(QDialog):
         lay = QVBoxLayout(self)
         body = QHBoxLayout()
         self.pages = PageList()
+        self.pages.setAccessibleName("Settings pages")
         self.stack = QStackedWidget()
         for name, build in zip(
             PAGES,
@@ -754,6 +755,7 @@ class SettingsDialog(QDialog):
         note.setWordWrap(True)
         lay.addWidget(note)
         self.plugin_list = QListWidget()
+        self.plugin_list.setAccessibleName("Added plugins and scripts")
         lay.addWidget(self.plugin_list, 1)
         row = QHBoxLayout()
         remove = QPushButton("Remove")
