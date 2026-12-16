@@ -299,7 +299,8 @@ JOSS draft (M12.10).
    light themes, text at 7:1 or more (WCAG AAA), chosen by the `system`
    theme when the OS asks for more contrast (PR #354); keyboard reach of
    the chain and its taps, with the keyboard's focus marked (PR #355);
-   names for screen readers (this PR); then a keyboard page in the guide.
+   names for screen readers (PR #356); a keyboard page in the guide,
+   `docs/KEYBOARD.md` (this PR).
    Then the
    tutorials with screenshots,
    after the usability round (decided 2026-12-16: the tutorials would walk

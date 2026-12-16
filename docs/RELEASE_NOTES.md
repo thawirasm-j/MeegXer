@@ -29,6 +29,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   (the LED's colour, in words) and its settings; a probe tap the strip it
   follows and whether it is shown; ↶ ↷ ☀ ⚙ ? ◀ ▶ what they do; a setting's
   field its label, in the strip settings and in *Settings*.
+- **Keyboard and screen readers** in the guide (`docs/KEYBOARD.md`): every
+  key of the main window, the chain and the review windows, how the
+  keyboard's place is marked, and what a screen reader says.
 
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
 
