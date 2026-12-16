@@ -12,6 +12,7 @@ low. Each strip's top band, shape and label give its group: ■ input,
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from PySide6.QtCore import (
@@ -32,12 +33,14 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QHelpEvent,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPainterPath,
     QPen,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -53,11 +56,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from meegxer.gui.focus import mark as mark_focus
+from meegxer.gui.focus import visible as focus_visible
 from meegxer.gui.labels import param_label
 from meegxer.gui.names import badge, title
 from meegxer.gui.pipeline_doc import PipelineDoc, Rail, StripNode
 from meegxer.gui.plain import tip as plain_tip
-from meegxer.gui.theme import Theme
+from meegxer.gui.theme import FOCUSED, Theme, focus_button
 
 MIME = "application/x-meegxer-strip"
 STRIP_WIDTH = 158  # at the reference text size (10 pt; see strip_width)
@@ -196,7 +201,11 @@ class StripWidget(QFrame):
         super().__init__()
         self.strip_id = strip.id
         self._press: QPoint | None = None
+        self._ring = theme.text  # the keyboard focus ring (paintEvent)
         self.setObjectName("strip")
+        # Tab and a click reach the strip; the chain's keys act on it
+        # (ChainView.eventFilter)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.ensurePolished()  # the text size the stylesheet sets
         self.strip_width = strip_width(
             self.fontMetrics(), size, self.font().pointSizeF()
@@ -247,6 +256,7 @@ class StripWidget(QFrame):
             close.setToolTip("Remove this strip")
             close.setStyleSheet(
                 "QToolButton { border: none; padding: 0 2px; background: transparent; }"
+                + focus_button(theme)
             )
             close.clicked.connect(lambda: self.remove_requested.emit(self.strip_id))
             head.addWidget(close)
@@ -335,6 +345,22 @@ class StripWidget(QFrame):
                 f"{problem}: this strip cannot run in "
                 f"{doc.mode} mode; the pipeline will not start."
             )
+
+    def paintEvent(self, event: Any) -> None:
+        """The frame, then, while the keyboard is on the strip, a 2 px ring
+        in the text colour inside its border (apart from the accent border
+        that marks the selected strip)."""
+        super().paintEvent(event)
+        if not focus_visible(self):
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(self._ring), 2)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        # inside the border (4 px band on top) and outside the content margins
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(4, 7, -4, -4), 5, 5)
+        painter.end()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
@@ -425,6 +451,15 @@ class InputStrip(StripWidget):
             self.setFixedWidth(self.strip_width)
 
 
+def _focusable(widget: QWidget) -> list[QWidget]:
+    """The children of a strip that take the keyboard, in order."""
+    return [
+        w
+        for w in widget.findChildren(QWidget)
+        if w.focusPolicy() != Qt.FocusPolicy.NoFocus
+    ]
+
+
 def menu_point(anchor: QWidget) -> QPoint:
     """Where a menu opened by a button goes: at the pointer while it is on the
     button (a click), otherwise at the button's centre (a key press)."""
@@ -457,6 +492,7 @@ class Gap(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, RAIL_Y - TAP_SIZE // 2, 0, 0)
         lay.setSpacing(4)
+        self.tap: QToolButton | None = None  # the probe tap, reached by keys
         if tap_of is None:
             lay.addSpacing(TAP_SIZE)
         else:
@@ -472,11 +508,17 @@ class Gap(QWidget):
             tap.setStyleSheet(
                 f"QToolButton {{ border: none; background: {theme.background}; "
                 f"color: {colour}; font-size: {size}pt; padding: 0; }}"
+                # the keyboard on it: a ring, the glyph keeps its state colour
+                f"QToolButton{FOCUSED} {{ border: 2px solid {theme.text}; "
+                "border-radius: 4px; }"
             )
             tap.setToolTip(
-                f"Probe tap after {tap_of} ({tap_state}).\nClick: show or "
-                "hide in the signal view. Right-click: make it Main."
+                f"Probe tap after {tap_of} ({tap_state}).\nClick or Enter: show "
+                "or hide in the signal view. Right-click or Shift+Enter: make "
+                "it Main."
             )
+            tap.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            self.tap = tap
             tap.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             tap.clicked.connect(lambda: self.tap_clicked.emit(tap_of, False))
             tap.customContextMenuRequested.connect(
@@ -489,7 +531,7 @@ class Gap(QWidget):
         add.setToolTip("Insert a strip here")
         add.setStyleSheet(
             f"QToolButton {{ border: 1px dashed {theme.border}; "
-            "border-radius: 9px; padding: 0 4px; }"
+            "border-radius: 9px; padding: 0 4px; }" + focus_button(theme)
         )
         add.clicked.connect(lambda: self.insert_requested.emit(self.index))
         lay.addWidget(add, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -901,6 +943,9 @@ class ChainView(QScrollArea):
         self.setMinimumHeight(CHAIN_MIN_HEIGHT)
         self.need = 240  # the height that shows the whole board
         self._doc: PipelineDoc | None = None
+        # the strips and probe taps in chain order, which the arrow keys
+        # walk: ("strip", id) or ("tap", id of the strip it follows)
+        self._ring: list[tuple[tuple[str, str], QWidget]] = []
         # appearance.strip_width: percent of 158 px, or "text" (strip_width)
         self.strip_size: int | str = 100
 
@@ -958,6 +1003,8 @@ class ChainView(QScrollArea):
     ) -> None:
         self._doc = doc
         self._theme = theme
+        before = self._focus_place()  # the keyboard comes back to it
+        ring: list[tuple[tuple[str, str], QWidget]] = []
         scroll = self.horizontalScrollBar().value()
         inner = RailBoard(doc, theme, taps)
         inner.tap_clicked.connect(self.tap_clicked)
@@ -990,6 +1037,7 @@ class ChainView(QScrollArea):
             widget.calibrate_requested.connect(self.calibrate_requested)
             lay.addWidget(Lowered(widget, theme) if doc.lowered(strip) else widget)
             inner.strips[strip.id] = widget
+            ring.append((("strip", strip.id), widget))
             tap_of = strip.id if strip.id in tappable else None
             gap = Gap(i + 1, theme, tap_of, taps.get(strip.id, "off"))
             gap.insert_requested.connect(
@@ -998,12 +1046,15 @@ class ChainView(QScrollArea):
             gap.moved_here.connect(self.move_requested)
             gap.tap_clicked.connect(self.tap_clicked)
             lay.addWidget(gap)
+            if gap.tap is not None:
+                ring.append((("tap", strip.id), gap.tap))
         add = QPushButton("+  Add strip")
         add.setFixedWidth(120)
         add.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         add.setStyleSheet(
             f"QPushButton {{ border: 1px dashed {theme.border}; "
             f"border-radius: 8px; color: {theme.text_muted}; }}"
+            + focus_button(theme, "QPushButton")
         )
         add.clicked.connect(lambda: self._palette(len(doc.strips), add))
         lay.addWidget(add)
@@ -1022,6 +1073,126 @@ class ChainView(QScrollArea):
             old.setParent(self)
             old.deleteLater()
         self.horizontalScrollBar().setValue(scroll)
+        self._ring = ring
+        for _, item in ring:
+            item.installEventFilter(self)
+        if before is not None:
+            self._restore_focus(*before)
+
+    # -- the keyboard (WCAG 2.1.1): Tab reaches every strip and tap; on one,
+    # ← → move along the chain (Home, End: its ends), Enter or Space selects
+    # a strip, Delete removes it; on a tap, Enter shows or hides it and
+    # Shift+Enter makes it Main
+
+    def _focus_place(
+        self,
+    ) -> tuple[tuple[str, str], int, bool, list[tuple[str, str]]] | None:
+        """Where the keyboard is in the chain, to find again after a rebuild:
+        the strip or tap (key), which of its focusable children (-1: itself),
+        whether it showed the focus mark, and the chain's order."""
+        focus = QApplication.focusWidget()
+        if focus is None or not self._ring:
+            return None
+        items = {w: key for key, w in self._ring}
+        widget: QWidget | None = focus
+        while widget is not None and widget not in items:
+            widget = widget.parentWidget()
+        if widget is None:
+            return None
+        children = _focusable(widget)
+        child = children.index(focus) if focus in children else -1
+        return items[widget], child, focus_visible(focus), [k for k, _ in self._ring]
+
+    def _restore_focus(
+        self,
+        key: tuple[str, str],
+        child: int,
+        shown: bool,
+        order: list[tuple[str, str]],
+    ) -> None:
+        """Put the keyboard back where it was before a rebuild; on a removed
+        strip, on the strip before it."""
+        new = dict(self._ring)
+        target = new.get(key)
+        if target is None:
+            child = -1
+            earlier = order[: order.index(key)] if key in order else []
+            target = next(
+                (new[k] for k in reversed(earlier) if k[0] == "strip" and k in new),
+                self._ring[0][1] if self._ring else None,
+            )
+        if target is None:
+            return
+        if child >= 0:
+            children = _focusable(target)
+            target = children[child] if child < len(children) else target
+        target.setFocus(Qt.FocusReason.OtherFocusReason)
+        mark_focus(target, shown)  # marked as it was (a click's is not)
+        QTimer.singleShot(0, lambda: self._show(target))
+
+    def _show(self, widget: QWidget) -> None:
+        with contextlib.suppress(RuntimeError):  # rebuilt meanwhile
+            self.ensureWidgetVisible(widget, 8, 8)
+
+    def _step(self, item: QWidget, to: int) -> None:
+        """Move the keyboard ``to`` steps along the chain, stopping at its
+        ends (Home and End step the whole length)."""
+        widgets = [w for _, w in self._ring]
+        j = max(0, min(len(widgets) - 1, widgets.index(item) + to))
+        widgets[j].setFocus(Qt.FocusReason.TabFocusReason)
+        self._show(widgets[j])
+
+    def _key_action(self, item: QWidget, event: QKeyEvent) -> Any:
+        """What a key does on a strip or tap (None: not the chain's key)."""
+        key = event.key()
+        mods = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        plain = mods == Qt.KeyboardModifier.NoModifier
+        shift = mods == Qt.KeyboardModifier.ShiftModifier
+        enter = key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        last = len(self._ring)
+        if plain and key == Qt.Key.Key_Left:
+            return lambda: self._step(item, -1)
+        if plain and key == Qt.Key.Key_Right:
+            return lambda: self._step(item, 1)
+        if plain and key == Qt.Key.Key_Home:
+            return lambda: self._step(item, -last)
+        if plain and key == Qt.Key.Key_End:
+            return lambda: self._step(item, last)
+        if isinstance(item, StripWidget):
+            if plain and (enter or key == Qt.Key.Key_Space):
+                return lambda: item.clicked.emit(item.strip_id)
+            removable = item.objectName() != "input"  # the input stays
+            if plain and removable and key in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+                return lambda: item.remove_requested.emit(item.strip_id)
+            return None
+        of = next((k[1] for k, w in self._ring if w is item), None)
+        if not isinstance(item, QToolButton) or of is None:
+            return None
+        if plain and enter:
+            return item.click
+        if (
+            (shift and enter)
+            or (shift and key == Qt.Key.Key_F10)
+            or (plain and key == Qt.Key.Key_Menu)
+        ):
+            return lambda: self.tap_clicked.emit(of, True)
+        return None
+
+    def eventFilter(self, obj: Any, event: QEvent) -> bool:
+        kind = event.type()
+        if (
+            kind in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress)
+            and isinstance(event, QKeyEvent)
+            and isinstance(obj, QWidget)
+            and any(w is obj for _, w in self._ring)
+        ):
+            action = self._key_action(obj, event)
+            if action is not None:
+                event.accept()  # the key is the chain's, not the window's
+                if kind == QEvent.Type.KeyPress:  # Space: not Start
+                    action()
+                return True
+        return super().eventFilter(obj, event)
 
     def _palette(self, index: int, anchor: QWidget) -> None:
         """Pick a node to insert; nodes that cannot run in this mode are greyed.

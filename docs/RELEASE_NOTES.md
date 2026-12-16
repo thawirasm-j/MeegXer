@@ -16,6 +16,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   picks one of them when the operating system asks for more contrast, and
   follows the system's light, dark and contrast changes while the window is
   open (it read them only at start).
+- **The chain from the keyboard.** Tab reaches every strip and probe tap;
+  on one, ← and → move along the chain (Home and End go to its ends),
+  Enter or Space selects a strip and Delete removes it (Ctrl+Z brings it
+  back); on a tap, Enter shows or hides it and Shift+Enter makes it Main.
+  Where the keyboard is is marked (WCAG 2.2, 2.4.7): a ring inside a strip,
+  a button drawn inverted, a field with an accent border. A click is not
+  marked, so the window does not light up whatever was last clicked.
 
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
 

@@ -297,9 +297,10 @@ JOSS draft (M12.10).
    #315); the process documents moved to `docs/dev/`, outside the site
    (PR #353). Accessibility (decided 2026-12-16): high-contrast dark and
    light themes, text at 7:1 or more (WCAG AAA), chosen by the `system`
-   theme when the OS asks for more contrast (this PR); then keyboard reach
-   of the chain and its taps with a visible focus, accessible names for
-   screen readers, and a keyboard page in the guide, one PR each. Then the
+   theme when the OS asks for more contrast (PR #354); keyboard reach of
+   the chain and its taps, with the keyboard's focus marked (this PR);
+   then accessible names for screen readers, and a keyboard page in the
+   guide, one PR each. Then the
    tutorials with screenshots,
    after the usability round (decided 2026-12-16: the tutorials would walk
    through the round's own tasks, and its fixes change the window they
