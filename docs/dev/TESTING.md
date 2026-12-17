@@ -12,6 +12,13 @@ see in the *Notes* column of the result tables, especially anything unexpected.
 (WSL 2 backend). CI already runs the test suite on Windows without Docker; this
 adds the containerized plugins, the stability run and the GUI with a plugin.
 
+**Runs every night (M12.7):** the workflow *Windows with Docker (nightly)*
+runs A2–A8 on the maintainer's self-hosted Windows runner
+(`WINDOWS_RUNNER.md`); A8 is the test `test_gui_plugin_image.py`. Before a
+release, a green night on the release commit (or later) stands for this
+section: link it in A9. Run the steps below by hand only when the runner is
+not available, or to look at the GUI yourself.
+
 Use PowerShell. Work on a **local disk**: a project or uv folder on a network share
 fails with "DLL load failed … The parameter is incorrect".
 

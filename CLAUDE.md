@@ -142,6 +142,10 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   --cov-report=`, then `uv run coverage combine --append` (child processes)
   and `uv run coverage report`; below `fail_under` (`pyproject.toml`, 90 %)
   it fails. Raise the floor by hand when coverage grows.
+- Acceptance test 5 (`docs/dev/TESTING.md` §A, M12.7): the nightly workflow
+  `windows-docker.yml` on the maintainer's self-hosted Windows runner (label
+  `docker`; `docs/dev/WINDOWS_RUNNER.md`), main only, never on PRs; the GUI
+  with a plugin is `test_gui_plugin_image.py` (`MEEGXER_TEST_IMAGES`).
 - Validation report (`docs/VALIDATION.md`, M12.2): a test comparing a built-in
   with its reference compares through the `validation` fixture (root
   `conftest.py`, `meegxer.core.validation`); `MEEGXER_VALIDATION_OUT=v.jsonl
