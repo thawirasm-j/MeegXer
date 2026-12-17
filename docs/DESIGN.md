@@ -554,7 +554,7 @@ sync, device sources beyond LSL, Rust core, CLAP native plugins, full installers
 2. **Stability:** 30 min at 64 ch / 1 kHz with two plugins, zero dropped or duplicated
    samples (verified via a sample counter channel).
 3. **Latency:** end-to-end latency (input timestamp → output push) measured and reported;
-   target to be agreed (≈ < 150 ms for monitoring; tighter for closed-loop BCI).
+   p95 < 150 ms for monitoring and < 50 ms for closed-loop BCI (decided 2026-12-17).
 4. **Reproducibility:** save session → reload on a second machine → offline run gives
    an identical output file.
 5. **Cross-platform:** passes on Linux and Windows (Docker Desktop / WSL2); macOS nice-to-have.
@@ -590,8 +590,9 @@ sync, device sources beyond LSL, Rust core, CLAP native plugins, full installers
   samples and nothing in the schedulers runs at a second rate; plugins still
   take Signal input.
 - **wICA:** dropped from v1 (non-standard method); may return as a plugin.
-- **Latency target:** < 150 ms end-to-end for monitoring; closed-loop BCI target set
-  when that roadmap item starts.
+- **Latency target:** end-to-end p95 < 150 ms for monitoring and < 50 ms for
+  closed-loop BCI (decided 2026-12-17, M12.5; measured 15 ms on Windows with a
+  Docker plugin at 64 ch / 1 kHz).
 - **Data and state:** float64 inside the core, float32 on the plugin wire; node state
   must be serializable.
 - **Transports:** JSON-RPC control and display frames both over ZeroMQ (REQ/REP and

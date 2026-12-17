@@ -29,10 +29,12 @@ dev = [
     "pytest>=8.3",
     "pytest-timeout>=2.3",
     "pytest-cov>=7.0",
+    "psutil>=6.0",  # tools/stability_test.py: memory and CPU of the daemon
     "ruff>=0.8",
     "mypy>=1.13",
     "import-linter>=2.1",
     "types-jsonschema",
+    "types-psutil==7.2.2.20261122",
     "scipy-stubs",
     "pre-commit>=4.0",
 ]

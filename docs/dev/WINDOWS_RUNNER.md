@@ -1,6 +1,6 @@
 # The Windows runner for acceptance test 5
 
-The workflow *Windows with Docker (nightly)*
+The workflow *Windows with Docker (nightly, weekly soak)*
 (`.github/workflows/windows-docker.yml`, ROADMAP M12.7) runs acceptance test 5
 (`TESTING.md` §A) every night: the static checks, the reference plugin images
 built and checked in Docker, the whole test suite with those images (the
@@ -62,9 +62,11 @@ that:
    ```
 5. **Keep it signed in and awake** at 19:41 UTC: *Settings → System → Power*,
    never sleep when plugged in. If the runner is off, the night's job waits
-   in the queue and GitHub cancels it after 24 hours.
+   in the queue and GitHub cancels it after 24 hours. On Saturdays the
+   job is the 8-hour soak instead (until about 04:30 UTC on Sunday): keep it
+   awake through that night too.
 6. **Check it:** *Settings → Actions → Runners* shows `meegxer-windows` as
-   *Idle*; then *Actions → Windows with Docker (nightly) → Run workflow* on
+   *Idle*; then *Actions → Windows with Docker (nightly, weekly soak) → Run workflow* on
    `main` (the *minutes* box shortens the stability run, e.g. `2`, for a
    first try). The run takes about two hours with 30 minutes of stability.
 

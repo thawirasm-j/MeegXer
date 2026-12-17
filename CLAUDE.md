@@ -159,7 +159,11 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   `uv run python tools/validation_report.py v.jsonl -o docs/VALIDATION.md`.
   CI renders it on every run.
 - `uv run python tools/stability_test.py --minutes 30`: acceptance tests 2 and 3
-  (`--plugin-image IMAGE` to include plugins).
+  (`--plugin-image IMAGE` to include plugins): no dropped samples, p95 under
+  150 ms (monitoring) and 50 ms (closed-loop BCI), daemon memory growth under
+  32 MB after warm-up; reports CPU. The 8-hour soak (`--minutes 480`) runs
+  weekly in `windows-docker.yml`; the benchmark is `--channels 16 --sfreq 500`
+  on a laptop (`docs/dev/TESTING.md` §A10).
 - GUI: `uv run meegxer-gui` (connects to the daemon on the default endpoint, or
   starts one); `uv run python tools/gui_screenshot.py OUT_DIR` renders it offscreen.
   Offline runs write to `MEEGXER_OFFLINE_DIR` (default: the system temp folder),

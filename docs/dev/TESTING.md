@@ -12,7 +12,7 @@ see in the *Notes* column of the result tables, especially anything unexpected.
 (WSL 2 backend). CI already runs the test suite on Windows without Docker; this
 adds the containerized plugins, the stability run and the GUI with a plugin.
 
-**Runs every night (M12.7):** the workflow *Windows with Docker (nightly)*
+**Runs every night (M12.7):** the workflow *Windows with Docker (nightly, weekly soak)*
 runs A2–A8 on the maintainer's self-hosted Windows runner
 (`WINDOWS_RUNNER.md`); A8 is the test `test_gui_plugin_image.py`. Before a
 release, a green night on the release commit (or later) stands for this
@@ -118,6 +118,10 @@ uv run python tools/stability_test.py --minutes 30 --plugin-image meegxer/exampl
 - [x] Note the latency p95 (target < 150 ms). Docker Desktop's file and pipe
       overhead on Windows is a known risk (`docs/dev/WORKPLAN.md`); if it is close
       to the target, note the number.
+- [ ] The report's `passed` also covers the closed-loop target (p95 < 50 ms) and
+      memory (`daemon_resources.growth_mb` under 32 MB after the warm-up;
+      decided 2026-12-17, M12.5). The weekly 8-hour soak runs the same check
+      for 480 minutes (*Windows with Docker*, job *8-hour soak*).
 
 ### A8. GUI with a plugin
 
@@ -147,6 +151,28 @@ uv run meegxer-gui
 | A6 plugin tests | pass | |
 | A7 30 min stability, latency p95 | pass | daemon 5.6549 ms, end-to-end 15.4378 ms |
 | A8 GUI with plugin | pass | |
+
+### A10. Online benchmark on a modest laptop (M12.5)
+
+The online benchmark is 16 ch / 500 Hz (`CLAUDE.md`, *Benchmarks*) on a modest
+laptop: a few years old, on battery power settings, other programs closed.
+Note the laptop (CPU, cores, RAM) in the notes.
+
+```powershell
+uv run python tools/stability_test.py --minutes 10 --channels 16 --sfreq 500 --report bench.json
+uv run python tools/stability_test.py --minutes 10 --channels 16 --sfreq 500 --plugin-image meegxer/example-average-reference:0.1.0 --report bench-plugin.json
+```
+
+- [ ] Both reports end with `"passed": true`: no dropped samples, end-to-end
+      p95 under 150 ms and under 50 ms, no memory growth.
+- [ ] Note `end_to_end_latency_ms.p95` and
+      `daemon_resources.cpu_percent_of_one_core` for each.
+
+| Item | Value / result | Notes |
+|---|---|---|
+| Laptop (CPU, cores, RAM) | | |
+| Without plugin: p95, CPU % | | |
+| With plugin: p95, CPU % | | |
 
 ---
 

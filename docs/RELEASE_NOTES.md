@@ -49,6 +49,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   coverage of the whole suite, GUI included, and of the processes it starts
   (the daemon, plugin workers, the CLI): 93 %. The report is in the job's
   summary; CI fails below 90 % (`fail_under` in `pyproject.toml`).
+- **Latency targets, memory and an 8-hour soak.** Acceptance test 3 now has
+  its targets: end-to-end p95 under 150 ms for monitoring and under 50 ms for
+  closed-loop BCI. `tools/stability_test.py` checks both, and that the
+  daemon's memory does not grow once warmed up (at most 32 MB, its child
+  processes included); its report gives the daemon's CPU use. Every
+  Saturday the self-hosted Windows runner soaks for 8 hours at 64 ch / 1 kHz
+  with a plugin, in place of the nightly run.
 - **The same session, the same output, on Linux and Windows.** CI runs a
   session per built-in strip (and a few chains) on Linux, runs the same
   sessions again on Windows and compares every output file: the same bytes,
@@ -63,7 +70,7 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   epochs written twice gave different files (the MAT-file header held the
   time); it now has the fixed header the recording's `.set` has.
 - **Acceptance test 5 every night, on Windows with Docker.** A nightly
-  workflow (*Windows with Docker (nightly)*) runs `docs/dev/TESTING.md` §A on
+  workflow (*Windows with Docker (nightly, weekly soak)*) runs `docs/dev/TESTING.md` §A on
   a self-hosted Windows runner with Docker Desktop: the static checks, the
   reference plugin images built and checked, the whole suite with them (a new
   GUI test inserts a containerized plugin while the chain runs) and the
