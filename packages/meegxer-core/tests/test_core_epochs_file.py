@@ -158,3 +158,22 @@ def test_the_epochs_writer_writes_them_back(tmp_path: Path) -> None:
     assert [back.events[k, 2] for k in range(6)] == [
         back.event_id[x] for x in
         ("target", "standard", "target", "standard", "target", "target")]  # fmt: skip
+
+
+def test_an_epochs_set_file_is_the_same_bytes_when_written_again(
+    tmp_path: Path,
+) -> None:
+    """The MAT-file header names no time of writing (M12.6): the same epochs
+    written twice, a second apart, give the same file."""
+    import time
+
+    from meegxer.core.epochs_out import write_epochs
+    from meegxer.core.sinks import SetSink
+
+    # one name in two folders: the file holds its own name
+    first, second = tmp_path / "1" / "ep.set", tmp_path / "2" / "ep.set"
+    write_epochs(make_epochs(), first, None)
+    time.sleep(1.1)  # the header's clock has whole seconds
+    write_epochs(make_epochs(), second, None)
+    assert first.read_bytes()[: len(SetSink.MAT_HEADER)] == SetSink.MAT_HEADER
+    assert first.read_bytes() == second.read_bytes()

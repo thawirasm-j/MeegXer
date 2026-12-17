@@ -295,6 +295,20 @@ JOSS draft (M12.10).
    500 Hz online benchmark on a modest laptop.
 6. **Reproducibility across systems:** the same session gives byte-identical
    output on Linux and Windows (acceptance test 4, cross-OS).
+   Decided 2026-12-17: byte-identical is the target; an output that differs
+   passes only within a tolerance documented per case (relative to the
+   output's largest magnitude, 1e-12 by default), and the report names it;
+   compared on every pull request. *This PR:* `tools/cross_os.py` makes a
+   recording and one session per case (each built-in strip alone, with its
+   defaults or the settings it needs, and chains: ICA then Remove
+   components, detect then reject, epochs to `.set` and to `-epo.fif` with
+   ERPs, CSP then LDA), CI's job *Cross-OS reproducibility, sessions made*
+   runs them on Linux and the job *Cross-OS reproducibility* runs the same
+   sessions on Windows (models reused) and compares every output; the
+   report is in the job's summary. Found on the way: an epochs `.set`
+   carried the time of writing in its MAT-file header, so the same epochs
+   written twice differed; it now gets the fixed header the raw `.set`
+   writer gives.
 7. **Acceptance test 5 in CI:** Windows with Docker as a nightly or self-hosted
    job instead of a manual check; a coverage report with a floor.
    Decided 2026-12-17: a nightly workflow on a self-hosted Windows runner
