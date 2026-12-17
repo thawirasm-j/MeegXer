@@ -293,6 +293,17 @@ JOSS draft (M12.10).
 5. **Performance and soak:** the latency target of acceptance test 3 agreed and
    met; an 8-hour live run with no memory growth or dropped samples; the 16 ch /
    500 Hz online benchmark on a modest laptop.
+   Decided 2026-12-17: end-to-end p95 under 150 ms for monitoring and under
+   50 ms for closed-loop BCI; the 8-hour soak runs weekly on the self-hosted
+   Windows runner (Saturday, in place of the nightly). `tools/stability_test.py`
+   checks both targets and memory: the daemon's resident memory (its child
+   processes included; a containerized plugin's own memory is its
+   container's, not counted) may grow at most 32 MB after the warm-up (the
+   first minute, or the first tenth of a longer run); it also reports CPU use, the
+   benchmark's figure (`docs/dev/TESTING.md` §A10, on the maintainer's
+   laptop). Linux, 4 minutes at 64 ch / 1 kHz: p95 16 ms, growth 0.1 MB, 19 %
+   of one core; 3 minutes with the average-reference plugin in Docker: p95
+   17 ms, no growth, 26 %.
 6. **Reproducibility across systems:** the same session gives byte-identical
    output on Linux and Windows (acceptance test 4, cross-OS).
    Decided 2026-12-17: byte-identical is the target; an output that differs

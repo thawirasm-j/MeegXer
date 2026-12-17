@@ -1,4 +1,4 @@
-name: Windows with Docker (nightly)
+name: Windows with Docker (nightly, weekly soak)
 
 # Acceptance test 5 (docs/dev/TESTING.md §A, ROADMAP M12.7): the full suite on
 # Windows with the containerized plugins, the 30-minute stability run with a
@@ -6,15 +6,23 @@ name: Windows with Docker (nightly)
 # containers, so this runs on the maintainer's self-hosted Windows runner with
 # Docker Desktop (setup: docs/dev/WINDOWS_RUNNER.md). Nightly and by hand, from
 # main only: never on pull requests, so code nobody merged never reaches it.
+# Once a week, instead of the nightly run, the 8-hour soak (ROADMAP M12.5): the
+# stability run with a plugin for 480 minutes, no dropped samples, no memory
+# growth, latency within both targets (150 ms monitoring, 50 ms closed-loop BCI).
 
 on:
   schedule:
-    - cron: "41 19 * * *"  # every night, 19:41 UTC
+    - cron: "41 19 * * 0-5"  # every night but Saturday's, 19:41 UTC
+    - cron: "41 19 * * 6"  # Saturday: the 8-hour soak instead
   workflow_dispatch:
     inputs:
       minutes:
         description: Minutes of the stability run (A7)
         default: "30"
+      soak:
+        description: Run the 8-hour soak instead of the nightly checks
+        type: boolean
+        default: false
 
 concurrency:
   group: windows-docker
@@ -28,7 +36,9 @@ jobs:
     name: Acceptance test 5 (Windows, Docker Desktop)
     # main of this repository only (a fork's schedule, or a dispatch from
     # another branch, does nothing)
-    if: github.repository == 'thawirasm-j/MeegXer' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'thawirasm-j/MeegXer' && github.ref == 'refs/heads/main'
+      && github.event.schedule != '41 19 * * 6' && !inputs.soak
     runs-on: [self-hosted, windows, docker]
     timeout-minutes: 300  # the suite, the images, 30 minutes of stability
     defaults:
@@ -85,7 +95,7 @@ jobs:
           $line = "no report"
           if (Test-Path stability-windows.json) {
             $r = Get-Content stability-windows.json -Raw | ConvertFrom-Json
-            $line = "passed: $($r.passed); latency p95: daemon $($r.daemon_latency_ms.p95_ms) ms, end-to-end $($r.end_to_end_latency_ms.p95) ms (target < 150 ms)"
+            $line = "passed: $($r.passed); latency p95: daemon $($r.daemon_latency_ms.p95_ms) ms, end-to-end $($r.end_to_end_latency_ms.p95) ms (targets < 150 ms monitoring, < 50 ms BCI); memory growth $($r.daemon_resources.growth_mb) MB; CPU $($r.daemon_resources.cpu_percent_of_one_core) % of one core"
           }
           "### A7 stability with a plugin`n`n$line" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v7
@@ -94,3 +104,43 @@ jobs:
           name: stability-windows
           path: stability-windows.json
           if-no-files-found: warn  # a failed run may stop before the report
+
+  soak:
+    name: 8-hour soak (Windows, Docker Desktop)
+    if: >-
+      github.repository == 'thawirasm-j/MeegXer' && github.ref == 'refs/heads/main'
+      && (github.event.schedule == '41 19 * * 6' || inputs.soak)
+    runs-on: [self-hosted, windows, docker]
+    timeout-minutes: 600  # 480 minutes of soak, the image, the install
+    defaults:
+      run:
+        shell: powershell
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: docker version
+      - run: uv sync --locked --all-packages --python 3.14
+      - name: Build the average-reference image
+        working-directory: packages/meegxer-plugins
+        timeout-minutes: 30
+        run: docker build -f plugins/average_reference/Dockerfile -t meegxer/example-average-reference:0.1.0 .
+      - name: Soak, 8 hours at 64 ch / 1 kHz with a plugin
+        run: uv run --frozen python tools/stability_test.py --minutes 480 --plugin-image meegxer/example-average-reference:0.1.0 --report soak-windows.json
+      - name: The soak in the job's summary
+        if: always()
+        run: |
+          $line = "no report"
+          if (Test-Path soak-windows.json) {
+            $r = Get-Content soak-windows.json -Raw | ConvertFrom-Json
+            $m = $r.daemon_resources
+            $line = "passed: $($r.passed); samples $($r.daemon_processed) processed, gaps $($r.output_gaps), duplicates $($r.output_duplicates); latency p95 end-to-end $($r.end_to_end_latency_ms.p95) ms (targets < 150 ms, < 50 ms BCI); memory $($m.rss_mb_first) MB at start, growth after warm-up $($m.growth_mb) MB (limit $($m.max_growth_mb)), slope $($m.slope_mb_per_hour) MB/h; CPU $($m.cpu_percent_of_one_core) % of one core"
+          }
+          "### 8-hour soak with a plugin`n`n$line" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: soak-windows
+          path: soak-windows.json
+          if-no-files-found: warn
