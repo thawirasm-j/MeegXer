@@ -135,7 +135,9 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   --group interop` (hedtools), then `MEEGXER_TEST_BIDS_VALIDATOR="deno run -A
   jsr:@bids/validator@3.1.1" uv run pytest
   packages/meegxer-cli/tests/test_cli_interop_bids.py` (each part skipped
-  without its tool).
+  without its tool). FieldTrip (CI's plugins job): `meegxer-plugin octave
+  build --with fieldtrip`, then `MEEGXER_TEST_OCTAVE_IMAGE=meegxer-octave:VERSION
+  uv run pytest packages/meegxer-cli/tests/test_cli_interop_fieldtrip.py`.
 - Validation report (`docs/VALIDATION.md`, M12.2): a test comparing a built-in
   with its reference compares through the `validation` fixture (root
   `conftest.py`, `meegxer.core.validation`); `MEEGXER_VALIDATION_OUT=v.jsonl

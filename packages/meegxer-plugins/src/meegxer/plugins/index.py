@@ -293,7 +293,13 @@ def add_octave_script(script: Path, path: Path | None = None) -> dict[str, Any]:
     plugins = declared(script)
     if plugins:  # what `meegxer-plugin octave build` fetches (Requires)
         entry["eeglab_plugins"] = [
-            {"name": p.name, "url": p.url, "commit": p.commit, "licence": p.licence}
+            {
+                "name": p.name,
+                "url": p.url,
+                "commit": p.commit,
+                "licence": p.licence,
+                **({"paths": list(p.paths)} if p.paths else {}),
+            }
             for p in plugins
         ]
     entries = [e for e in load_index(path) if e["manifest"]["name"] != manifest["name"]]

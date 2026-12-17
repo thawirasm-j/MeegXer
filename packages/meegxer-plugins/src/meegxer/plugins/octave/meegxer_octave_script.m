@@ -50,7 +50,12 @@ function meegxer_octave_script ()
       error ("the Octave image lacks the EEGLAB plugin %s: run meegxer-plugin octave build again",
              plugins{k});
     endif
-    addpath (genpath (folder));
+    if (exist (fullfile (folder, "ft_defaults.m"), "file"))
+      addpath (folder);  # FieldTrip sets its own path (never genpath)
+      ft_defaults;
+    else
+      addpath (genpath (folder));
+    endif
   endfor
   addpath (root);  # the script last added: it comes first on the path
   MX_SCRIPT = str2func (name);

@@ -98,12 +98,13 @@ jobs:
       - name: Build the Octave image (docs/OCTAVE.md)
         timeout-minutes: 30
         run: |
-          uv run --frozen meegxer-plugin octave build --tag meegxer-octave:ci --with clean_rawdata
+          uv run --frozen meegxer-plugin octave build --tag meegxer-octave:ci --with clean_rawdata --with fieldtrip
           uv run --frozen meegxer-plugin octave check --tag meegxer-octave:ci
-      - name: Octave and EEGLAB run in the image, and Octave scripts in it
+      - name: Octave and EEGLAB run in the image, Octave scripts in it, and FieldTrip reads MeegXer's files (M12.4)
         run: >
           uv run --frozen pytest packages/meegxer-plugins/tests/test_plugins_octave_image.py
           packages/meegxer-plugins/tests/test_plugins_octave_script.py
+          packages/meegxer-cli/tests/test_cli_interop_fieldtrip.py
         env:
           MEEGXER_TEST_OCTAVE_IMAGE: meegxer-octave:ci
           MEEGXER_OCTAVE_IMAGE: meegxer-octave:ci

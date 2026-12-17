@@ -32,6 +32,9 @@ class EeglabPlugin:
     url: str
     commit: str
     licence: str = ""
+    # only these paths of the repository are fetched (git sparse checkout;
+    # catalog entries only), else all of it
+    paths: tuple[str, ...] = ()
 
     def pin(self) -> str:
         return f"{self.name}@{self.commit}"
@@ -54,6 +57,19 @@ CATALOG: dict[str, EeglabPlugin] = {
         EeglabPlugin(
             "EEG-BIDS", "https://github.com/sccn/EEG-BIDS.git",
             "8486b1dde369079578452e632ee1aac29fe86db8", "GPL-2.0-or-later",
+        ),
+        # FieldTrip (decided 2026-12-17): its release 20261124, only what
+        # reads data files (fileio and the utilities it calls); dipfit at
+        # the commit above does not bundle it (EEGLAB's plugin manager would
+        # download "Fieldtrip-lite" when dipfit first runs). Not its
+        # compat/octave folder: its startsWith.m and contains.m fail on cell
+        # patterns (Octave 8.4 has its own startsWith; MeegXer's octave/
+        # folder has a contains.m).
+        EeglabPlugin(
+            "fieldtrip", "https://github.com/fieldtrip/fieldtrip.git",
+            "7aa6af622f3f95db0802c14ab07bc52b03b50dad", "GPL-3.0-or-later",
+            ("/COPYING", "/README.md", "/ft_defaults.m", "/fileio/",
+             "/utilities/"),
         ),
     )
 }  # fmt: skip

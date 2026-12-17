@@ -45,6 +45,18 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   hedtools and with the BIDS validator. hedtools' dataset validator (1.3.0)
   stops on the `Description` key of MeegXer's table sidecars, which BIDS
   allows; its per-file validation works.
+- **FieldTrip reads MeegXer's `.set` files, in CI.** FieldTrip joins the
+  Octave image as a pinned plugin (`meegxer-plugin octave build --with
+  fieldtrip`, release 20261124, only its file readers, about 7 MB); EEGLAB's
+  dipfit, which was thought to bundle it, does not. Its readers read a
+  recording, one without events, its epochs and a BIDS derivative's `.set`
+  as MNE does (rate, channels, types, units, data, events). In GNU Octave
+  FieldTrip cannot read BIDS sidecars (they need MATLAB's `readtable`).
+- **Fixed: `.set` files FieldTrip could not read.** Channels with no
+  position were written with NaN coordinates (FieldTrip: "cannot determine
+  geometrical units"), and a recording with no events had no `event` field
+  (FieldTrip's `ft_read_event` stopped). Unplaced channels are now written
+  with no coordinates and an empty `event` field, as EEGLAB writes them.
 - **Keyboard and screen readers** in the guide (`docs/KEYBOARD.md`): every
   key of the main window, the chain and the review windows, how the
   keyboard's place is marked, and what a screen reader says.

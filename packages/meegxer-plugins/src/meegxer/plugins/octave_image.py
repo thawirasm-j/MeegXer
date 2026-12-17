@@ -9,10 +9,12 @@ octave-signal and EEGLAB's own repositories at pinned commits: EEGLAB's core
 (``eeglab.m`` and ``functions/``, BSD-2-Clause) with its firfilt and ICLabel
 plugins (GPL-2.0-or-later), as EEGLAB ``EEGLAB_VERSION`` pins them. Its other
 plugins are left out: clean_rawdata's ASR files are under the UC Regents
-licence (the EEGLAB ASR plugin image fetches it for those who accept it),
-dipfit bundles FieldTrip. MeegXer's own Octave files (``octave/``: the plugin
-SDK and the runner) are copied in; the image is labelled with a hash of them
-and of this recipe, so an image built from other code is refused.
+licence (the EEGLAB ASR plugin image fetches it for those who accept it);
+a script declares the ones it needs (``octave_plugins``). MeegXer's own
+Octave files (``octave/``: the plugin SDK, the runner, the stand-ins for
+MATLAB functions Octave lacks) are copied in; the image is labelled with a
+hash of them and of this recipe, so an image built from other code is
+refused.
 """
 
 from __future__ import annotations
@@ -66,6 +68,10 @@ RUN apt-get update \\
       octave octave-signal git ca-certificates \\
  && fetch() {{ git init -q "$1" && git -C "$1" fetch -q --depth 1 "$2" "$3" \\
       && git -C "$1" checkout -q FETCH_HEAD && rm -rf "$1/.git"; }} \\
+ && fetchsome() {{ d="$1" u="$2" c="$3"; shift 3; git init -q "$d" \\
+      && git -C "$d" fetch -q --depth 1 --filter=blob:none "$u" "$c" \\
+      && git -C "$d" sparse-checkout set --no-cone "$@" \\
+      && git -C "$d" checkout -q FETCH_HEAD && rm -rf "$d/.git"; }} \\
  && fetch /opt/eeglab {eeglab_url} {eeglab_commit} \\
  && rm -rf /opt/eeglab/sample_data /opt/eeglab/tutorial_scripts /opt/eeglab/plugins/* \\
  && fetch /opt/eeglab/plugins/firfilt {firfilt_url} {firfilt_commit} \\
@@ -95,7 +101,10 @@ def recipe(plugins: Sequence[EeglabPlugin] = ()) -> str:
     the scripts declare fetched too (the code hash covers it without them)."""
     eeglab, firfilt, iclabel = PINS["eeglab"], PINS["firfilt"], PINS["ICLabel"]
     extra = "".join(
-        f" && fetch /opt/eeglab/plugins/{p.name} {p.url} {p.commit} \\\n"
+        f" && fetchsome /opt/eeglab/plugins/{p.name} {p.url} {p.commit} "
+        f"{' '.join(p.paths)} \\\n"
+        if p.paths
+        else f" && fetch /opt/eeglab/plugins/{p.name} {p.url} {p.commit} \\\n"
         for p in sorted(plugins, key=lambda p: p.name.lower())
     )
     return DOCKERFILE.format(
@@ -131,7 +140,7 @@ def scripts_plugins() -> list[EeglabPlugin]:
 
     return merged([
         EeglabPlugin(item["name"], item["url"], item["commit"],
-                     item.get("licence", ""))
+                     item.get("licence", ""), tuple(item.get("paths", ())))
         for entry in load_index() for item in entry.get("eeglab_plugins", [])
     ], "the added Octave scripts: ")  # fmt: skip
 

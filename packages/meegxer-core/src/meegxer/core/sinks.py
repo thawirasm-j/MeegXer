@@ -14,13 +14,14 @@ its pipeline (``unfinished_recordings``; the GUI offers to recover it at start).
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import dataclasses
 import hashlib
 import json
 import os
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, Any, ClassVar, Literal
@@ -189,12 +190,55 @@ def write_raw(path: Path, fmt: Literal["eeglab", "edf"], data: np.ndarray,
 
     raw = make_raw(data, header)
     path.parent.mkdir(parents=True, exist_ok=True)
-    mne.export.export_raw(path, raw, fmt=fmt, overwrite=overwrite, verbose="ERROR")
     if fmt == "eeglab":
+        with unplaced_as_eeglab(raw.info):
+            mne.export.export_raw(path, raw, fmt=fmt, overwrite=overwrite,
+                                  verbose="ERROR")  # fmt: skip
+        if not raw.annotations:
+            add_empty_events(path)
         stamp_mat_header(path)
-    elif header.get("ch_units"):
+        return
+    mne.export.export_raw(path, raw, fmt=fmt, overwrite=overwrite, verbose="ERROR")
+    if header.get("ch_units"):
         mark_edf_units(path, dict(zip(header["ch_labels"], header["ch_units"],
                                       strict=True)))  # fmt: skip
+
+
+@contextlib.contextmanager
+def unplaced_as_eeglab(info: Any) -> Iterator[None]:
+    """While a ``.set`` is written: when no channel has a position, give
+    them all zero coordinates, which MNE's export writes as no coordinates
+    (EEGLAB's way of saying a position is unknown). MNE gives an unplaced
+    channel NaN coordinates, which eeglabio writes as they are; FieldTrip's
+    EEGLAB reader cannot read those ("cannot determine geometrical units").
+    A montage with some channels unplaced (an EOG) is written as it is."""
+    locs = [ch["loc"][:3].copy() for ch in info["chs"]]
+    if np.isfinite(locs).any():
+        yield
+        return
+    for ch in info["chs"]:
+        ch["loc"][:3] = 0.0
+    try:
+        yield
+    finally:
+        for ch, loc in zip(info["chs"], locs, strict=True):
+            ch["loc"][:3] = loc
+
+
+def add_empty_events(path: Path) -> None:
+    """Give a ``.set`` written with no events an empty ``event`` field, as
+    EEGLAB writes one (eeglabio leaves the field out, and FieldTrip's
+    ``ft_read_event`` stops without it): one more variable at the end of the
+    v5 MAT-file."""
+    from scipy.io import savemat
+
+    empty = np.rec.fromarrays([np.empty(0, object), np.empty(0), np.empty(0)],
+                              names=["type", "latency", "duration"])  # fmt: skip
+    with path.open("r+b") as fh:
+        if fh.read(10) != b"MATLAB 5.0":
+            return
+        fh.seek(0, os.SEEK_END)
+        savemat(fh, {"event": empty})
 
 
 def mark_edf_units(path: Path, units: Mapping[str, str]) -> None:
