@@ -340,8 +340,9 @@ def rerun(source: Path, folder: Path) -> int:
     return 1 if failed else 0
 
 
-def numbers(path: Path) -> dict[str, np.ndarray]:
-    """An output's numbers (and its texts, as arrays of strings)."""
+def numbers(path: Path, epochs: bool = False) -> dict[str, np.ndarray]:
+    """An output's numbers (and its texts, as arrays of strings); ``epochs``:
+    a ``.set`` holds epochs."""
     if path.suffix == ".tsv":
         with path.open(newline="", encoding="utf-8") as fh:
             rows = list(csv.reader(fh, delimiter="\t"))
@@ -355,32 +356,31 @@ def numbers(path: Path) -> dict[str, np.ndarray]:
                 out[name] = np.array(column)
         return out
     if path.name.endswith("-epo.fif"):
-        epochs = mne.read_epochs(path, verbose="error")
+        fif = mne.read_epochs(path, verbose="error")
         return {
-            "data": epochs.get_data(),
-            "events": epochs.events,
-            "channels": np.array(epochs.ch_names),
+            "data": fif.get_data(),
+            "events": fif.events,
+            "channels": np.array(fif.ch_names),
         }
     if path.name.endswith("-ave.fif"):
         evokeds = mne.read_evokeds(path, verbose="error")
         return {f"{e.comment}:{k}": e.data for k, e in enumerate(evokeds)}
+    if path.suffix == ".set" and epochs:
+        read = mne.read_epochs_eeglab(path, verbose="error")
+        return {
+            "data": read.get_data(),
+            "events": read.events,
+            "channels": np.array(read.ch_names),
+        }
     if path.suffix == ".set":
-        try:
-            raw = mne.io.read_raw_eeglab(path, preload=True, verbose="error")
-            ann = raw.annotations
-            return {
-                "data": raw.get_data(),
-                "onset": ann.onset,
-                "event": np.array(ann.description, dtype=str),
-                "channels": np.array(raw.ch_names),
-            }
-        except (TypeError, ValueError):
-            epochs = mne.read_epochs_eeglab(path, verbose="error")
-            return {
-                "data": epochs.get_data(),
-                "events": epochs.events,
-                "channels": np.array(epochs.ch_names),
-            }
+        raw = mne.io.read_raw_eeglab(path, preload=True, verbose="error")
+        ann = raw.annotations
+        return {
+            "data": raw.get_data(),
+            "onset": ann.onset,
+            "event": np.array([str(d) for d in ann.description]),
+            "channels": np.array(raw.ch_names),
+        }
     return {}
 
 
@@ -404,7 +404,17 @@ def compare_file(case: Case | None, ref: Path, got: Path) -> Result:
         return Result(name, ref.name, "identical", rtol=rtol)
     if ref.suffix == ".fdt":  # compared through its .set
         return Result(name, ref.name, "within", rtol=rtol, note="data in the .set")
-    a, b = numbers(ref), numbers(got)
+    epochs = case is not None and case.output == "epochs"
+    try:
+        a, b = numbers(ref, epochs), numbers(got, epochs)
+    except Exception as exc:  # a file that cannot be read is a difference
+        return Result(
+            name,
+            ref.name,
+            "differs",
+            rtol=rtol,
+            note=f"could not be read: {type(exc).__name__}: {exc}",
+        )
     if not a or set(a) != set(b):
         return Result(
             name,
