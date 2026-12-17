@@ -111,14 +111,10 @@ reference.
 
 **Next:** the rest of M12, then 1.0.0. Waiting on the maintainer: the
 usability round (M12.9: 3–5 people from the lab; its fixes go into the
-next candidate, rc3), a copy of the CSD toolbox (M12.2), the
-resting-state dataset (M12.3) and the latency target of acceptance test 3
-(M12.5). Claude's, one PR each: the docs site's accessibility, and its
-tutorials after the usability round (M12.8); the interoperability tests (M12.4);
-acceptance test 5 in CI with a coverage floor (M12.7); cross-OS
-reproducibility (M12.6); the soak test and benchmark (M12.5); the
-resting-state replication (M12.3); the licence audit, Zenodo and the
-JOSS draft (M12.10).
+next candidate, rc3), a copy of the CSD toolbox (M12.2), and the Windows
+runner for the nightly and the weekly soak (M12.7, M12.5). Claude's, one
+PR each: the docs site's tutorials after the usability round (M12.8); the
+licence audit, Zenodo and the JOSS draft (M12.10).
 
 ### M9: Fix and harden (0.3.0bN)
 
@@ -223,7 +219,7 @@ JOSS draft (M12.10).
    sessions), then the ERP CORE replication.
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
-   results; a resting-state OpenNeuro dataset for the spectral and ICA path. *In progress* (decided 2026-12-05):
+   results; a resting-state OpenNeuro dataset for the spectral and ICA path. *Done* (decided 2026-12-05):
    the MMN first, at two levels. Level A runs ERP CORE's own steps with their
    ICA weights, component lists, interpolated channels and per-epoch
    rejection flags, and must match their per-subject scores closely; level B
@@ -269,7 +265,16 @@ JOSS draft (M12.10).
    theirs; level B -10.202 µV, within [-11.26, -7.26] µV. All seven ERP
    CORE components now replicate at both levels (`docs/dev/TESTING.md` §AJ),
    published in `docs/ERP_CORE.md` (decided 2026-12-07: a results page,
-   group values only). Still to come: the resting-state dataset.
+   group values only). Then the resting-state dataset (decided 2026-12-17:
+   OpenNeuro ds004148, Wang et al. 2022, eyes open and closed, 60 people in
+   three sessions, from the raw files; the reference is the authors'
+   preprocessed files with the paper's average reference, as their table
+   `Rhythm.mat` was not computed from them):
+   `tools/resting_replication.py` passes in every session at Fz, Cz and Pz.
+   Eyes-open alpha is lower (p < 10⁻¹⁸), the group mean is within the
+   reference's 95% CI (within 0.1 dB of it), 98–100% of the people agree
+   within 1 dB (median 0.04 dB), and the eyes-closed topography correlates
+   at r = 1.000. Published in `docs/RESTING_STATE.md`. M12.3 is done.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through. Decided 2026-12-17: the BIDS project's schema-based validator,
