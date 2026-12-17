@@ -53,7 +53,9 @@ each) and the authors' preprocessed file for it (74 MB), 360 of each in
 all (``--keep`` keeps them in ``--cache``, else each is deleted once
 measured), and their table; ``--data`` reads a local copy of the dataset
 instead. Each recording's result is kept in ``--cache`` (``results/``), so
-a run that stops continues where it stopped.
+a run that stops continues where it stopped. Three of their files are
+truncated on OpenNeuro (sub27_03_EO, sub28_01_EO, sub33_02_EO): the report
+lists them, and those people are left out of that session's comparison.
 """
 
 from __future__ import annotations
@@ -246,8 +248,12 @@ def job(args: tuple[str, int, str, str, str, bool, bool]) -> tuple[str, str | No
         work = cache / "work" / out.stem
         work.mkdir(parents=True, exist_ok=True)
         reference = data / theirs.replace("%20", " ")
-        result = {"ours": measure(data / (name + ".vhdr"), state, work),
-                  "theirs": reference_bands(reference)}  # fmt: skip
+        result: dict[str, Any] = {"ours": measure(data / (name + ".vhdr"), state, work)}
+        try:
+            result["theirs"] = reference_bands(reference)
+        except OSError as exc:  # three of their files are truncated on OpenNeuro
+            result["theirs"] = None
+            result["unreadable"] = f"{type(exc).__name__}: {exc}"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(result), encoding="utf-8")
         if fetching and not keep:
@@ -400,8 +406,9 @@ def report(
     both: dict[int, list[str]] = {}
     for ses in sessions:
         both[ses] = [
-            s for s in subjects if all((s, ses, st) in results for st in TASKS)
-        ]
+            s for s in subjects
+            if all(results.get((s, ses, st), {}).get("theirs") for st in TASKS)
+        ]  # fmt: skip
         if len(both[ses]) < 3:
             checks.append((f"session {ses}", "fewer than 3 people measured", False))
         else:
@@ -433,6 +440,14 @@ def report(
             ]
             lines.append(f"| {s} | {ses} | {o[0]:.2f} | {o[1]:.2f} | "
                          f"{t[0]:.2f} | {t[1]:.2f} |")  # fmt: skip
+    unreadable = [f"- sub-{s} session {ses} {st}: {r['unreadable']}"
+                  for (s, ses, st), r in sorted(results.items())
+                  if "unreadable" in r]  # fmt: skip
+    if unreadable:
+        lines += ["", "## Not compared: their file unreadable", "",
+                  "Their preprocessed file could not be read (truncated on "
+                  "OpenNeuro), so that person is left out of that session's "
+                  "comparison; ours was measured.", "", *unreadable]  # fmt: skip
     lines += ["", f"**{'Passed' if passed else 'Failed'}.**", ""]
     return "\n".join(lines), passed
 

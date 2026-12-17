@@ -9,6 +9,14 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### What's new
 
+- **Resting-state replication.** MeegXer reproduces the eyes-open and
+  eyes-closed alpha of OpenNeuro ds004148 (Wang et al. 2022, 60 people,
+  three sessions) from the raw recordings: the paper's band-pass, average
+  reference, ICA with ICLabel removing eye components, and Welch spectrum.
+  Every session passes at Fz, Cz and Pz: eyes-open alpha is lower
+  (p < 10⁻¹⁸), the group mean is within 0.1 dB of the reference's, and
+  98–100% of the people agree within 1 dB. Results and how to run it are in
+  `docs/RESTING_STATE.md` (`tools/resting_replication.py`).
 - **High-contrast themes.** *High contrast dark* and *High contrast light*
   (*Settings → Appearance → Theme*, or `--theme high-contrast-dark`) keep
   text at 7:1 or more against its background (WCAG 2.2, level AAA) and

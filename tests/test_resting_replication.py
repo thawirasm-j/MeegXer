@@ -7,7 +7,8 @@ BrainVision file and as the authors' preprocessed ``.set`` (the same
 signal, referenced to FCz as theirs are), with a made-up ``Rhythm.mat``. The
 test checks the tool's plumbing: MeegXer's run and the reference agree on
 each person's eyes-closed minus eyes-open alpha, and the report's checks
-pass.
+pass. A sixth person's preprocessed file is cut short, as three of theirs
+are on OpenNeuro: that person is listed and left out, and the run passes.
 """
 
 from __future__ import annotations
@@ -108,9 +109,11 @@ def test_the_tool_measures_each_recording_and_checks_the_group(
     module = tool()
     people = ["01", "02", "03", "04", "05"]
     data, cache = tmp_path / "ds004148", tmp_path / "cache"
-    dataset(data, module, people)
+    dataset(data, module, [*people, "06"])
+    cut = data / module.preprocessed("06", 1, "EO").replace("%20", " ")
+    cut.write_bytes(cut.read_bytes()[: cut.stat().st_size // 2])
     out = tmp_path / "report.md"
-    args = ["--data", str(data), "--cache", str(cache), "--subjects", "1,2,3,4,5",
+    args = ["--data", str(data), "--cache", str(cache), "--subjects", "1,2,3,4,5,6",
             "--sessions", "1"]  # fmt: skip
     code = module.main([*args, "-o", str(out)])
     text = out.read_text(encoding="utf-8")
@@ -132,6 +135,10 @@ def test_the_tool_measures_each_recording_and_checks_the_group(
                 "per person", "eyes-closed alpha topography"):  # fmt: skip
         assert row in text
     assert "Their table (Rhythm.mat), not judged" in text
+    assert "## Not compared: their file unreadable" in text
+    assert "- sub-06 session 1 EO: OSError" in text
+    assert "| 06 | 1 |" not in text  # not in the per-person table
+    assert json.loads(result(cache, "06", "EO").read_text("utf-8"))["ours"]
     assert code == 0, text
     # a second run reads the kept results and measures nothing again
     stamp = {p: p.stat().st_mtime for p in (cache / "results").iterdir()}

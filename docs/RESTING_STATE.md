@@ -12,7 +12,12 @@ states", *Scientific Data* 9:566, doi:10.1038/s41597-022-01607-9. It holds
 closed, 61 electrodes (recorded against FCz) at 500 Hz. Nothing of it is in
 this repository: `tools/resting_replication.py` fetches what it reads.
 
-RESULT_SUMMARY
+**Result (2026-12-17): passed.** In all three sessions, at Fz, Cz and Pz,
+MeegXer finds eyes-open alpha lower (p < 10⁻¹⁸), its group mean falls
+within the reference's 95% CI (within 0.1 dB of the reference's mean), and
+98–100% of the people agree within 1 dB (median 0.04 dB). The eyes-closed
+topography correlates at r = 1.000. 59 people are compared in each session:
+one file in each session is truncated on OpenNeuro (below).
 
 ## What MeegXer runs
 
@@ -86,7 +91,65 @@ It also checks each session's eyes-closed alpha topography: the group mean
 over the electrodes both have must correlate with the reference's at
 r > 0.9.
 
-RESULT_TABLES
+## Results
+
+Sessions 1, 2 and 3, 59 people each (eyes closed minus eyes open, alpha
+8–13 Hz, dB):
+
+| Session | Site | MeegXer | Reference [95% CI] | p (eyes open lower) | Within 1 dB | Median, largest gap |
+|---|---|---|---|---|---|---|
+| 1 | Fz | +4.43 | +4.40 [+3.88, +4.91] | 7.2e-25 | 100% | 0.04, 0.65 |
+| 1 | Cz | +4.61 | +4.51 [+4.03, +5.00] | 3.3e-27 | 100% | 0.04, 0.84 |
+| 1 | Pz | +4.97 | +4.87 [+4.26, +5.47] | 3.2e-24 | 98% | 0.04, 2.12 |
+| 2 | Fz | +4.37 | +4.33 [+3.83, +4.82] | 7.1e-25 | 100% | 0.04, 0.69 |
+| 2 | Cz | +4.69 | +4.58 [+4.07, +5.09] | 3.1e-26 | 98% | 0.04, 3.15 |
+| 2 | Pz | +5.00 | +4.98 [+4.36, +5.60] | 1.7e-23 | 100% | 0.04, 0.62 |
+| 3 | Fz | +3.61 | +3.53 [+2.99, +4.08] | 1.2e-19 | 100% | 0.06, 0.76 |
+| 3 | Cz | +4.17 | +4.07 [+3.54, +4.61] | 9.4e-23 | 98% | 0.05, 2.00 |
+| 3 | Pz | +4.29 | +4.23 [+3.55, +4.92] | 1.2e-18 | 98% | 0.04, 1.26 |
+
+The eyes-closed topography correlates at r = 1.000 over the 61 electrodes
+in each session.
+
+**The people outside 1 dB.** Three people are outside 1 dB at one site
+each, and a fourth person is outside at two sites. In each of them,
+eyes closed agrees within 0.04 dB, and only eyes open differs. These are
+the recordings where MeegXer's ICA removed more components (2, 4 and 8).
+So the gap is in which eye components were removed, not in the filter or
+the spectrum:
+
+- sub-31 session 2, Cz: 3.15 dB;
+- sub-36 session 1, Pz: 2.12 dB;
+- sub-59 session 3, Cz and Pz: 2.00 and 1.26 dB.
+
+**ICA.** MeegXer removed 1.36 components per eyes-open recording on average
+(SD 1.20). The paper reports 0.978 (SD 0.146):
+
+| Components removed | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| Recordings | 16 | 124 | 23 | 8 | 2 | 2 | 3 | 1 | 1 |
+
+Most recordings lose one component, as theirs do. MeegXer's ICA is picard
+with ICLabel at probability 0.9; theirs is EEGLAB's runica with ICLabel, at a
+threshold the paper does not give. So the spread differs. The 1-dB check
+allows for this, with 95% of the people.
+
+**Their table, not judged.** `Rhythm.mat` gives about twice the eyes-closed
+minus eyes-open alpha (session 1: Fz +8.74, Cz +8.94, Pz +9.71 dB; session 2:
++8.63, +9.11, +9.96; session 3: +7.02, +8.09, +8.38). Its eyes-closed
+topography still correlates with MeegXer's at r = 0.999 in each session. The
+pattern is the same; the size is not, as with their own preprocessed files
+(above).
+
+**Files that could not be read.** Three of the authors' preprocessed files
+are truncated on OpenNeuro: `sub27_03_EO.set`, `sub28_01_EO.set` and
+`sub33_02_EO.set`. Each matches the size the server gives, and an element
+inside it claims more bytes than the file holds (as with `PxSensor.mat`).
+MeegXer measured those recordings from the raw files. The tool lists them in
+the report and leaves each person out of that session's comparison.
+
+Subject 33's raw files label CPz as "Cpz". The tool matches electrode
+positions to labels in any case.
 
 ## Running it
 
@@ -102,6 +165,8 @@ uv run python tools/resting_replication.py --fetch --jobs 4 -o resting.md
 - **Interrupted runs.** Results go to `--cache` (default
   `~/.cache/meegxer/ds004148`), so a run that stops continues where it
   stopped.
-- **Run time.** RUN_TIME
+- **Run time.** About 1.5 hours with `--jobs 4` on 4 CPUs (eyes open takes
+  longest, because of ICA). Each worker uses one BLAS thread; with a thread
+  per CPU in each worker, the run took four times as long.
 - **Tests.** `tests/test_resting_replication.py` checks the tool on made-up
   data.
