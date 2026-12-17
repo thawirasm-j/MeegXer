@@ -146,6 +146,37 @@ def test_set_writer_spools_until_close_and_writes_the_same_file(tmp_path: Path) 
     assert path.read_bytes() == direct.read_bytes()  # sessions: same data, same file
 
 
+def test_a_set_file_says_unknown_positions_and_no_events_as_eeglab(
+    tmp_path: Path,
+) -> None:
+    """Channels with no positions get no coordinates (MNE's NaN ones stop
+    FieldTrip's reader), a recording with no events an empty ``event`` field
+    (FieldTrip's ft_read_event needs one): as EEGLAB writes them. The
+    FieldTrip test reads such files (test_cli_interop_fieldtrip.py)."""
+    import mne
+    from scipy.io import loadmat
+
+    from meegxer.core.sinks import unplaced_as_eeglab
+
+    header = {"ch_labels": ["Fz", "Cz"], "sfreq": 100.0, "bads": []}
+    path = tmp_path / "rec.set"
+    write_raw(path, "eeglab", np.zeros((2, 100)), header, overwrite=False)
+    mat = loadmat(str(path))
+    assert mat["chanlocs"].dtype.names == ("labels", "type")  # no X, Y, Z
+    assert mat["event"].size == 0 and "latency" in mat["event"].dtype.names
+    raw = mne.io.read_raw_eeglab(path, verbose="error")
+    assert raw.ch_names == ["Fz", "Cz"] and not raw.annotations
+
+    info = mne.create_info(["Fz", "VEOG"], 100.0, ["eeg", "eog"])
+    with unplaced_as_eeglab(info):
+        assert info["chs"][0]["loc"][:3].tolist() == [0.0, 0.0, 0.0]
+    assert np.isnan(info["chs"][0]["loc"][:3]).all()  # put back as it was
+    info["chs"][0]["loc"][:3] = [0.05, 0.0, 0.08]  # one placed: kept as it is
+    with unplaced_as_eeglab(info):
+        assert np.isnan(info["chs"][1]["loc"][:3]).all()
+        assert info["chs"][0]["loc"][0] == 0.05
+
+
 def test_a_crashed_recording_is_recovered(tmp_path: Path) -> None:
     path = tmp_path / "rec.edf"
     script = f"""

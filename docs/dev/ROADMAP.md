@@ -273,15 +273,23 @@ JOSS draft (M12.10).
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
    through. Decided 2026-12-17: the BIDS project's schema-based validator,
-   pinned; FieldTrip as EEGLAB's dipfit bundles it in the Octave image; HED
-   carried through and checked with hedtools; an *Interoperability* CI job on
-   every PR. The validator passes on every BIDS writer's output, QC reports
-   included (PR #358). HED passes through (this PR; decided 2026-12-17: every
-   further events.tsv column carried, a renamed event keeping its row's
-   values, spec 1.1.0), checked by hedtools and by the validator; hedtools'
-   dataset validator stops on a table sidecar's top-level `Description`, so
-   the test validates each events file with its column entries. Then
-   FieldTrip.
+   pinned; FieldTrip in the Octave image; HED carried through and checked
+   with hedtools; an *Interoperability* CI job on every PR. The validator
+   passes on every BIDS writer's output, QC reports included (PR #358). HED
+   passes through (PR #359; decided 2026-12-17: every further events.tsv
+   column carried, a renamed event keeping its row's values, spec 1.1.0),
+   checked by hedtools and by the validator; hedtools' dataset validator
+   stops on a table sidecar's top-level `Description`, so the test validates
+   each events file with its column entries. FieldTrip reads MeegXer's
+   `.set` files (this PR): dipfit turned out not to bundle it, so FieldTrip
+   is pinned from its own repository (decided 2026-12-17: release 20261124,
+   only what reads data files, `--with fieldtrip`); its readers read the
+   plain, event-free, epoched and BIDS-derivative `.set` files as MNE does
+   (CI's plugins job). Two writer bugs it found are fixed: channels with no
+   position were written with NaN coordinates, and a file with no events
+   had no `event` field. In GNU Octave FieldTrip cannot read BIDS sidecars
+   (MATLAB's `readtable`), so it reads the derivative's data file alone.
+   M12.4 is done.
 5. **Performance and soak:** the latency target of acceptance test 3 agreed and
    met; an 8-hour live run with no memory growth or dropped samples; the 16 ch /
    500 Hz online benchmark on a modest laptop.

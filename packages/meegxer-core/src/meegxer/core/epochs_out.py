@@ -92,8 +92,11 @@ def write_epochs(epochs: Any, path: Path, erp_path: Path | None) -> list[Path]:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == ".set":
-        mne.export.export_epochs(path, epochs, fmt="eeglab", overwrite=True,
-                                 verbose="error")  # fmt: skip
+        from meegxer.core.sinks import unplaced_as_eeglab
+
+        with unplaced_as_eeglab(epochs.info):
+            mne.export.export_epochs(path, epochs, fmt="eeglab", overwrite=True,
+                                     verbose="error")  # fmt: skip
     else:
         epochs.save(path, overwrite=True, verbose="error")
     written = [path]

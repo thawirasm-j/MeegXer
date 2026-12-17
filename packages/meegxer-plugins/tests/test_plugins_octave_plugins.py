@@ -106,6 +106,29 @@ def test_the_image_fetches_them_and_names_them(tmp_path: Path) -> None:
     assert from_label("<no value>") == {}
 
 
+def test_fieldtrip_is_fetched_in_part(tmp_path: Path) -> None:
+    """FieldTrip (decided 2026-12-17; dipfit does not bundle it): pinned to a
+    release's commit, only what reads data files fetched (git sparse
+    checkout), not its compat/octave folder (MeegXer's contains.m stands in);
+    a script declaring it keeps those paths in the plugin index."""
+    fieldtrip = named("FieldTrip")
+    assert fieldtrip == CATALOG["fieldtrip"] and len(fieldtrip.commit) == 40
+    assert "/fileio/" in fieldtrip.paths and "/ft_defaults.m" in fieldtrip.paths
+    assert not any("compat" in p for p in fieldtrip.paths)
+    dockerfile = (octave_image.context(tmp_path / "ctx", [fieldtrip]) /
+                  "Dockerfile").read_text()  # fmt: skip
+    fetch = (f"fetchsome /opt/eeglab/plugins/fieldtrip {fieldtrip.url} "
+             f"{fieldtrip.commit} {' '.join(fieldtrip.paths)}")  # fmt: skip
+    assert fetch in dockerfile
+    assert "--filter=blob:none" in dockerfile and "sparse-checkout set" in dockerfile
+    path = write(tmp_path, "ft_read", "% Requires: fieldtrip")
+    index.add_octave_script(path)
+    try:
+        assert octave_image.scripts_plugins() == [fieldtrip]  # paths kept
+    finally:
+        index.remove("script.ft_read")
+
+
 def test_added_scripts_bring_their_plugins_and_runs_check_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

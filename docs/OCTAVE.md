@@ -140,7 +140,7 @@ What it holds:
 
 Left out of the base: EEGLAB's sample data and its other plugins (a script
 declares the ones it needs, below). clean_rawdata's ASR files are under the UC
-Regents licence (non-commercial); dipfit bundles FieldTrip.
+Regents licence (non-commercial).
 
 The image is labelled with a SHA-256 of its recipe and of MeegXer's Octave
 files (the plugin SDK and the runner, `meegxer/plugins/octave/`), so an image
@@ -190,13 +190,33 @@ end
   naming both.
 - Sessions record each plugin's commit with the script.
 
-The plugins MeegXer knows, at the commits EEGLAB 2026.0.0 pins:
+The plugins MeegXer knows, at the commits EEGLAB 2026.0.0 pins, and
+FieldTrip:
 
 | Name | Commit | Licence |
 |---|---|---|
 | `clean_rawdata` | `d4b143f2` | GPL-3.0; `asr_calibrate.m`, `asr_process.m`: UC Regents, non-commercial use only |
-| `dipfit` | `b0b660e7` | GPL-2.0-or-later (bundles FieldTrip) |
+| `dipfit` | `b0b660e7` | GPL-2.0-or-later |
 | `EEG-BIDS` | `8486b1dd` | GPL-2.0-or-later |
+| `fieldtrip` | release 20261124, `7aa6af62` | GPL-3.0-or-later |
+
+dipfit at this commit does not bundle FieldTrip: it asks EEGLAB's plugin
+manager to download "Fieldtrip-lite" when it first runs, which the image
+(never online) cannot do, so dipfit's fitting does not run here. `fieldtrip`
+is FieldTrip itself, in part (decided 2026-12-17): only what reads data
+files (`ft_defaults.m`, `fileio/`, `utilities/`, its licence), about 7 MB,
+fetched by a git sparse checkout (`--with fieldtrip`, or `% Requires:
+fieldtrip`). A script declaring it gets FieldTrip's own path setup
+(`ft_defaults`), not every folder.
+
+In GNU Octave, FieldTrip reads data files (`.set`, EDF, BrainVision, ...)
+with its events, but not BIDS sidecars or `events.tsv`: it reads those with
+MATLAB's `readtable`, which Octave lacks (use `'readbids', 'no'`). Its
+`compat/octave` folder is left out: its `startsWith.m` would hide Octave's
+own, and both it and its `contains.m` fail on two cell arrays (which
+`ft_read_header` passes); the image's `contains.m` (MeegXer's, below) stands
+in. CI checks that FieldTrip reads MeegXer's `.set` files, epoched ones and
+a BIDS derivative's (`test_cli_interop_fieldtrip.py`).
 
 A plugin's licence is yours to accept when you declare it: clean_rawdata's ASR
 files allow non-commercial use only.
@@ -204,7 +224,9 @@ files allow non-commercial use only.
 The image also holds `yulewalk.m`, MeegXer's tested port (the one the EEGLAB
 ASR plugin uses): `asr_calibrate` designs its filter with it at rates
 EEGLAB has no precomputed filter for (anything but 100, 128, 200, 256, 300,
-500 and 512 Hz), as Octave's signal package has no `yulewalk`.
+500 and 512 Hz), as Octave's signal package has no `yulewalk`. And
+`contains.m`, MATLAB's `contains` (Octave 8.4 has none): true where a
+string holds any of the patterns, `IgnoreCase` too.
 
 ## Mixing MNE and EEGLAB
 
