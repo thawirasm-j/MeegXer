@@ -561,7 +561,7 @@ class _RawSource(Source):
     def __init__(self, params: Mapping[str, object] | None = None) -> None:
         super().__init__(params)
         self._pos = 0
-        self._annotations: list[dict[str, float | str]] = []
+        self._annotations: list[dict[str, Any]] = []
         self.import_reviewed = False  # the review at import was applied
         self.notes: list[str] = []  # what reading the file decided (describe)
 
@@ -588,6 +588,7 @@ class _RawSource(Source):
              "duration": float(a["duration"]), "label": str(a["description"])}
             for a in raw.annotations
         ]  # fmt: skip
+        events = self._event_columns(events)
         bads = [b for b in raw.info["bads"] if b in raw.ch_names]
         found = (
             find_import_review(self) if self.params.get("import_review", True) else None
@@ -615,18 +616,26 @@ class _RawSource(Source):
         )
         self._annotations = [{"onset": float(e["onset"]),
                               "duration": float(e.get("duration", 0.0)),
-                              "label": str(e["label"])} for e in events]  # fmt: skip
+                              "label": str(e["label"]),
+                              **({"columns": e["columns"]} if e.get("columns") else {})}
+                             for e in events]  # fmt: skip
         # what reading left in reference cycles (MNE's EEGLAB reader: the file's
         # samples again, as float32) goes now, not at some later collection; Q4
         del raw
         gc.collect()
         return data, info
 
-    def annotations(self) -> list[dict[str, float | str]]:
+    def annotations(self) -> list[dict[str, Any]]:
         """Events stored in the recording: onset (s from the first sample),
-        duration (s) and label."""
+        duration (s) and label, and ``columns``: the event's other columns in
+        the dataset's events.tsv (BIDS input; HED, value, …)."""
         _ = self._raw
         return list(self._annotations)
+
+    def _event_columns(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The events with the further columns of their recording's events
+        file (a BIDS input's); the others have none."""
+        return events
 
     def _stream_id(self) -> str:
         return self._files()[0].name
@@ -666,6 +675,31 @@ class _RawSource(Source):
 
     def input_files(self) -> list[Path]:
         return self._files()
+
+
+ONSET_TOLERANCE = 1e-4  # s: an events.tsv row is the annotation mne-bids made of it
+NOT_CARRIED = ("onset", "duration", "trial_type", "sample")
+
+
+def event_rows(path: Path) -> list[dict[str, Any]]:
+    """An events.tsv's rows with a numeric onset: the onset, the labels
+    mne-bids may have given its annotation (trial_type, value), and the
+    further columns as written (``n/a`` included)."""
+    import csv
+
+    with path.open(encoding="utf-8", newline="") as fh:
+        table = list(csv.DictReader(fh, delimiter="\t"))
+    rows = []
+    for row in table:
+        try:
+            onset = float(row.get("onset") or "")
+        except ValueError:
+            continue
+        labels = {str(row[c]) for c in ("trial_type", "value") if row.get(c)}
+        columns = {k: str(v) for k, v in row.items()
+                   if k and k not in NOT_CARRIED and v is not None}  # fmt: skip
+        rows.append({"onset": onset, "labels": labels, "columns": columns})
+    return rows
 
 
 def unreadable(path: Path, exc: Exception) -> ValueError:
@@ -1067,6 +1101,29 @@ class BidsSource(_RawSource):
         if len(found) == 1:
             p.update({k: found[0][k] for k in open_})
         return p
+
+    def _event_columns(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Each event with its row's further columns in the recording's
+        events.tsv (HED, value, response_time, …; not ``sample``, which counts
+        the raw recording's samples), matched by onset and label, so the BIDS
+        writers carry them on (spec/bids-derivatives.md 1.1)."""
+        events_tsv = self._bids_path().copy().update(suffix="events", extension=".tsv")
+        path = Path(events_tsv.fpath)
+        if not path.is_file():
+            return events
+        rows = event_rows(path)
+        used: set[int] = set()
+        out = []
+        for e in events:
+            k = next((i for i, r in enumerate(rows) if i not in used
+                      and abs(r["onset"] - float(e["onset"])) < ONSET_TOLERANCE
+                      and str(e["label"]) in r["labels"]), None)  # fmt: skip
+            if k is None:
+                out.append(e)
+                continue
+            used.add(k)
+            out.append({**e, "columns": rows[k]["columns"]})
+        return out
 
     def _files(self) -> list[Path]:
         ensure_recording(self._resolved())  # a sample dataset: fetched on first use

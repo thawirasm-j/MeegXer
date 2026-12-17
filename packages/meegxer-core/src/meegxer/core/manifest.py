@@ -20,7 +20,7 @@ import jsonschema
 
 from meegxer.core.ports import EVENTS_RAIL, Port, PortType
 
-SPEC_VERSION = "1.0.0"
+SPEC_VERSION = "1.1.0"
 
 #: Older spec series a newer MeegXer still reads, with a warning, until 2.0
 #: (the deprecation policy, ``spec/README.md``): 0.2.x under 1.x.

@@ -143,7 +143,7 @@ function key = mx_key (model_id)
 endfunction
 
 function v = MX_SPEC_VERSION ()
-  v = "1.0.0";  # the spec this SDK speaks (plugin-protocol.md, hello)
+  v = "1.1.0";  # the spec this SDK speaks (plugin-protocol.md, hello)
 endfunction
 
 ## The versions that speak to each other: 1.x from 1.0 on, each 0.x minor

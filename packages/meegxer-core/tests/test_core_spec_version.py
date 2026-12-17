@@ -108,9 +108,13 @@ def test_a_schema_error_in_a_newer_file_names_its_version(registry: Registry) ->
 def test_the_current_version_loads_quietly_and_0_2_with_a_warning(
     registry: Registry,
 ) -> None:
-    """The freeze (spec 1.0.0): files written for 0.2.x still load, deprecated
-    until 2.0 (docs/dev/SPEC_FREEZE.md, the deprecation policy)."""
-    assert SPEC_VERSION == "1.0.0"
+    """The freeze (spec 1.0.0; 1.1.0 adds to it): files written for 0.2.x still
+    load, deprecated until 2.0 (docs/dev/SPEC_FREEZE.md, the deprecation
+    policy), and 1.0.0 files quietly."""
+    assert SPEC_VERSION == "1.1.0"
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Manifest.from_dict(manifest("1.0.0"))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         Manifest.from_dict(manifest(SPEC_VERSION))

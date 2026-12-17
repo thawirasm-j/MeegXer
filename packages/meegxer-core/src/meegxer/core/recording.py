@@ -340,7 +340,7 @@ def _overrides(source: Source) -> RecordingOverrides:
 
 def _raw_events(
     source: Source, overrides: RecordingOverrides
-) -> tuple[list[dict[str, float | str]], str]:
+) -> tuple[list[dict[str, Any]], str]:
     """The recording's events before renaming, and where they came from."""
     if overrides.events_file:
         return read_events_file(overrides.events_file), "file"
@@ -352,8 +352,8 @@ def _raw_events(
 
 
 def _renamed(
-    events: list[dict[str, float | str]], overrides: RecordingOverrides
-) -> list[dict[str, float | str]]:
+    events: list[dict[str, Any]], overrides: RecordingOverrides
+) -> list[dict[str, Any]]:
     return [
         {**e, "label": overrides.rename_events.get(str(e["label"]), str(e["label"]))}
         for e in events
@@ -373,7 +373,9 @@ def recording_events(source: Source) -> tuple[Event, ...]:
         if onset < 0 or not str(e["label"]):
             continue
         duration = max(0, round(float(e.get("duration", 0.0)) * sfreq))
-        events.append(Event(round(onset * sfreq), str(e["label"]), duration))
+        # a BIDS input's further events.tsv columns ride along (bids-derivatives 1.1)
+        payload = {"columns": dict(e["columns"])} if e.get("columns") else {}
+        events.append(Event(round(onset * sfreq), str(e["label"]), duration, payload))
     return tuple(sorted(events, key=lambda e: e.sample_index))
 
 

@@ -131,9 +131,11 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
 - Crash recovery: file writers spool to `FILE.part` until the run ends;
   `meegxer recover FILE [-o OUT]` writes the file a crashed run left; the GUI
   offers it at start (markers in `<config>/recordings/`).
-- Interoperability (M12.4, CI job *Interoperability*): `MEEGXER_TEST_BIDS_VALIDATOR=
-  "deno run -A jsr:@bids/validator@3.1.1" uv run pytest
-  packages/meegxer-cli/tests/test_cli_interop_bids.py` (skipped without it).
+- Interoperability (M12.4, CI job *Interoperability*): `uv sync --all-packages
+  --group interop` (hedtools), then `MEEGXER_TEST_BIDS_VALIDATOR="deno run -A
+  jsr:@bids/validator@3.1.1" uv run pytest
+  packages/meegxer-cli/tests/test_cli_interop_bids.py` (each part skipped
+  without its tool).
 - Validation report (`docs/VALIDATION.md`, M12.2): a test comparing a built-in
   with its reference compares through the `validation` fixture (root
   `conftest.py`, `meegxer.core.validation`); `MEEGXER_VALIDATION_OUT=v.jsonl

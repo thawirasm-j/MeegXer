@@ -72,7 +72,7 @@ from the raw dataset's; add the people who made this dataset if it lists none.
 """
 # credits a derivative keeps from its raw dataset (BIDS: dataset_description)
 INHERITED = ("Authors", "License", "Acknowledgements", "HowToAcknowledge",
-             "Funding", "EthicsApprovals")  # fmt: skip
+             "Funding", "EthicsApprovals", "HEDVersion")  # fmt: skip
 
 
 def _manifest(name: str, input_type: str, description: str) -> Manifest:
@@ -299,6 +299,41 @@ def _given(value: Any) -> bool:
     )
 
 
+def _entities(name: str) -> dict[str, str]:
+    """A BIDS file name's key-value entities (``sub-01_task-x_events.json``:
+    sub, task)."""
+    parts = name.split(".")[0].split("_")[:-1]
+    return dict(p.split("-", 1) for p in parts if "-" in p)
+
+
+def raw_events_sidecar(target: Target) -> dict[str, Any]:
+    """The raw recording's events.json as BIDS inheritance makes it: every
+    ``*_events.json`` from the dataset's top folder down to the recording's,
+    whose entities the recording has, the nearer and more specific winning
+    ({} without a raw dataset)."""
+    if target.raw_root is None or target.raw_file is None:
+        return {}
+    have = _entities(target.raw_file.name)
+    root, folder = target.raw_root.resolve(), target.raw_file.parent.resolve()
+    try:
+        inside = folder.relative_to(root)
+    except ValueError:  # the recording is not in that dataset
+        return {}
+    merged: dict[str, Any] = {}
+    for place in [*(root / p for p in reversed(inside.parents)), folder]:
+        found = []
+        for path in place.glob("*_events.json"):
+            wanted = _entities(path.name)
+            if all(have.get(k) == v for k, v in wanted.items()):
+                found.append((len(wanted), path))
+        for _, path in sorted(found):
+            try:
+                merged.update(json.loads(path.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                continue  # an unreadable sidecar: the validator says so on the raw
+    return merged
+
+
 def _write_description(path: Path, description: str) -> Path:
     """A table's JSON sidecar with the Description that BIDS derivatives
     recommend for every derivative file."""
@@ -337,13 +372,25 @@ def _describe_chain(graph: Any, node_id: str) -> str:
 # -- the writers ---------------------------------------------------------------------
 
 
-def _events_rows(events: list[dict[str, Any]], pieces: list[Block]) -> list[list[str]]:
+def _extra_columns(events: list[dict[str, Any]]) -> list[str]:
+    """The further events.tsv columns the events carry (a BIDS input's: HED,
+    value, …), in the order the raw file has them."""
+    names: list[str] = []
+    for e in events:
+        names += [k for k in e.get("columns") or {} if k not in names]
+    return names
+
+
+def _events_rows(
+    events: list[dict[str, Any]], pieces: list[Block], extras: Sequence[str] = ()
+) -> list[list[str]]:
     """The raw recording's events on the processed recording's time: shifted
     past the spans cut before them, left out inside a cut, with a ``boundary``
-    row at each cut (docs/dev/REVIEW.md)."""
+    row at each cut (docs/dev/REVIEW.md); then each of the ``extras``
+    columns, ``n/a`` for an event without it (one the pipeline added)."""
     sfreq = pieces[0].info.sfreq
     spans = [(b.sample_index / sfreq, b.stop_index / sfreq) for b in pieces]
-    rows: list[tuple[float, float, str]] = []
+    rows: list[tuple[float, float, str, Mapping[str, Any]]] = []
     for e in events:
         onset = float(e["onset"])
         removed = spans[0][0]  # the time before the first piece is not written
@@ -354,14 +401,15 @@ def _events_rows(events: list[dict[str, Any]], pieces: list[Block]) -> list[list
                 break
             if onset < stop:
                 rows.append((onset - removed, float(e.get("duration", 0.0)),
-                             str(e["label"])))  # fmt: skip
+                             str(e["label"]), e.get("columns") or {}))  # fmt: skip
                 break
     kept = 0.0
     for start, stop in spans[:-1]:  # a boundary at the end of each piece but the last
         kept += stop - start
-        rows.append((kept, 0.0, "boundary"))
+        rows.append((kept, 0.0, "boundary", {}))
     rows.sort(key=lambda r: (r[0], r[2]))
-    return [[repr(o), repr(d), label] for o, d, label in rows]
+    return [[repr(o), repr(d), label, *(str(cols.get(k, "n/a")) for k in extras)]
+            for o, d, label, cols in rows]  # fmt: skip
 
 
 class _BidsSink(Sink):
@@ -463,14 +511,15 @@ class BidsWriter(_BidsSink):
         if self._events is not None:  # the input's and the strips' (a review's)
             rate = first.info.sfreq
             events = [{"onset": e.sample_index / rate, "duration": e.duration / rate,
-                       "label": e.label}
+                       "label": e.label, "columns": e.payload.get("columns")}
                       for e in self._events if e.label != "boundary"]  # fmt: skip
         else:
             events = describe(self._graph.source.impl)["events"]
-        rows = _events_rows(events, pieces)
+        extras = _extra_columns(events)
+        rows = _events_rows(events, pieces, extras)
         if rows:
             path = target.path("events.tsv")
-            _write_tsv(path, ["onset", "duration", "trial_type"], rows)
+            _write_tsv(path, ["onset", "duration", "trial_type", *extras], rows)
             self.written.append(path)
             note = (
                 "Events of the raw recording, after renaming and dropping, "
@@ -480,10 +529,35 @@ class BidsWriter(_BidsSink):
                 note += ("; spans a review rejected are cut out: onsets count the "
                          "processed recording's time, events inside a cut are "
                          "left out, and a 'boundary' event marks each cut")  # fmt: skip
-            self.written.append(_write_description(target.path("events.json"), note))
+            self.written.append(self._events_sidecar(target, note, extras))
         if whole.info.positions and any(p is not None for p in whole.info.positions):
             self.written.extend(self._electrodes(target, whole.info))
         self._blocks.clear()
+
+    def _events_sidecar(self, target: Target, note: str, extras: list[str]) -> Path:
+        """events.json: the Description, and the raw dataset's descriptions of
+        the columns written (its HED maps among them); trial_type's per-level
+        maps (Levels, HED) follow the recording's renames and drops."""
+        path = target.path("events.json")
+        raw = raw_events_sidecar(target)
+        data: dict[str, Any] = {"Description": note}
+        for column in ("trial_type", *extras):
+            if isinstance(raw.get(column), dict):
+                data[column] = dict(raw[column])
+        recording = getattr(self._graph.source.impl, "recording", None)
+        rename = dict(getattr(recording, "rename_events", {}) or {})
+        drop = set(getattr(recording, "drop_events", ()) or ())
+        entry = data.get("trial_type")
+        if entry is not None and (rename or drop):
+            for key in ("Levels", "HED"):
+                if isinstance(entry.get(key), dict):
+                    renamed: dict[str, Any] = {}
+                    for level, value in entry[key].items():
+                        if level not in drop:  # two old names, one new: the first's
+                            renamed.setdefault(rename.get(level, level), value)
+                    entry[key] = renamed
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        return path
 
     def _sidecar(self, target: Target, whole: Block) -> Path:
         sidecar: dict[str, Any] = {}
