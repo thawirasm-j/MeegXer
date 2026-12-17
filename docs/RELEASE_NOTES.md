@@ -49,6 +49,13 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   coverage of the whole suite, GUI included, and of the processes it starts
   (the daemon, plugin workers, the CLI): 93 %. The report is in the job's
   summary; CI fails below 90 % (`fail_under` in `pyproject.toml`).
+- **Acceptance test 5 every night, on Windows with Docker.** A nightly
+  workflow (*Windows with Docker (nightly)*) runs `docs/dev/TESTING.md` §A on
+  a self-hosted Windows runner with Docker Desktop: the static checks, the
+  reference plugin images built and checked, the whole suite with them (a new
+  GUI test inserts a containerized plugin while the chain runs) and the
+  30-minute stability run with a plugin. From `main` only, never on pull
+  requests; setting up the runner: `docs/dev/WINDOWS_RUNNER.md`.
 - **FieldTrip reads MeegXer's `.set` files, in CI.** FieldTrip joins the
   Octave image as a pinned plugin (`meegxer-plugin octave build --with
   fieldtrip`, release 20261124, only its file readers, about 7 MB); EEGLAB's

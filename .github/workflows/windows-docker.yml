@@ -1,0 +1,96 @@
+name: Windows with Docker (nightly)
+
+# Acceptance test 5 (docs/dev/TESTING.md §A, ROADMAP M12.7): the full suite on
+# Windows with the containerized plugins, the 30-minute stability run with a
+# plugin, and the GUI with a plugin. GitHub's Windows runners run no Linux
+# containers, so this runs on the maintainer's self-hosted Windows runner with
+# Docker Desktop (setup: docs/dev/WINDOWS_RUNNER.md). Nightly and by hand, from
+# main only: never on pull requests, so code nobody merged never reaches it.
+
+on:
+  schedule:
+    - cron: "41 19 * * *"  # every night, 19:41 UTC
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes of the stability run (A7)
+        default: "30"
+
+concurrency:
+  group: windows-docker
+  cancel-in-progress: false  # a night's run finishes; the next one waits
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance-5:
+    name: Acceptance test 5 (Windows, Docker Desktop)
+    # main of this repository only (a fork's schedule, or a dispatch from
+    # another branch, does nothing)
+    if: github.repository == 'thawirasm-j/MeegXer' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, windows, docker]
+    timeout-minutes: 300  # the suite, the images, 30 minutes of stability
+    defaults:
+      run:
+        shell: powershell  # one command per step: a failed command fails its step
+    env:
+      QT_QPA_PLATFORM: offscreen  # GUI tests run headless
+      PYTHONUTF8: "1"
+      IMAGES: meegxer/example-average-reference:0.1.0,meegxer/example-octave-iir-bandpass:0.1.0,meegxer/eeglab-asr:0.1.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Docker Desktop is running (A1)
+        run: docker version
+      - name: Install every package (A1)
+        run: uv sync --locked --all-packages --python 3.14
+      # A2. Static checks
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen mypy
+      - run: uv run --frozen lint-imports
+      # A4. The reference plugin images (the ASR image downloads EEGLAB)
+      - name: Build the average-reference image (A4)
+        working-directory: packages/meegxer-plugins
+        timeout-minutes: 30
+        run: docker build -f plugins/average_reference/Dockerfile -t meegxer/example-average-reference:0.1.0 .
+      - name: Build the Octave IIR band-pass image (A4)
+        working-directory: packages/meegxer-plugins
+        timeout-minutes: 30
+        run: docker build -f plugins/octave_iir_bandpass/Dockerfile -t meegxer/example-octave-iir-bandpass:0.1.0 .
+      - name: Build the EEGLAB ASR image (A4)
+        working-directory: packages/meegxer-plugins
+        timeout-minutes: 30
+        run: docker build -f plugins/eeglab_asr/Dockerfile -t meegxer/eeglab-asr:0.1.0 .
+      # A5. Conformance inside Docker (protocol, acceptance test 1, restart)
+      - run: uv run --frozen meegxer-plugin check meegxer/example-average-reference:0.1.0
+      - run: uv run --frozen meegxer-plugin check meegxer/example-octave-iir-bandpass:0.1.0
+      - run: uv run --frozen meegxer-plugin check meegxer/eeglab-asr:0.1.0
+      # A3 + A6 + A8. The whole suite with the images: the plugin tests and
+      # ASR concordance in the sandbox (A6), and the GUI with a plugin
+      # inserted while running (A8, test_gui_plugin_image.py)
+      - name: The whole suite, plugin images included (A3, A6, A8)
+        run: uv run --frozen pytest -rs
+        env:
+          MEEGXER_TEST_IMAGES: ${{ env.IMAGES }}
+      # A7. Stability and latency with a plugin (acceptance tests 2 and 3)
+      - name: Stability and latency with a plugin (A7)
+        run: uv run --frozen python tools/stability_test.py --minutes $env:MINUTES --plugin-image meegxer/example-average-reference:0.1.0 --report stability-windows.json
+        env:
+          MINUTES: ${{ inputs.minutes || '30' }}  # an input, never pasted into the script
+      - name: Latency in the job's summary
+        if: always()
+        run: |
+          $line = "no report"
+          if (Test-Path stability-windows.json) {
+            $r = Get-Content stability-windows.json -Raw | ConvertFrom-Json
+            $line = "passed: $($r.passed); latency p95: daemon $($r.daemon_latency_ms.p95_ms) ms, end-to-end $($r.end_to_end_latency_ms.p95) ms (target < 150 ms)"
+          }
+          "### A7 stability with a plugin`n`n$line" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stability-windows
+          path: stability-windows.json
+          if-no-files-found: warn  # a failed run may stop before the report

@@ -302,7 +302,13 @@ JOSS draft (M12.10).
    from main only, never on PRs; the coverage floor at the measured figure
    rounded down to the next whole 5 %. Coverage (this PR): CI's Linux 3.14
    test job measures both suites, child processes included (93 %), shows
-   the report in the job's summary and fails below 90 %. Then the nightly.
+   the report in the job's summary and fails below 90 % (PR #361). The
+   nightly (this PR): `windows-docker.yml` runs §A's steps A2–A8 on a
+   self-hosted Windows runner with Docker Desktop (label `docker`), every
+   night and by hand, from main only; step A8 (the GUI with a plugin) is now
+   a test, `test_gui_plugin_image.py`. Setup for the maintainer:
+   `docs/dev/WINDOWS_RUNNER.md`. M12.7 is done once the runner is installed
+   and a night passes.
 8. **Docs site:** a user guide (MkDocs on GitHub Pages) with tutorials and
    screenshots; a strip reference generated from the manifests; accessibility
    (keyboard navigation, a high-contrast theme).
