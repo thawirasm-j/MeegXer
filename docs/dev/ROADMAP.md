@@ -297,6 +297,12 @@ JOSS draft (M12.10).
    output on Linux and Windows (acceptance test 4, cross-OS).
 7. **Acceptance test 5 in CI:** Windows with Docker as a nightly or self-hosted
    job instead of a manual check; a coverage report with a floor.
+   Decided 2026-12-17: a nightly workflow on a self-hosted Windows runner
+   with Docker Desktop (GitHub's Windows runners run no Linux containers),
+   from main only, never on PRs; the coverage floor at the measured figure
+   rounded down to the next whole 5 %. Coverage (this PR): CI's Linux 3.14
+   test job measures both suites, child processes included (93 %), shows
+   the report in the job's summary and fails below 90 %. Then the nightly.
 8. **Docs site:** a user guide (MkDocs on GitHub Pages) with tutorials and
    screenshots; a strip reference generated from the manifests; accessibility
    (keyboard navigation, a high-contrast theme).

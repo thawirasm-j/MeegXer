@@ -45,6 +45,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   hedtools and with the BIDS validator. hedtools' dataset validator (1.3.0)
   stops on the `Description` key of MeegXer's table sidecars, which BIDS
   allows; its per-file validation works.
+- **Test coverage, with a floor, in CI.** The Linux 3.14 test job measures
+  coverage of the whole suite, GUI included, and of the processes it starts
+  (the daemon, plugin workers, the CLI): 93 %. The report is in the job's
+  summary; CI fails below 90 % (`fail_under` in `pyproject.toml`).
 - **FieldTrip reads MeegXer's `.set` files, in CI.** FieldTrip joins the
   Octave image as a pinned plugin (`meegxer-plugin octave build --with
   fieldtrip`, release 20261124, only its file readers, about 7 MB); EEGLAB's

@@ -28,6 +28,7 @@ dev = [
     "meegxer-cli",
     "pytest>=8.3",
     "pytest-timeout>=2.3",
+    "pytest-cov>=7.0",
     "ruff>=0.8",
     "mypy>=1.13",
     "import-linter>=2.1",
@@ -138,3 +139,17 @@ name = "Built-ins stay headless (no GUI toolkit in built-in nodes)"
 type = "forbidden"
 source_modules = ["meegxer.nodes"]
 forbidden_modules = ["meegxer.gui", "meegxer.cli", "PySide6", "PyQt5", "PyQt6", "pyqtgraph"]
+
+# Coverage (M12.7): CI's Linux 3.14 test job measures it, child Python
+# processes too (the daemon, plugin workers, `meegxer run` in a subprocess),
+# and fails below the floor (decided 2026-12-17: the measured figure, rounded
+# down to the next whole 5 %; raised by hand as coverage grows).
+[tool.coverage.run]
+source_pkgs = ["meegxer"]
+patch = ["subprocess"]
+branch = false
+
+[tool.coverage.report]
+fail_under = 90  # measured 93 % on 2026-12-17 (non-GUI and GUI suites, Linux)
+skip_covered = true
+sort = "Cover"
