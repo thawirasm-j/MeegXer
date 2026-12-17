@@ -108,6 +108,22 @@ jobs:
           MEEGXER_TEST_OCTAVE_IMAGE: meegxer-octave:ci
           MEEGXER_OCTAVE_IMAGE: meegxer-octave:ci
 
+  interop:
+    name: Interoperability (BIDS validator)
+    runs-on: ubuntu-latest
+    env:
+      # the BIDS project's schema-based validator, pinned (M12.4)
+      MEEGXER_TEST_BIDS_VALIDATOR: deno run -A jsr:@bids/validator@3.1.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: denoland/setup-deno@v2.0.5
+        with:
+          deno-version: v2.x
+      - run: uv sync --locked --all-packages --python 3.14
+      - name: MeegXer's BIDS derivatives pass the validator
+        run: uv run --frozen pytest packages/meegxer-cli/tests/test_cli_interop_bids.py
+
   validation:
     name: Validation comparisons (docs/VALIDATION.md)
     runs-on: ubuntu-latest

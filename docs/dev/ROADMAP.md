@@ -272,7 +272,11 @@ JOSS draft (M12.10).
    group values only). Still to come: the resting-state dataset.
 4. **Interoperability tests:** FieldTrip (in Octave) reads MeegXer's `.set` and BIDS
    outputs; bids-validator passes on derivatives; HED tags in `events.tsv` pass
-   through.
+   through. Decided 2026-12-17: the BIDS project's schema-based validator,
+   pinned; FieldTrip as EEGLAB's dipfit bundles it in the Octave image; HED
+   carried through and checked with hedtools; an *Interoperability* CI job on
+   every PR. The validator passes on every BIDS writer's output, QC reports
+   included (this PR); then HED; then FieldTrip.
 5. **Performance and soak:** the latency target of acceptance test 3 agreed and
    met; an 8-hour live run with no memory growth or dropped samples; the 16 ch /
    500 Hz online benchmark on a modest laptop.
