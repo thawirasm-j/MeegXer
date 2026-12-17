@@ -49,6 +49,19 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   coverage of the whole suite, GUI included, and of the processes it starts
   (the daemon, plugin workers, the CLI): 93 %. The report is in the job's
   summary; CI fails below 90 % (`fail_under` in `pyproject.toml`).
+- **The same session, the same output, on Linux and Windows.** CI runs a
+  session per built-in strip (and a few chains) on Linux, runs the same
+  sessions again on Windows and compares every output file: the same bytes,
+  else within a tolerance documented per case (`tools/cross_os.py`; the
+  report is in the job's summary). An EEGLAB `.set` keeps its samples in
+  single precision; there a sample may differ by one float32 step, the
+  file's own resolution. Two strips differ more, within a stated
+  tolerance: Interpolate bad channels (1e-8; an ill-conditioned matrix
+  inverted by LAPACK) and specparam (1e-3; an iterative fit's stopping
+  point).
+- **An epochs `.set` file no longer records when it was written.** The same
+  epochs written twice gave different files (the MAT-file header held the
+  time); it now has the fixed header the recording's `.set` has.
 - **Acceptance test 5 every night, on Windows with Docker.** A nightly
   workflow (*Windows with Docker (nightly)*) runs `docs/dev/TESTING.md` §A on
   a self-hosted Windows runner with Docker Desktop: the static checks, the

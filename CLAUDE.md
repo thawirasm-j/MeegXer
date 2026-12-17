@@ -142,6 +142,12 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   --cov-report=`, then `uv run coverage combine --append` (child processes)
   and `uv run coverage report`; below `fail_under` (`pyproject.toml`, 90 %)
   it fails. Raise the floor by hand when coverage grows.
+- Cross-OS reproducibility (M12.6; CI jobs *Cross-OS reproducibility*): `uv
+  run python tools/cross_os.py make DIR` (a session per case, on one system),
+  `rerun DIR AGAIN` (on another), `compare DIR AGAIN [--summary FILE]`:
+  byte-identical, else within the case's documented `rtol` (default 1e-12);
+  a `.set`'s samples (single precision) within one float32 step each; a
+  wider `rtol` only with its reason (`why`) in the case.
 - Acceptance test 5 (`docs/dev/TESTING.md` §A, M12.7): the nightly workflow
   `windows-docker.yml` on the maintainer's self-hosted Windows runner (label
   `docker`; `docs/dev/WINDOWS_RUNNER.md`), main only, never on PRs; the GUI

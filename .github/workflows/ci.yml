@@ -144,6 +144,43 @@ jobs:
       - name: MeegXer's BIDS derivatives pass the validator; HED reaches them valid
         run: uv run --frozen pytest packages/meegxer-cli/tests/test_cli_interop_bids.py
 
+  cross-os-make:
+    name: Cross-OS reproducibility, sessions made (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --all-packages --python 3.14
+      - name: One session per case, with its fitted models and outputs (M12.6)
+        run: uv run --frozen python tools/cross_os.py make cross-os
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cross-os-linux
+          path: cross-os
+          if-no-files-found: error
+
+  cross-os:
+    name: Cross-OS reproducibility (Linux sessions run on Windows)
+    needs: cross-os-make
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --all-packages --python 3.14
+      - uses: actions/download-artifact@v8
+        with:
+          name: cross-os-linux
+          path: cross-os
+      - name: Each session again, its models reused (as on a second machine)
+        run: uv run --frozen python tools/cross_os.py rerun cross-os cross-os-windows
+      - name: The same bytes, else within the case's tolerance (report in the summary)
+        run: uv run --frozen python tools/cross_os.py compare cross-os cross-os-windows --summary $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: cross-os-windows
+          path: cross-os-windows
+
   validation:
     name: Validation comparisons (docs/VALIDATION.md)
     runs-on: ubuntu-latest
