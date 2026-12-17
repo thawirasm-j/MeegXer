@@ -68,6 +68,12 @@ SECONDS = 120
 # matrix products (a different BLAS sums in a different order).
 RTOL = 1e-12
 
+# An EEGLAB .set stores its samples in single precision, so a last-bit
+# float64 difference can round to the neighbouring float32: there the
+# tolerance is one float32 step of each value (2**-23 of its magnitude),
+# the file's own resolution, checked sample by sample.
+FLOAT32_STEP = 2.0**-23
+
 
 @dataclass(frozen=True)
 class Case:
@@ -351,7 +357,9 @@ def numbers(path: Path, epochs: bool = False) -> dict[str, np.ndarray]:
         for k, name in enumerate(header):
             column = [r[k] for r in body]
             try:
-                out[name] = np.array([float(v) for v in column])
+                out[name] = np.array(
+                    [np.nan if v == "n/a" else float(v) for v in column]
+                )
             except ValueError:
                 out[name] = np.array(column)
         return out
@@ -424,6 +432,7 @@ def compare_file(case: Case | None, ref: Path, got: Path) -> Result:
             note="not a file whose numbers can be compared",
         )
     worst = 0.0
+    singles = False  # the .set's samples: within one float32 step
     for key, x in a.items():
         y = b[key]
         if x.shape != y.shape:
@@ -443,10 +452,25 @@ def compare_file(case: Case | None, ref: Path, got: Path) -> Result:
         x, y = x.astype(float), y.astype(float)
         if not np.array_equal(np.isnan(x), np.isnan(y)):
             return Result(name, ref.name, "differs", rtol=rtol, note=f"{key}: NaNs")
+        if ref.suffix == ".set" and key == "data":
+            bound = FLOAT32_STEP * np.maximum(np.abs(x), np.abs(y)) * (1 + 1e-9)
+            steps = float(np.max(np.abs(x - y) / np.where(bound > 0, bound, 1.0)))
+            if steps > 1.0:
+                return Result(
+                    name,
+                    ref.name,
+                    "differs",
+                    rtol=rtol,
+                    note=f"data: {steps:.1f} float32 steps apart",
+                )
+            singles = True
+            continue
         scale = float(np.nanmax(np.abs(x))) if x.size else 0.0
         diff = float(np.nanmax(np.abs(x - y))) if x.size else 0.0
         worst = max(worst, diff / scale if scale else diff)
     verdict = "within" if worst <= rtol else "differs"
+    if singles and verdict == "within":
+        why = why or "samples within one float32 step (the .set stores single)"
     return Result(name, ref.name, verdict, worst, rtol, why)
 
 

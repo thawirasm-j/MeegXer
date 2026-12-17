@@ -298,7 +298,12 @@ JOSS draft (M12.10).
    Decided 2026-12-17: byte-identical is the target; an output that differs
    passes only within a tolerance documented per case (relative to the
    output's largest magnitude, 1e-12 by default), and the report names it;
-   compared on every pull request. *This PR:* `tools/cross_os.py` makes a
+   compared on every pull request. An EEGLAB `.set` stores its samples in
+   single precision, so there a float64 last-bit difference can round to
+   the neighbouring float32: its samples pass within one float32 step of
+   each value, the file's own resolution (first Windows run: IIR filters,
+   CSD, interpolation and smoothing differ by one step; FIR filters and
+   every feature table agree to ~1e-15). *This PR:* `tools/cross_os.py` makes a
    recording and one session per case (each built-in strip alone, with its
    defaults or the settings it needs, and chains: ICA then Remove
    components, detect then reject, epochs to `.set` and to `-epo.fif` with

@@ -145,7 +145,8 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
 - Cross-OS reproducibility (M12.6; CI jobs *Cross-OS reproducibility*): `uv
   run python tools/cross_os.py make DIR` (a session per case, on one system),
   `rerun DIR AGAIN` (on another), `compare DIR AGAIN [--summary FILE]`:
-  byte-identical, else within the case's documented `rtol` (default 1e-12).
+  byte-identical, else within the case's documented `rtol` (default 1e-12);
+  a `.set`'s samples (single precision) within one float32 step each.
 - Acceptance test 5 (`docs/dev/TESTING.md` §A, M12.7): the nightly workflow
   `windows-docker.yml` on the maintainer's self-hosted Windows runner (label
   `docker`; `docs/dev/WINDOWS_RUNNER.md`), main only, never on PRs; the GUI

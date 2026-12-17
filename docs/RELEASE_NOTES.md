@@ -53,7 +53,9 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   session per built-in strip (and a few chains) on Linux, runs the same
   sessions again on Windows and compares every output file: the same bytes,
   else within a tolerance documented per case (`tools/cross_os.py`; the
-  report is in the job's summary).
+  report is in the job's summary). An EEGLAB `.set` keeps its samples in
+  single precision; there a sample may differ by one float32 step, the
+  file's own resolution.
 - **An epochs `.set` file no longer records when it was written.** The same
   epochs written twice gave different files (the MAT-file header held the
   time); it now has the fixed header the recording's `.set` has.
