@@ -69,9 +69,10 @@ SECONDS = 120
 RTOL = 1e-12
 
 # An EEGLAB .set stores its samples in single precision, so a last-bit
-# float64 difference can round to the neighbouring float32: there the
-# tolerance is one float32 step of each value (2**-23 of its magnitude),
-# the file's own resolution, checked sample by sample.
+# float64 difference can round to the neighbouring float32: there each
+# sample may differ by one float32 step of its value (2**-23 of its
+# magnitude), the file's own resolution, plus the case's rtol of the
+# largest magnitude (a sample near zero has a tiny step).
 FLOAT32_STEP = 2.0**-23
 
 
@@ -88,8 +89,10 @@ def strip(sid: str, node: str, **params: Any) -> dict[str, Any]:
     return {"id": sid, "node": f"meegxer.{node}", "params": params}
 
 
-def one(node: str, output: str = "set", **params: Any) -> Case:
-    return Case(node.split(".")[-1], [strip("s1", node, **params)], output)
+def one(
+    node: str, output: str = "set", rtol: float = RTOL, why: str = "", **params: Any
+) -> Case:
+    return Case(node.split(".")[-1], [strip("s1", node, **params)], output, rtol, why)
 
 
 CASES: list[Case] = [
@@ -105,7 +108,12 @@ CASES: list[Case] = [
     one("nodes.hilbert_envelope"),
     one("nodes.hilbert_envelope_analytic"),
     one("nodes.csd"),
-    one("nodes.interpolate_bads"),
+    one(
+        "nodes.interpolate_bads",
+        rtol=1e-8,
+        why="spherical splines invert an ill-conditioned matrix (LAPACK's SVD); "
+        "measured 6e-9 on Windows",
+    ),
     one("nodes.pick_channels", keep_labels="Fz, Cz, Pz"),
     one("nodes.channel_maths"),
     one("nodes.maths"),
@@ -125,7 +133,13 @@ CASES: list[Case] = [
     one("nodes.morlet", "tsv"),
     one("nodes.complexity", "tsv"),
     one("nodes.connectivity", "tsv"),
-    one("nodes.specparam", "tsv"),
+    one(
+        "nodes.specparam",
+        "tsv",
+        rtol=1e-3,
+        why="a nonlinear least-squares fit stops at the solver's tolerance; "
+        "measured 1e-4 on Windows",
+    ),
     one("nodes.ssvep_cca", "tsv"),
     # chains
     Case(
@@ -453,16 +467,11 @@ def compare_file(case: Case | None, ref: Path, got: Path) -> Result:
         if not np.array_equal(np.isnan(x), np.isnan(y)):
             return Result(name, ref.name, "differs", rtol=rtol, note=f"{key}: NaNs")
         if ref.suffix == ".set" and key == "data":
-            bound = FLOAT32_STEP * np.maximum(np.abs(x), np.abs(y)) * (1 + 1e-9)
-            steps = float(np.max(np.abs(x - y) / np.where(bound > 0, bound, 1.0)))
-            if steps > 1.0:
-                return Result(
-                    name,
-                    ref.name,
-                    "differs",
-                    rtol=rtol,
-                    note=f"data: {steps:.1f} float32 steps apart",
-                )
+            # beyond the rounding to float32, what is left must be within rtol
+            scale = float(np.max(np.abs(x))) or 1.0
+            step = FLOAT32_STEP * np.maximum(np.abs(x), np.abs(y)) * (1 + 1e-9)
+            left = float(np.max(np.maximum(np.abs(x - y) - step, 0.0))) / scale
+            worst = max(worst, left)
             singles = True
             continue
         scale = float(np.nanmax(np.abs(x))) if x.size else 0.0

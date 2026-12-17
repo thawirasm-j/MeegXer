@@ -300,10 +300,14 @@ JOSS draft (M12.10).
    output's largest magnitude, 1e-12 by default), and the report names it;
    compared on every pull request. An EEGLAB `.set` stores its samples in
    single precision, so there a float64 last-bit difference can round to
-   the neighbouring float32: its samples pass within one float32 step of
-   each value, the file's own resolution (first Windows run: IIR filters,
-   CSD, interpolation and smoothing differ by one step; FIR filters and
-   every feature table agree to ~1e-15). *This PR:* `tools/cross_os.py` makes a
+   the neighbouring float32: each sample may differ by one float32 step of
+   its value, the file's own resolution, plus the case's tolerance (first
+   Windows run: IIR filters, CSD and smoothing differ by one step; FIR
+   filters and the feature tables agree to ~1e-15). Two cases carry a
+   wider tolerance, each with its reason in the tool: Interpolate bad
+   channels 1e-8 (spherical splines invert an ill-conditioned matrix with
+   LAPACK's SVD; 6e-9 measured) and specparam 1e-3 (a nonlinear
+   least-squares fit stops at its solver's tolerance; 1e-4 measured). *This PR:* `tools/cross_os.py` makes a
    recording and one session per case (each built-in strip alone, with its
    defaults or the settings it needs, and chains: ICA then Remove
    components, detect then reject, epochs to `.set` and to `-epo.fif` with
