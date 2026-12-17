@@ -199,7 +199,7 @@ def measure(vhdr: Path, state: str, work: Path) -> dict[str, Any]:
     from meegxer.api import run
 
     raw = mne.io.read_raw_brainvision(vhdr, preload=True, verbose=False)
-    raw.set_montage("colin27_1005", on_missing="ignore")
+    raw.set_montage("colin27_1005", match_case=False, on_missing="ignore")
     spectrum_path, ica_path = work / "spectrum.tsv", work / "removed-ica.fif"
     run(pipeline(state, spectrum_path, ica_path), raw)
     channels, freqs, spectrum = read_spectrum(spectrum_path)
@@ -445,6 +445,12 @@ def parse_list(text: str, choices: Sequence[str]) -> list[str]:
     return items
 
 
+def _one_thread() -> None:
+    from threadpoolctl import threadpool_limits  # type: ignore[import-untyped]
+
+    threadpool_limits(1)
+
+
 def main(argv: list[str] | None = None, measure_job: Callable[..., Any] = job) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fetch", action="store_true",
@@ -472,8 +478,12 @@ def main(argv: list[str] | None = None, measure_job: Callable[..., Any] = job) -
     jobs = [(s, ses, st, str(cache), str(data), args.fetch, args.keep)
             for ses in sessions for s in subjects for st in TASKS]  # fmt: skip
     errors = []
+    # One BLAS thread per worker: with a thread per CPU in each worker, the
+    # workers fight over the CPUs and the run took 4 times as long.
     pool = (
-        ProcessPoolExecutor(max_workers=args.jobs or None) if args.jobs != 1 else None
+        ProcessPoolExecutor(max_workers=args.jobs or None, initializer=_one_thread)
+        if args.jobs != 1
+        else None
     )
     outcomes = pool.map(measure_job, jobs) if pool else map(measure_job, jobs)
     for done, (path, error) in enumerate(outcomes, 1):
