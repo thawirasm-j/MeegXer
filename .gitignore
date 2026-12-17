@@ -15,3 +15,5 @@ docs/_build/
 # Written by each docs build (docs/conf.py): the strip reference and the spec
 docs/strips.md
 docs/spec/
+.coverage
+.coverage.*

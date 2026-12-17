@@ -138,6 +138,10 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   without its tool). FieldTrip (CI's plugins job): `meegxer-plugin octave
   build --with fieldtrip`, then `MEEGXER_TEST_OCTAVE_IMAGE=meegxer-octave:VERSION
   uv run pytest packages/meegxer-cli/tests/test_cli_interop_fieldtrip.py`.
+- Coverage (M12.7; CI's Linux 3.14 test job): `uv run pytest --cov
+  --cov-report=`, then `uv run coverage combine --append` (child processes)
+  and `uv run coverage report`; below `fail_under` (`pyproject.toml`, 90 %)
+  it fails. Raise the floor by hand when coverage grows.
 - Validation report (`docs/VALIDATION.md`, M12.2): a test comparing a built-in
   with its reference compares through the `validation` fixture (root
   `conftest.py`, `meegxer.core.validation`); `MEEGXER_VALIDATION_OUT=v.jsonl
