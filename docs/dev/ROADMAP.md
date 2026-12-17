@@ -276,7 +276,12 @@ JOSS draft (M12.10).
    pinned; FieldTrip as EEGLAB's dipfit bundles it in the Octave image; HED
    carried through and checked with hedtools; an *Interoperability* CI job on
    every PR. The validator passes on every BIDS writer's output, QC reports
-   included (this PR); then HED; then FieldTrip.
+   included (PR #358). HED passes through (this PR; decided 2026-12-17: every
+   further events.tsv column carried, a renamed event keeping its row's
+   values, spec 1.1.0), checked by hedtools and by the validator; hedtools'
+   dataset validator stops on a table sidecar's top-level `Description`, so
+   the test validates each events file with its column entries. Then
+   FieldTrip.
 5. **Performance and soak:** the latency target of acceptance test 3 agreed and
    met; an 8-hour live run with no memory growth or dropped samples; the 16 ch /
    500 Hz online benchmark on a modest laptop.

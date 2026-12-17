@@ -1,3 +1,4 @@
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -6,7 +7,7 @@ import numpy as np
 import pytest
 
 from meegxer.core.block import Block, SignalInfo
-from meegxer.core.manifest import SpecVersionWarning
+from meegxer.core.manifest import SPEC_VERSION, SpecVersionWarning
 from meegxer.core.stage import Stage, signal_fingerprint
 from meegxer.plugins.adapter import plugin_class, probe_manifest
 from meegxer.plugins.worker import (
@@ -140,7 +141,8 @@ def test_the_handshake_checks_the_spec_versions_both_ways(
     speaks a newer series, naming it; the plugin refuses a host of an older
     series than its own; the host records the version the plugin speaks."""
     worker = PluginWorker(plugin("speaks", SPEAKS="2.0.0"), timeout=10)
-    with pytest.raises(PluginError, match=r"refused the handshake: .*2\.0\.0.*1\.0\.0"):
+    host = re.escape(SPEC_VERSION)
+    with pytest.raises(PluginError, match=rf"refused the handshake: .*2\.0\.0.*{host}"):
         worker.start()  # the SDK refuses the older host
     lenient = plugin("speaks", SPEAKS="2.0.0", LENIENT="1")
     worker = PluginWorker(lenient, timeout=10)

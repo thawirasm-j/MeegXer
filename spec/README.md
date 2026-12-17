@@ -149,3 +149,9 @@ that added each field it uses.
   (`…/spec-v1.0.0/spec/manifest.schema.json`), built-ins and SDKs speak
   1.0.0, and a manifest that declares `latency_samples` is warned that it is
   deprecated.
+- **1.1.0:** BIDS derivatives carry the raw events' further columns (`HED`,
+  `value`, `response_time`, …) in `_events.tsv`, with their sidecar entries
+  (HED maps following renames) in `_events.json`, and inherit `HEDVersion`
+  (M12.4: HED passes through). Built-ins and SDKs speak 1.1.0; the manifest,
+  pipeline and session schemas are unchanged (their `$id`s stay at
+  `spec-v1.0.0`).

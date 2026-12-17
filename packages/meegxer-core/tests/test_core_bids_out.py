@@ -240,3 +240,91 @@ def test_any_task_is_the_datasets_only_task(tmp_path: Path) -> None:
     run(data)
     folder = raw_root / "derivatives" / "meegxer" / "sub-01" / "eeg"
     assert (folder / "sub-01_task-rest_desc-clean_eeg.set").is_file()
+
+
+def add_hed(raw_root: Path) -> None:
+    """HED in the raw dataset: a HED and a response_time column in the
+    recording's events.tsv, trial_type's HED map in its events.json,
+    response_time's description at the top (inherited), and HEDVersion in
+    dataset_description.json."""
+    events = raw_root / "sub-01" / "eeg" / "sub-01_task-rest_events.tsv"
+    rows = tsv(events)
+    hed = {"go": "Sensory-event, Visual-presentation",
+           "stop": "Sensory-event, Auditory-presentation"}  # fmt: skip
+    with events.open("w", encoding="utf-8", newline="") as fh:
+        out = csv.DictWriter(fh, [*rows[0], "response_time", "HED"], delimiter="\t")
+        out.writeheader()
+        for k, row in enumerate(rows):
+            out.writerow({**row, "response_time": f"0.{k + 3}",
+                          "HED": hed[row["trial_type"]]})  # fmt: skip
+    # the recording's own sidecar (mne-bids wrote it) has trial_type: the
+    # nearer file wins a key whole (BIDS inheritance), so its map goes there
+    sidecar = events.with_suffix(".json")
+    data = json.loads(sidecar.read_text())
+    data["trial_type"].update(
+        {
+            "Levels": {"go": "Press", "stop": "Withhold"},
+            "HED": {"go": "Agent-action", "stop": "Agent-action"},
+        }
+    )
+    sidecar.write_text(json.dumps(data))
+    (raw_root / "task-rest_events.json").write_text(json.dumps({
+        "trial_type": {"Description": "overridden by the recording's"},
+        "response_time": {"Units": "s"},
+    }))  # fmt: skip
+    description = raw_root / "dataset_description.json"
+    data = json.loads(description.read_text())
+    description.write_text(json.dumps({**data, "HEDVersion": "8.4.0"}))
+
+
+def test_hed_and_other_event_columns_are_carried(tmp_path: Path) -> None:
+    """bids-derivatives 1.1: the raw events.tsv's further columns reach the
+    derivative's, a renamed event keeping its row's values; events.json
+    carries their descriptions, trial_type's maps following the rename."""
+    raw_root = make_dataset(tmp_path / "ds")
+    add_hed(raw_root)
+    data = bids_pipeline(raw_root)
+    data["nodes"][0]["recording"]["events"] = {"rename": {"go": "target"}}
+    run(data)
+    deriv = raw_root / "derivatives" / "meegxer"
+    folder = deriv / "sub-01" / "eeg"
+    rows = tsv(folder / "sub-01_task-rest_desc-clean_events.tsv")
+    assert list(rows[0]) == [
+        "onset",
+        "duration",
+        "trial_type",
+        "value",
+        "response_time",
+        "HED",
+    ]  # sample is not carried
+    assert [(r["trial_type"], r["response_time"], r["HED"]) for r in rows] == [
+        ("target", "0.3", "Sensory-event, Visual-presentation"),
+        ("stop", "0.4", "Sensory-event, Auditory-presentation"),
+    ]
+    sidecar = json.loads((folder / "sub-01_task-rest_desc-clean_events.json")
+                         .read_text())  # fmt: skip
+    assert sidecar["Description"].startswith("Events of the raw recording")
+    assert sidecar["trial_type"]["Levels"] == {"target": "Press", "stop": "Withhold"}
+    assert sidecar["trial_type"]["HED"] == {"target": "Agent-action",
+                                            "stop": "Agent-action"}  # fmt: skip
+    assert "overridden" not in sidecar["trial_type"]["Description"]
+    assert sidecar["response_time"] == {"Units": "s"}
+    description = json.loads((deriv / "dataset_description.json").read_text())
+    assert description["HEDVersion"] == "8.4.0"  # HED tools read the schema from it
+
+
+def test_an_event_the_pipeline_added_has_no_columns() -> None:
+    from meegxer.core.bids_out import _events_rows, _extra_columns
+    from meegxer.core.block import Block, SignalInfo
+
+    pieces = [Block(np.zeros((1, 500)), SignalInfo(("Cz",), 100.0), 0, 0.0)]
+    events = [
+        {"onset": 1.0, "label": "go", "columns": {"HED": "Agent-action"}},
+        {"onset": 2.0, "label": "BAD_blink"},  # a review's mark
+    ]
+    extras = _extra_columns(events)
+    assert extras == ["HED"]
+    assert _events_rows(events, pieces, extras) == [
+        ["1.0", "0.0", "go", "Agent-action"],
+        ["2.0", "0.0", "BAD_blink", "n/a"],
+    ]

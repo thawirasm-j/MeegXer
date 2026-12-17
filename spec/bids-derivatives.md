@@ -87,7 +87,16 @@ BIDS derivatives recommend.
   recording's time. Where the recording was cut (a review's bad spans), the
   pieces are joined and a `boundary` row (`duration` 0) marks each join, as
   EEGLAB does; events inside a cut are left out. The `.set` file carries the
-  same events.
+  same events. *(1.1)* Then the raw `events.tsv`'s further columns (a BIDS
+  input's): `HED`, `value`, `response_time` and any other, in the raw file's
+  order, each row's values as written there. An event keeps its row's values
+  when it is renamed (it is the same event); an event the pipeline added, and
+  a `boundary` row, have `n/a`. `sample` is not carried: it counts the raw
+  recording's samples. **`_events.json`:** a `Description`, then *(1.1)* the
+  raw recording's events sidecar entries for `trial_type` and each carried
+  column, as BIDS inheritance gives them (the nearest file wins a column
+  whole); in `trial_type`'s `Levels` and `HED` maps a renamed label takes its
+  new name and a dropped one goes.
 - **`_electrodes.tsv`:** `name`, `x`, `y`, `z` in metres (`n/a` where unknown);
   **`_coordsystem.json`:** `EEGCoordinateSystem` `CapTrak`, `EEGCoordinateUnits`
   `m` (MNE head coordinates).
@@ -151,7 +160,8 @@ when the input is not in a BIDS dataset). Existing fields are kept; MeegXer's
 
 **Inherited from the raw dataset** (its `dataset_description.json`), when the
 derivative does not have them yet: `Authors`, `License`, `Acknowledgements`,
-`HowToAcknowledge`, `Funding` and `EthicsApprovals`; `Name` becomes
+`HowToAcknowledge`, `Funding`, `EthicsApprovals` and *(1.1)* `HEDVersion` (HED
+tools read the schema version from it); `Name` becomes
 "<raw Name> (MeegXer derivatives)"; the raw `ReferencesAndLinks` come before the
 pipeline's; the raw `DatasetDOI` goes into the `bids:raw:` entry of
 `SourceDatasets` as its `DOI` (never this dataset's `DatasetDOI`). Placeholders

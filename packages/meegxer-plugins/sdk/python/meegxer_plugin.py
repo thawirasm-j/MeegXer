@@ -62,7 +62,7 @@ from typing import Any, BinaryIO, ClassVar
 
 import numpy as np
 
-SPEC_VERSION = "1.0.0"  # the spec this SDK speaks (plugin-protocol.md, hello)
+SPEC_VERSION = "1.1.0"  # the spec this SDK speaks (plugin-protocol.md, hello)
 SDK = f"meegxer-python/{SPEC_VERSION}"
 MAGIC = b"MXP1"
 _DTYPES = {"float32", "float64", "int32", "int64", "uint8", "bool"}

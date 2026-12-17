@@ -34,6 +34,17 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   the derivatives of a two-subject dataset through every BIDS writer (the
   cleaned recording, epochs and ERPs, features) with the QC reports: no
   errors. A second test breaks one file and expects the validator to say so.
+- **HED and other event columns reach the BIDS derivatives** (spec 1.1.0).
+  A BIDS input's `events.tsv` columns beyond onset, duration and trial_type
+  (`HED`, `value`, `response_time`, …) are carried into the derivative's
+  `events.tsv`; they were dropped before. A renamed event keeps its row's
+  values, and events the pipeline added (a review's marks) get `n/a`.
+  `events.json` carries the raw descriptions of those columns, with
+  trial_type's `Levels` and `HED` maps following renames, and
+  `dataset_description.json` inherits `HEDVersion`. CI checks the HED with
+  hedtools and with the BIDS validator. hedtools' dataset validator (1.3.0)
+  stops on the `Description` key of MeegXer's table sidecars, which BIDS
+  allows; its per-file validation works.
 - **Keyboard and screen readers** in the guide (`docs/KEYBOARD.md`): every
   key of the main window, the chain and the review windows, how the
   keyboard's place is marked, and what a screen reader says.

@@ -35,6 +35,11 @@ dev = [
     "scipy-stubs",
     "pre-commit>=4.0",
 ]
+# The interoperability tests' own tools (CI job Interoperability; M12.4):
+# uv sync --all-packages --group interop
+interop = [
+    "hedtools==1.3.0",
+]
 # The user guide (docs/conf.py): uv run --group docs sphinx-build -W docs docs/_build/html
 docs = [
     "sphinx>=8.2",
@@ -75,7 +80,8 @@ exclude = ["packages/meegxer-gui/tests/conftest\\.py$"]
 module = ["mne", "mne.*", "mne_bids", "mne_bids.*", "mne_icalabel", "mne_icalabel.*",
           "mne_connectivity", "mne_connectivity.*", "antropy", "antropy.*",
           "specparam", "specparam.*", "pylsl", "pylsl.*", "pyqtgraph", "pyqtgraph.*",
-          "pyxdf", "pyxdf.*", "sklearn", "sklearn.*", "pynput", "pynput.*"]
+          "pyxdf", "pyxdf.*", "sklearn", "sklearn.*", "pynput", "pynput.*",
+          "hed", "hed.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
