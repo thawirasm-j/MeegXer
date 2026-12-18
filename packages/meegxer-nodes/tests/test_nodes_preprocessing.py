@@ -1,5 +1,7 @@
 """FIR filter, bad-channel interpolation, CSD and EOG regression."""
 
+from pathlib import Path
+
 import mne
 import numpy as np
 import pytest
@@ -179,6 +181,38 @@ def test_csd_matches_mne_and_keeps_bad_channels(validation: Recorder) -> None:
                        rtol=1e-6, atol=1e-12)  # fmt: skip
     np.testing.assert_array_equal(out[EEG.index("O2")], data[EEG.index("O2")])
     np.testing.assert_array_equal(out[-1], data[-1])
+
+
+CSD_REF = Path(__file__).resolve().parents[3] / "tests" / "data" / "m12_ref_csd.npz"
+
+
+@pytest.mark.parametrize("case,bads", [("all", ()), ("o2_bad", ("O2",))])
+def test_csd_matches_kaysers_csd_toolbox(
+    case: str, bads: tuple[str, ...], validation: Recorder
+) -> None:
+    """Against the CSD toolbox's GetGH and CSD (``tools/make_m12_csd_references.py``).
+
+    The toolbox works on the unit sphere; MeegXer gives V/m², so its output is
+    scaled by the fitted sphere's radius squared to compare.
+    """
+    ref = np.load(CSD_REF)
+    labels = tuple(str(lb) for lb in ref["labels"])
+    i = SignalInfo(labels, float(ref["sfreq"]), bads=bads,
+                   ch_types=("eeg",) * len(labels),
+                   positions=tuple(tuple(p) for p in ref["positions"]))  # fmt: skip
+    out = run(CSD(), block(ref["data"], i), lambda2=1e-5, stiffness=4.0,
+              n_legendre_terms=50).data  # fmt: skip
+    good = [k for k, lb in enumerate(labels) if lb not in bads]
+    note = f"; {', '.join(bads)} bad" if bads else ""
+    validation.compare(out[good] * float(ref[f"{case}_radius"]) ** 2, ref[case],
+                       node="meegxer.nodes.csd",
+                       reference="CSD toolbox 1.1 (Kayser & Tenke 2006), GetGH "
+                       "and CSD, per unit sphere",
+                       data=f"smooth field + noise, 19 ch, 250 Hz, 1 s{note}",
+                       rtol=1e-9, atol=1e-15)  # fmt: skip
+    # atol: ~1e-11 of the output's largest value (8e-5 per unit sphere); the
+    # rounding differences are up to 2e-17 everywhere, so values near zero
+    # need an absolute floor, not rtol alone
 
 
 @pytest.mark.parametrize("proc", [InterpolateBads(), CSD()])

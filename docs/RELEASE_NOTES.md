@@ -18,6 +18,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   Zenodo with its own DOI, so a paper can cite the exact version it used.
   `CITATION.cff` (GitHub's *Cite this repository*) and `.zenodo.json` name
   the authors with their ORCID iDs, and a test keeps the two files the same.
+- **CSD checked against Kayser's CSD toolbox.** The CSD strip now matches
+  the toolbox's own spherical-spline code (`GetGH` and `CSD`, version 1.1)
+  to within 3e-13 of its output, with and without a bad channel. This was
+  the last built-in method missing from the validation report
+  (`docs/VALIDATION.md`).
 - **Resting-state replication.** MeegXer reproduces the eyes-open and
   eyes-closed alpha of OpenNeuro ds004148 (Wang et al. 2022, 60 people,
   three sessions) from the raw recordings: the paper's band-pass, average

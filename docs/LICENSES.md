@@ -158,6 +158,7 @@ redistributes an image, not MeegXer.
 | FieldTrip (fileio and its utilities) | the Octave image, when asked (`--with fieldtrip`) | GPL-3.0-or-later |
 | clean_rawdata | the ASR plugin image; the Octave image when a script declares it | GPL-3.0; `asr_calibrate.m` and `asr_process.m`: University of California Regents, non-commercial use only |
 | MeegXer's Sterile worker | `meegxer sterile build` (MeegXer and the dependencies above) | as above |
+| Kayser's CSD toolbox 1.1 | only on the maintainer's computer, to make the CSD reference (`tools/make_m12_csd_references.py`; the downloaded archive, checked by its SHA-256) | GPL (no version named: any version) |
 | Base images | `ubuntu:24.04` (Octave, plugins), `python:3.X-slim` (the Sterile worker, the average-reference plugin) | their distributions' licences |
 
 **clean_rawdata's ASR files** are free for educational, research and
@@ -197,7 +198,8 @@ record the answer.
 - **`tests/data/*.npz`:** the test recording is made-up data
   (`tools/make_m6_testdata.py`). The reference files hold the outputs of
   EEGLAB, firfilt, clean_rawdata's ASR, MNE and SciPy on it (`tools/make_m*`),
-  which are results, not code from those projects.
+  which are results, not code from those projects. `m12_ref_csd.npz` holds
+  a made-up recording and what Kayser's CSD toolbox computes from it.
 - **`yulewalk.m`** (`packages/meegxer-plugins/src/meegxer/plugins/octave/`
   and `mx_yulewalk.m` in the ASR plugin) stands in for the Signal
   Processing Toolbox's `yulewalk`, which GNU Octave lacks, so clean_rawdata's
