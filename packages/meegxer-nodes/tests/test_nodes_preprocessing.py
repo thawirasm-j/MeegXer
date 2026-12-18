@@ -209,7 +209,10 @@ def test_csd_matches_kaysers_csd_toolbox(
                        reference="CSD toolbox 1.1 (Kayser & Tenke 2006), GetGH "
                        "and CSD, per unit sphere",
                        data=f"smooth field + noise, 19 ch, 250 Hz, 1 s{note}",
-                       rtol=1e-9, atol=1e-18)  # fmt: skip
+                       rtol=1e-9, atol=1e-15)  # fmt: skip
+    # atol: ~1e-11 of the output's largest value (8e-5 per unit sphere); the
+    # rounding differences are up to 2e-17 everywhere, so values near zero
+    # need an absolute floor, not rtol alone
 
 
 @pytest.mark.parametrize("proc", [InterpolateBads(), CSD()])
