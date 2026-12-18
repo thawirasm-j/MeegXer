@@ -9,6 +9,11 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
 
 ### What's new
 
+- **Licence audit.** `docs/LICENSES.md` lists the licence of every package
+  MeegXer installs (all 82 can be combined with GPL-3.0-or-later), of what
+  its images fetch when they are built, and of the data its samples and
+  replications download. A test fails when a new dependency's licence is
+  unknown or incompatible (`tools/licence_audit.py`).
 - **Resting-state replication.** MeegXer reproduces the eyes-open and
   eyes-closed alpha of OpenNeuro ds004148 (Wang et al. 2022, 60 people,
   three sessions) from the raw recordings: the paper's band-pass, average

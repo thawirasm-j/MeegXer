@@ -6,8 +6,10 @@ container (no network, read-only, no capabilities), so a script gives the same
 result on every computer and a session can name the EEGLAB it ran with. The
 image is built on the user's machine from Ubuntu's GNU Octave and
 octave-signal and EEGLAB's own repositories at pinned commits: EEGLAB's core
-(``eeglab.m`` and ``functions/``, BSD-2-Clause) with its firfilt and ICLabel
-plugins (GPL-2.0-or-later), as EEGLAB ``EEGLAB_VERSION`` pins them. Its other
+(``eeglab.m`` and ``functions/``, BSD-2-Clause) with its firfilt
+(GPL-2.0-or-later) and ICLabel plugins (no licence file; ``pop_iclabel.m``
+GPL-2.0-or-later, its weights no notice: docs/LICENSES.md), as EEGLAB
+``EEGLAB_VERSION`` pins them. Its other
 plugins are left out: clean_rawdata's ASR files are under the UC Regents
 licence (the EEGLAB ASR plugin image fetches it for those who accept it);
 a script declares the ones it needs (``octave_plugins``). MeegXer's own

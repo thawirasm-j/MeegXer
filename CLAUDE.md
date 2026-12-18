@@ -142,6 +142,10 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   --cov-report=`, then `uv run coverage combine --append` (child processes)
   and `uv run coverage report`; below `fail_under` (`pyproject.toml`, 90 %)
   it fails. Raise the floor by hand when coverage grows.
+- Licence audit (M12.10, `docs/LICENSES.md`): `uv run python
+  tools/licence_audit.py [--write]`; `tests/test_licence_audit.py` fails on
+  a dependency whose licence is unknown or not GPL-3.0-compatible, or when
+  the table is stale (`--write` updates it).
 - Cross-OS reproducibility (M12.6; CI jobs *Cross-OS reproducibility*): `uv
   run python tools/cross_os.py make DIR` (a session per case, on one system),
   `rerun DIR AGAIN` (on another), `compare DIR AGAIN [--summary FILE]`:
