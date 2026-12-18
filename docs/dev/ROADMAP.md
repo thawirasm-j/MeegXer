@@ -69,7 +69,7 @@ regrouped with one strip per filter and Settings reorganised (PR #222–#225,
 #232).
 
 M12 is under way. The specs were frozen at 1.0.0 (M12.1), the validation
-report renders in CI (M12.2, all but the CSD toolbox), and all seven ERP
+report renders in CI (M12.2), and all seven ERP
 CORE components replicate at both levels (M12.3). 1.0.0rc1 (released
 2026-12-08, checked in `docs/dev/TESTING.md` §AK) is the first candidate.
 1.0.0rc2 ("Basic operations, and the beta round's fixes", tagged
@@ -111,7 +111,7 @@ reference.
 
 **Next:** the rest of M12, then 1.0.0. Waiting on the maintainer: the
 usability round (M12.9: 3–5 people from the lab; its fixes go into the
-next candidate, rc3), a copy of the CSD toolbox (M12.2), and the Windows
+next candidate, rc3), and the Windows
 runner for the nightly and the weekly soak (M12.7, M12.5). Claude's, one
 PR each: the docs site's tutorials after the usability round (M12.8); the
 licence audit, Zenodo and the JOSS draft (M12.10).
@@ -214,9 +214,10 @@ licence audit, Zenodo and the JOSS draft (M12.10).
    `tools/make_m12_filter_references.py`); the Epochs strip and the ERP tap
    against the EEGLAB calls ERPLAB's `pop_epochbin` and `pop_averager` make
    (`pop_epoch`, `pop_rmbase`, the mean per bin; ERPLAB itself does not run in
-   Octave, by decision, `tools/make_m12_epoch_references.py`). Next: the CSD
-   toolbox, once it can be fetched (its site is not reachable from the cloud
-   sessions), then the ERP CORE replication.
+   Octave, by decision, `tools/make_m12_epoch_references.py`); CSD against
+   Kayser's CSD toolbox 1.1 (`GetGH` and `CSD`, run in the Octave image,
+   `tools/make_m12_csd_references.py`; within 3e-13 relative, 2026-12-18).
+   *Done.*
 3. **Real-data replication:** ERP CORE (Kappenman et al. 2021): reproduce
    selected ERP components against its published EEGLAB/ERPLAB pipeline and
    results; a resting-state OpenNeuro dataset for the spectral and ICA path. *Done* (decided 2026-12-05):
