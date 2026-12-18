@@ -18,9 +18,9 @@ In short:
   opt-in ASR plugin image fetches them.
 - **The ICLabel network weights carry no licence of their own.** MeegXer
   does not redistribute them (see below).
-- **`yulewalk.m` is being rewritten from its paper.** Its steps follow
-  MATLAB's own `yulewalk.m` too closely to be sure of where it came from
-  (see below).
+- **`yulewalk.m` was rewritten from its paper** (clean room, 2026-12-18).
+  The old version's steps followed MATLAB's own `yulewalk.m` too closely to
+  be sure of where it came from (see below).
 
 This page records facts and MeegXer's reasoning. It is not legal advice.
 
@@ -204,9 +204,23 @@ record the answer.
   ASR runs in Octave. It cites the published method (Friedlander & Porat
   1984). But its steps and names follow MATLAB's own `yulewalk.m`, which is
   MathWorks' proprietary code, and its history does not show how it was
-  written. Decided 2026-12-18: it is rewritten from the paper alone, without
-  the current file, and checked against the filters clean_rawdata
-  precomputes.
+  written. Decided 2026-12-18: it was rewritten from the paper alone.
+  - **How it was written:** an agent that was never shown the old file,
+    MATLAB's source or any port of it wrote the new version from the
+    method. It tuned the method's free choices (grid, taper, how the
+    numerator is fitted and factored) against the filters clean_rawdata
+    precomputes, comparing outputs only.
+  - **How close it comes:** within 1e-10 at 100, 128, 256, 300, 500 and
+    512 Hz. At 200 Hz its numerator differs by 6e-5, which is |H| within
+    1e-3, inside the 8 Hz notch.
+  - **What that changes in practice:** ASR uses EEGLAB's precomputed filters
+    at those rates, and MeegXer's ASR plugin designs its own (so at 200 Hz
+    it differs from EEGLAB by that much). At the other rates (150 to
+    2048 Hz checked), the new version agrees with the old within 1e-5 dB.
+  - **The test:** `test_yulewalk_reproduces_asr_calibrates_precomputed_filters`
+    checks this in the Octave image, reading the reference from
+    `asr_calibrate.m` there, so none of its numbers are copied into the
+    repository.
 - **MeegXer's own Octave files** (`contains.m` and the plugin runner) are
   MeegXer's, under GPL-3.0-or-later.
 

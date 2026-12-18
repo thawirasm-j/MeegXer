@@ -6,6 +6,7 @@ that script's path only. The runs need an image with clean_rawdata
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -204,14 +205,17 @@ def test_two_scripts_asking_one_plugin_differently_are_refused(
 
 
 def test_yulewalk_is_the_asr_plugins_port() -> None:
-    """The image's yulewalk.m is the EEGLAB ASR plugin's tested mx_yulewalk,
-    under the toolbox's name (so asr_calibrate designs its filter at any
-    rate in Octave)."""
+    """The image's yulewalk.m and the EEGLAB ASR plugin's mx_yulewalk are the
+    same code under two names (the image's under the toolbox's name, so
+    asr_calibrate designs its filter at any rate in Octave); the image's
+    also holds Octave's own tests (``%!test``)."""
     ours = (octave_image.OCTAVE_DIR / "yulewalk.m").read_text()
     theirs = (ASR_PLUGIN / "mx_yulewalk.m").read_text()
 
     def body(text: str, name: str) -> str:
-        return text[text.index(f"function [b, a] = {name} ") :].split("\n", 1)[1]
+        start = text.index(f"function [b, a] = {name} ")
+        code = text[start : text.index("endfunction", start)]
+        return code.split("\n", 1)[1]
 
     assert body(ours, "yulewalk") == body(theirs, "mx_yulewalk")
 
@@ -258,6 +262,60 @@ def test_a_declared_plugin_is_on_the_scripts_path_only(tmp_path: Path) -> None:
     without = write(tmp_path, "nodrifts", "% No plugins.", body)
     with pytest.raises(Exception, match="clean_drifts"):
         run(without)  # not on this script's path
+
+
+# asr_calibrate's precomputed filters, read in the image when the test runs
+# (they are under the UC Regents licence, so not copied here), against
+# MeegXer's yulewalk given asr_calibrate's own design call for each rate.
+YULEWALK_CHECK = r"""
+pkg load signal;
+addpath ("/app");
+printf ("{\"which\": \"%s\"}\n", which ("yulewalk"));
+txt = fileread ("/opt/eeglab/plugins/clean_rawdata/asr_calibrate.m");
+pat = 'case\s+(\d+)\s*\[B,A\]\s*=\s*deal\(\[([^\]]*)\]\s*,\s*\[([^\]]*)\]\)';
+tok = regexp (txt, pat, "tokens");
+fv = regexp (txt, 'freqvals\s*=\s*\[\[([^\]]*)\]\*2/srate 1\];', "tokens", "once");
+av = regexp (txt, 'amps\s*=\s*\[([^\]]*)\];', "tokens", "once");
+for k = 1:numel (tok)
+  sr = str2double (tok{k}{1});
+  B = str2num (["[" tok{k}{2} "]"]);
+  A = str2num (["[" tok{k}{3} "]"]);
+  fr = strrep (fv{1}, "min(80,srate/2-1)", sprintf ("%.17g", min (80, sr/2 - 1)));
+  f = [str2num(["[" fr "]"]) * 2 / sr, 1];
+  m = str2num (["[" av{1} "]"]);
+  [b, a] = yulewalk (8, f, m);
+  h1 = abs (freqz (b, a, 4096));
+  h2 = abs (freqz (B, A, 4096));
+  printf ("{\"rate\": %d, \"b\": %.6e, \"a\": %.6e, \"h\": %.6e}\n", sr,
+          max (abs (b - B)), max (abs (a - A)), max (abs (h1 - h2)));
+endfor
+"""
+
+
+@needs_clean
+def test_yulewalk_reproduces_asr_calibrates_precomputed_filters() -> None:
+    """MeegXer's clean-room yulewalk (docs/LICENSES.md) against the filters
+    asr_calibrate precomputes: within 1e-9 at 100, 128, 256, 300, 500 and
+    512 Hz; at 200 Hz the denominator within 1e-9 and the numerator 6e-5
+    off (inside the 8 Hz notch), |H| within 1e-3. ASR uses those
+    precomputed filters at these rates; yulewalk designs the others."""
+    done = subprocess.run(
+        [*octave_image.sandbox(IMAGE), "octave-cli", "--no-gui", "--quiet",
+         "--norc", "--no-history"],
+        input=YULEWALK_CHECK, capture_output=True, text=True, timeout=300,
+        check=False,
+    )  # fmt: skip
+    lines = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{")]
+    assert done.returncode == 0 and lines, done.stderr
+    assert lines[0]["which"] == "/app/yulewalk.m"
+    found = {x["rate"]: x for x in lines[1:]}
+    assert sorted(found) == [100, 128, 200, 256, 300, 500, 512]
+    for rate, d in found.items():
+        assert d["a"] < 1e-9, (rate, d)
+        if rate == 200:
+            assert d["b"] < 1e-4 and d["h"] < 1e-3, d
+        else:
+            assert d["b"] < 1e-9 and d["h"] < 1e-9, (rate, d)
 
 
 @needs_clean

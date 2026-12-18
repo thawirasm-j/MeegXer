@@ -259,7 +259,8 @@ M6b: ICA, ICLabel and component rejection; M6c: features.
 EEGLAB's `asr_calibrate`/`asr_process` (clean_rawdata, fetched at a pinned commit when
 the image is built, never stored in this repository) in Octave. Octave's signal
 package has no `yulewalk`, so the plugin carries its own modified Yule–Walker
-(`mx_yulewalk.m`, GPL), which matches EEGLAB's precomputed filter tables to 6e-11.
+(`mx_yulewalk.m`, GPL; rewritten from the paper in 1.0, `docs/LICENSES.md`),
+which matches EEGLAB's precomputed filter tables to 1e-10 but at 200 Hz (6e-5).
 The plugin processes fixed `step_size` chunks, so its output does not depend on block
 sizes, and reports output with ASR's look-ahead delay (half a window) through the
 new result `sample_index` and `flush` (plugin protocol 0.2, spec 0.2.5); EEGLAB

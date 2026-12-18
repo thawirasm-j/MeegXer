@@ -221,8 +221,9 @@ a BIDS derivative's (`test_cli_interop_fieldtrip.py`).
 A plugin's licence is yours to accept when you declare it: clean_rawdata's ASR
 files allow non-commercial use only.
 
-The image also holds `yulewalk.m`, MeegXer's tested port (the one the EEGLAB
-ASR plugin uses): `asr_calibrate` designs its filter with it at rates
+The image also holds `yulewalk.m`, MeegXer's own modified Yule-Walker design
+(written from Friedlander & Porat 1984, `docs/LICENSES.md`; the EEGLAB ASR
+plugin carries the same code): `asr_calibrate` designs its filter with it at rates
 EEGLAB has no precomputed filter for (anything but 100, 128, 200, 256, 300,
 500 and 512 Hz), as Octave's signal package has no `yulewalk`. And
 `contains.m`, MATLAB's `contains` (Octave 8.4 has none): true where a

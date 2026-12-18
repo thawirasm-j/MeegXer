@@ -388,9 +388,12 @@ licence audit, Zenodo and the JOSS draft (M12.10).
     (`tools/licence_audit.py`); nothing third-party is redistributed but
     `minimal.xdf` (MIT). Decided 2026-12-18: the ICLabel weights (no licence
     upstream; BSD-3-Clause via mne-icalabel) are documented and SCCN is
-    asked for a licence; `yulewalk.m`, whose steps follow MATLAB's own, is
-    rewritten from Friedlander & Porat (1984) alone (next PR). Still to
-    come: the Zenodo DOI and the JOSS paper.
+    asked for a licence; `yulewalk.m`, whose steps followed MATLAB's own,
+    was rewritten from Friedlander & Porat (1984) alone, in a clean room
+    (decided 2026-12-18: accepted with its measured match to clean_rawdata's
+    precomputed filters, within 1e-10 at six rates, |H| within 1e-3 at
+    200 Hz; tested in the Octave image). Still to come: the Zenodo DOI and
+    the JOSS paper.
 11. **Basic operations** (decided 2026-12-09, for rc2): strips that let people
     explore EEG in the GUI without code, as BrainVision Analyzer, ERPLAB,
     Brainstorm, OpenViBE and BCI2000 offer them. One PR each, in this order:
