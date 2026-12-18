@@ -64,6 +64,25 @@ In the repository: *Settings → Environments → New environment*:
   branches and tags* allow only tags matching `v*`. Every real release then waits
   for your approval in the Actions run.
 
+### 3. Zenodo (a DOI for every release)
+
+Zenodo's GitHub integration archives each **published** GitHub release and
+gives it a DOI, plus one *concept* DOI that always resolves to the latest
+version (decided 2026-12-18).
+
+1. Sign in at <https://zenodo.org> with your GitHub account (*Log in → GitHub*).
+2. Under *Settings → GitHub*, find `thawirasm-j/MeegXer` (*Sync now* if it is
+   not listed) and switch it **On**. Releases published before this are not
+   archived.
+
+Zenodo fills in the record from `.zenodo.json` (title, description, authors
+with ORCID iDs, licence, keywords), which it prefers to `CITATION.cff`; GitHub's
+*Cite this repository* reads `CITATION.cff`. `tests/test_citation.py` keeps
+the two the same, so change both together.
+
+After the first archived release, add its concept DOI in one PR: `doi:` in
+`CITATION.cff`, a DOI badge in `README.md`, and a line in the release notes.
+
 ## Making a release
 
 1. Make sure `main` is green and `docs/RELEASE_NOTES.md` has a section for the
@@ -105,6 +124,8 @@ present, so re-running failed jobs finishes a partial release.
   CycloneDX 1.5 list of every locked dependency (`uv export --format
   cyclonedx1.5`). If the release does not exist yet, the workflow creates a draft
   with it: paste the version's section of `docs/RELEASE_NOTES.md` and publish.
+  Publishing it is also what Zenodo archives (one-time setup, step 3): check
+  that the version's record appears there.
 - **Checks before it:** the *Security* workflow audits the locked dependencies
   for known vulnerabilities (pip-audit) and runs CodeQL on every pull request,
   on `main` and weekly; Dependabot proposes updates weekly (two-week cooldown).

@@ -14,6 +14,10 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   its images fetch when they are built, and of the data its samples and
   replications download. A test fails when a new dependency's licence is
   unknown or incompatible (`tools/licence_audit.py`).
+- **A DOI for every release.** Each published release is archived on
+  Zenodo with its own DOI, so a paper can cite the exact version it used.
+  `CITATION.cff` (GitHub's *Cite this repository*) and `.zenodo.json` name
+  the authors with their ORCID iDs, and a test keeps the two files the same.
 - **Resting-state replication.** MeegXer reproduces the eyes-open and
   eyes-closed alpha of OpenNeuro ds004148 (Wang et al. 2022, 60 people,
   three sessions) from the raw recordings: the paper's band-pass, average

@@ -1,0 +1,26 @@
+{
+  "title": "MeegXer: a user-friendly mixer for EEG processing",
+  "upload_type": "software",
+  "description": "MeegXer runs EEG processing as a chain of strips, like the channel strips of a mixing desk: build the chain strip by strip, watch the signal change at every step, and run the same chain live (LSL) or over whole datasets (BIDS). Each strip implements a published method, computed by an established library (MNE-Python, SciPy, EEGLAB).",
+  "creators": [
+    {
+      "name": "Jungrungrueang, Thawirasm",
+      "affiliation": "Department of Biomedical Sciences and Biomedical Engineering, Faculty of Medicine, Prince of Songkla University, Songkhla, Thailand",
+      "orcid": "0009-0005-8955-445X"
+    },
+    {
+      "name": "Charupanit, Krit",
+      "affiliation": "Department of Biomedical Sciences and Biomedical Engineering, Faculty of Medicine, Prince of Songkla University, Songkhla, Thailand",
+      "orcid": "0000-0002-9803-2005"
+    }
+  ],
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "EEG",
+    "BCI",
+    "signal processing",
+    "EEGLAB",
+    "MNE",
+    "LSL"
+  ]
+}

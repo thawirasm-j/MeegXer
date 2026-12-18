@@ -208,7 +208,9 @@ Canonical code name is lowercase `meegxer` everywhere (imports, repo, image pref
   `meegxer.core.conformance.check_blockwise_equivalence` (acceptance test 1).
 - Releases: push a `v*` tag (TestPyPI), then run the Release workflow from the
   tag with target `pypi`; see `docs/dev/RELEASING.md`. `tools/set_version.py`
-  stamps one version on every package and pins siblings exactly.
+  stamps one version on every package and pins siblings exactly. Zenodo
+  archives each published release with a DOI (`.zenodo.json`; `CITATION.cff`
+  says the same, checked by `tests/test_citation.py`).
 - Architecture rules 1 and 9 (plugins only through entry points) are import-linter
   contracts in the root `pyproject.toml`;
   `tests/test_architecture.py` proves each contract catches a violation.
