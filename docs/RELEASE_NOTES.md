@@ -105,6 +105,22 @@ Every package (`meegxer`, `meegxer-core`, `meegxer-nodes`, `meegxer-plugins`,
   key of the main window, the chain and the review windows, how the
   keyboard's place is marked, and what a screen reader says.
 
+### Changed
+
+- **`yulewalk` rewritten from its paper.** The Octave image's `yulewalk.m`
+  and the EEGLAB ASR plugin's `mx_yulewalk.m` are MeegXer's own design by
+  the modified Yule-Walker method (Friedlander & Porat 1984), written in a
+  clean room (the old version's steps followed MATLAB's own too closely;
+  `docs/LICENSES.md`). It matches the filters EEGLAB precomputes for ASR to
+  1e-10 at 100, 128, 256, 300, 500 and 512 Hz. At 200 Hz it differs inside
+  the 8 Hz notch (|H| within 1e-3), so the ASR plugin's output differs
+  slightly from `clean_asr`'s at that rate. At the other rates the filter
+  is as before (within 1e-5 dB). It no longer calls the signal package's
+  `polystab`. **Rebuild the Octave image** (`meegxer-plugin octave build`):
+  an old one is refused, as its code no longer matches. Rebuild the ASR
+  plugin's image too (its `docker build` line in its README) to run the new
+  code; an old one keeps running the old.
+
 ## 1.0.0rc2 (2026-12-13): Basic operations, and the beta round's fixes
 
 The second release candidate of 1.0. Seven *basic operation* strips let

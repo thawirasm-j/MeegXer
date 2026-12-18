@@ -39,8 +39,12 @@ also be covered by patents; check before commercial use.
   like `clean_asr`.
 - **Any sampling rate:** Octave has no `yulewalk`, which `asr_calibrate` needs for
   rates it has no precomputed spectral filter for. `mx_yulewalk.m` implements the
-  modified Yule-Walker method; it reproduces EEGLAB's precomputed filters
-  (100-512 Hz) to about 1e-10.
+  modified Yule-Walker method (Friedlander & Porat 1984, written from the paper:
+  `docs/LICENSES.md`), and the plugin designs its filter with it at every rate.
+  It reproduces EEGLAB's precomputed filters to 1e-10 at 100, 128, 256, 300, 500
+  and 512 Hz; at 200 Hz its numerator differs by 6e-5 (|H| within 1e-3, inside
+  the 8 Hz notch), so the plugin's output differs slightly from `clean_asr`'s at
+  that rate.
 - **Concordance with EEGLAB** (acceptance test 6): on `tests/data/m6_eeg.npz` the
   streamed output equals `clean_asr`'s to float32 precision
   (`tools/make_m6_references.py` makes the reference).
