@@ -136,7 +136,7 @@ What it holds:
 | GNU Octave, octave-signal | Ubuntu 24.04's (Octave 8.4) | GPL-3.0-or-later |
 | EEGLAB core (`eeglab.m`, `functions/`) | 2026.0.0, commit `bcc710a8` | BSD-2-Clause |
 | firfilt (`pop_eegfiltnew` and the FIR filters) | as EEGLAB 2026.0.0 pins it, `ff8227f8` | GPL-2.0-or-later |
-| ICLabel | as EEGLAB 2026.0.0 pins it, `644578bd` | GPL-2.0-or-later |
+| ICLabel | as EEGLAB 2026.0.0 pins it, `644578bd` | no licence file; `pop_iclabel.m` GPL-2.0-or-later; the network weights carry no notice (`docs/LICENSES.md`) |
 
 Left out of the base: EEGLAB's sample data and its other plugins (a script
 declares the ones it needs, below). clean_rawdata's ASR files are under the UC

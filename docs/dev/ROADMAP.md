@@ -382,7 +382,15 @@ licence audit, Zenodo and the JOSS draft (M12.10).
 10. **Publication:** Zenodo DOI per release, a dependency licence audit (GPL-3.0
     compatibility, the ICLabel weights), the JOSS paper (statement of need,
     state of the field, validation summary); the methods paper drafted from the
-    validation report and the replication.
+    validation report and the replication. *In progress.* Done: the licence
+    audit (`docs/LICENSES.md`, 2026-12-18): all 82 Python dependencies are
+    GPL-3.0-compatible, kept so by `tests/test_licence_audit.py`
+    (`tools/licence_audit.py`); nothing third-party is redistributed but
+    `minimal.xdf` (MIT). Decided 2026-12-18: the ICLabel weights (no licence
+    upstream; BSD-3-Clause via mne-icalabel) are documented and SCCN is
+    asked for a licence; `yulewalk.m`, whose steps follow MATLAB's own, is
+    rewritten from Friedlander & Porat (1984) alone (next PR). Still to
+    come: the Zenodo DOI and the JOSS paper.
 11. **Basic operations** (decided 2026-12-09, for rc2): strips that let people
     explore EEG in the GUI without code, as BrainVision Analyzer, ERPLAB,
     Brainstorm, OpenViBE and BCI2000 offer them. One PR each, in this order:
