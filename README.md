@@ -148,7 +148,8 @@ security problems privately, as [`SECURITY.md`](SECURITY.md) describes.
 If MeegXer helps your work, please cite it (`CITATION.cff`, or GitHub's *Cite
 this repository*) together with the methods your pipeline used: each strip
 lists its references under *Credits*, and BIDS derivatives collect them in
-`dataset_description.json` (`ReferencesAndLinks`).
+`dataset_description.json` (`ReferencesAndLinks`). Each release is archived on
+Zenodo with its own DOI, so you can cite the exact version you used.
 
 ## Licence
 

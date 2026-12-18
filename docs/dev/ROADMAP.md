@@ -392,8 +392,15 @@ licence audit, Zenodo and the JOSS draft (M12.10).
     was rewritten from Friedlander & Porat (1984) alone, in a clean room
     (decided 2026-12-18: accepted with its measured match to clean_rawdata's
     precomputed filters, within 1e-10 at six rates, |H| within 1e-3 at
-    200 Hz; tested in the Octave image). Still to come: the Zenodo DOI and
-    the JOSS paper.
+    200 Hz; tested in the Octave image). Zenodo (decided 2026-12-18): its
+    GitHub integration archives each published release with a DOI, from
+    `.zenodo.json` and `CITATION.cff` (authors Thawirasm Jungrungrueang and
+    Krit Charupanit, corresponding; ORCID iDs; kept equal by
+    `tests/test_citation.py`); the maintainer switches the repository on
+    (`docs/dev/RELEASING.md`). The JOSS paper (decided 2026-12-18): drafted
+    outside the repository until it is finished, with a statement on how the
+    AI assistant was used, and submitted with 1.0.0. Still to come: the first
+    DOI and the paper.
 11. **Basic operations** (decided 2026-12-09, for rc2): strips that let people
     explore EEG in the GUI without code, as BrainVision Analyzer, ERPLAB,
     Brainstorm, OpenViBE and BCI2000 offer them. One PR each, in this order:
