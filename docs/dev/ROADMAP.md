@@ -43,7 +43,7 @@ methods paper. Milestones and their state also live in `docs/dev/WORKPLAN.md`
 
 One PR per item, as before. Items keep their IDs (M9.1 …) in commits and PRs.
 
-## Status (2026-12-16, 1.0.0rc2)
+## Status (2026-12-20, after 1.0.0rc2)
 
 M9 is done (0.3.0b1 to 0.3.1b3). M10's exit criterion is met in 0.4.0b1: an
 ERP and a resting-state study run end to end from the GUI and the CLI (the
@@ -82,6 +82,21 @@ also adds an offline run that needs about 40 % less memory (beta question
 Q4, PR #346: an hour of 64 ch / 1 kHz peaks at 5.35 GB on Windows, down
 from 8.9 GB, §AM row AM12).
 
+Since rc2 (on `main`, for rc3): accessibility, high-contrast themes,
+the chain from the keyboard and names for screen readers, with a keyboard
+page in the guide (M12.8, PR #354–#357); interoperability, BIDS derivatives
+pass the BIDS validator, HED event columns reach them and FieldTrip reads
+MeegXer's `.set` files, all in CI (M12.4, PR #358–#360: done); coverage
+with a 90 % floor and acceptance test 5 as a nightly on a self-hosted
+Windows runner, written, waiting for the runner (M12.7, PR #361, #362);
+cross-OS reproducibility, Linux sessions rerun on Windows in CI (M12.6,
+PR #363: done); the latency targets, the memory check and the weekly
+8-hour soak (M12.5, PR #364); the resting-state replication on ds004148
+(M12.3, PR #365: done); the licence audit, the clean-room `yulewalk.m`,
+and Zenodo with both authors' ORCID iDs (M12.10, PR #366–#368); and CSD
+against Kayser's CSD toolbox, the last reference of the validation report
+(M12.2, PR #369: done).
+
 | Item | State | Where |
 |---|---|---|
 | M9.1–M9.9 | Done | 0.3.0b1 – 0.3.1b3 |
@@ -103,18 +118,31 @@ from 8.9 GB, §AM row AM12).
 | M11.5 Octave/EEGLAB scripts | Done; manual checks AC–AF passed on Windows (2026-11-28, AD2 and AF2 in a real window too, PR #206) (`docs/OCTAVE.md`): the image, GNU Octave with a pinned EEGLAB 2026.0.0 (core, firfilt, ICLabel), built locally and checked by its code hash (`meegxer-plugin octave build|check`), in which every Octave script runs sandboxed (decided 2026-11-24) (PR #173); offline scripts, `function EEG = name(EEG, varargin)`, settings from the help block, called name-value, `EEG` in microvolts, their code sent in at the start (PR #174); EEGLAB plugins a script declares (`% Requires:`), fetched at their pinned commits when the image is built, each script seeing only its own (decided 2026-11-25) (PR #175); live scripts, `function [EEG, state] = name(EEG, state, varargin)`, block by block, live and offline, checked block-wise == one pass (decided 2026-11-25) (PR #176) | PR #173, PR #174, PR #175, PR #176 |
 | M11.7 Export a pipeline as a script | In progress (decided 2026-11-27: both): a script that embeds the pipeline or session and calls `meegxer.api.run`, exact, needs MeegXer (`meegxer export`, PR #187); a standalone MNE/SciPy script, no MeegXer (`meegxer export --standalone`, `export_mne`; each strip writes its own code, tested to give its offline output; models fitted again; decided 2026-11-27): the File input, IIR/FIR filters, notch, re-reference, pick channels, resample, Epochs, the .set/.edf/epochs writers (PR #188); interpolate bads, CSD and custom Python scripts inlined (`process`, `process_epochs`, a live `transform` without `fit`) (PR #190); ICA with ICLabel, fitted again, its decomposition stored by a `.set` writer after it (PR #191); the detectors (jumps and flat signal, muscle, blinks), their events as annotations (PR #192); the spectral features (PSD, band power, Morlet, specparam) as NumPy arrays and MeegXer's feature TSV, and the Hilbert envelope (decided 2026-11-27: arrays, spectral first) (PR #193); connectivity, complexity, SSVEP CCA (with its detections), CSP and LDA fitted again on the recording's trials, and feature scripts (PR #194); a `.set` input's own ICA, stored again by a `.set` writer (PR #195); calibrated scripts, `fit` fitted again (PR #196); the Review strip, its saved marks read by the script (decided 2026-11-28: the review strips) (PR #212); the Epoch review strip's saved verdicts, and Reject segments (cut and joined as MeegXer's output, followed only by strips that take each sample on its own) (this PR). Not exported: script folders, Octave scripts, plugin images (decided 2026-11-28: they stay with the plain export), strips reading the ICs rail, a strip carrying samples over after a cut | PR #187, PR #188, PR #190, PR #191, PR #192, PR #193, PR #194, PR #195, PR #196, PR #212, this PR |
 | M11.6 Shortcut creation | Done: `meegxer-gui --create-shortcut` (and `--remove-shortcut`): Start menu and desktop on Windows (PowerShell `WScript.Shell`, `pythonw`: no console), the application menu on Linux (`.desktop`), `~/Applications/MeegXer.app` on macOS; no icon yet | PR #147 |
+| M12.1 Spec freeze | Done: pipeline, session and plugin specs at 1.0.0 (`docs/dev/SPEC_FREEZE.md`) | 1.0.0rc1 |
+| M12.2 Validation report | Done: every built-in with a numerical method compared with its reference, rendered in CI (`docs/VALIDATION.md`); CSD against Kayser's toolbox last | PR #369 |
+| M12.3 Real-data replication | Done: the seven ERP CORE components at both levels; resting state on ds004148 | PR #365 |
+| M12.4 Interoperability | Done: the BIDS validator, HED columns, FieldTrip, in CI | PR #358 – #360 |
+| M12.5 Performance and soak | Targets and the soak written; the weekly soak and the laptop benchmark (§A10) wait on the maintainer | PR #364 |
+| M12.6 Cross-OS reproducibility | Done: Linux sessions rerun on Windows in CI | PR #363 |
+| M12.7 Acceptance test 5 in CI | Written (nightly, coverage floor); done once the maintainer installs the Windows runner | PR #361, #362 |
+| M12.8 Docs site | Site, reference and accessibility done; the tutorials come after the usability round | PR #313 – #315, #353 – #357 |
+| M12.9 Usability round | Not run yet (the maintainer's; `docs/dev/USABILITY.md`) | |
+| M12.10 Publication | Licence audit, clean-room `yulewalk.m` and Zenodo done; the first DOI (the maintainer switches Zenodo on) and the JOSS paper (drafted outside the repository) to come | PR #366 – #368 |
+| M12.11 Basic operations | Done | 1.0.0rc2 |
 
 Commit IDs and roadmap IDs drifted during M10: the commits named "M10.2",
 "M10.2b" and "M10.2c" are the review strip, cuts and the stacked review window
 (now M10.11), and "M10.3" is the Epochs strip (M10.2 here). This table is the
 reference.
 
-**Next:** the rest of M12, then 1.0.0. Waiting on the maintainer: the
-usability round (M12.9: 3–5 people from the lab; its fixes go into the
-next candidate, rc3), and the Windows
-runner for the nightly and the weekly soak (M12.7, M12.5). Claude's, one
-PR each: the docs site's tutorials after the usability round (M12.8); the
-licence audit, Zenodo and the JOSS draft (M12.10).
+**Next:** rc3, then 1.0.0. Waiting on the maintainer: the usability round
+(M12.9: 3–5 people from the lab; its fixes go into rc3), the Windows runner
+for the nightly and the weekly soak (M12.7, M12.5), the laptop benchmark
+(§A10), switching Zenodo on, the JOSS draft, and the ICLabel licence
+question to SCCN. Claude's, one PR each: the usability round's fixes, then
+the tutorials (M12.8) and the rc3 notes; for 1.0.0, the DOI in
+`CITATION.cff` and the README, the paper and its build job in the
+repository, and the release notes.
 
 ### M9: Fix and harden (0.3.0bN)
 
