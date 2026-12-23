@@ -129,6 +129,9 @@ present, so re-running failed jobs finishes a partial release.
 - **Checks before it:** the *Security* workflow audits the locked dependencies
   for known vulnerabilities (pip-audit) and runs CodeQL on every pull request,
   on `main` and weekly; Dependabot proposes updates weekly (two-week cooldown).
+  An advisory with no fixed release, in code MeegXer cannot reach, is ignored
+  by ID in `.github/workflows/security.yml`, with its reason, until a fix
+  ships; before a release, check that each ignored ID still has no fix.
 
 PyPI never lets a version be uploaded twice. A broken release is fixed with a new
 version (e.g. `0.1.0a2`), and can be *yanked* on PyPI so installers skip it.

@@ -30,8 +30,15 @@ jobs:
         run: >
           uv export --frozen --all-packages --no-dev --no-emit-workspace
           --format requirements.txt --output-file requirements.txt
+      # Ignored, each with its reason; remove an entry once a fixed release exists.
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow <= 13.0.0, ImageMath integer
+      # division by -1 crashes; no fixed release yet (2026-12-23). Pillow comes in
+      # through MNE -> matplotlib; neither MeegXer nor any installed dependency
+      # calls ImageMath.
       - name: Audit them
-        run: uvx pip-audit --disable-pip --require-hashes -r requirements.txt
+        run: >
+          uvx pip-audit --disable-pip --require-hashes -r requirements.txt
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   codeql:
     name: CodeQL (Python, Actions)
